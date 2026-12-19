@@ -271,6 +271,166 @@ public static class SelfTests
             File.WriteAllText(path, "{ \"Name\": \"x\", \"Theme\": {} }" + new string(' ', (int)Styles.MaxFileBytes));
             return Styles.Import(path) == null ? null : "fichier de plus de 1 Mo accepté";
         }));
+        foreach (var t in RunBase()) yield return t;
+    }
+
+    // ------------------------------------------------------------ ambiances, mouvements, plein écran, options avancées
+
+    /// <summary>Les tests de la base commune (feuille de route, tâche 1).</summary>
+    private static IEnumerable<(string name, bool ok, string detail)> RunBase()
+    {
+        yield return Check("Ambiance_KeepsLayoutAndChoices", () =>
+        {
+            foreach (var a in Styles.Ambiances)
+            {
+                var mine = new ThemeSettings
+                {
+                    BarMode = "bar", BarPosition = "top", BarHeight = 56, DockIcon = 68, BarTint = 0.3, Animations = "reduced",
+                    KeepWallpaper = true, ClockFormat = "12", NotifToasts = false, Accent = "#111111", UiFont = "Georgia",
+                };
+                var t = Styles.MergeTheme(a, mine);
+                var err = Eq(t.BarMode, "bar", "barre") ?? Eq(t.BarPosition, "top", "position") ?? Eq(t.BarHeight, 56.0, "hauteur") ?? Eq(t.DockIcon, 68.0, "icônes")
+                    ?? Eq(t.BarTint, 0.3, "teinte de la barre") ?? Eq(t.Animations, "reduced", "animations") ?? Eq(t.KeepWallpaper, true, "fond gardé") ?? Eq(t.BackdropNow, "", "fond montré")
+                    ?? Eq(t.ClockFormat, "12", "format") ?? Eq(t.NotifToasts, false, "bulles")
+                    ?? Eq(t.Accent, a.Theme.Accent, "accent") ?? Eq(t.UiFont, a.Theme.UiFont, "police") ?? Eq(t.Motion, a.Theme.Motion, "mouvements") ?? Eq(t.Backdrop, a.Theme.Backdrop, "fond");
+                if (err != null) return a.Name + " : " + err;
+                // Chaque ambiance est reconnue, et elle seule
+                var found = string.Join(",", Styles.Ambiances.Where(x => Styles.IsCurrent(x, t)).Select(x => x.Name));
+                if (found != a.Name) return $"{a.Name} reconnue comme « {found} »";
+            }
+            return null;
+        });
+        yield return Check("Layout_KeepsLook", () =>
+        {
+            var neon = Styles.MergeTheme(Styles.Ambiances.First(a => a.Theme.Backdrop == "neon"), new ThemeSettings());
+            foreach (var l in Styles.BuiltIn)
+            {
+                var t = Styles.MergeTheme(l, neon);
+                var err = Eq(t.Accent, neon.Accent, "accent") ?? Eq(t.Surface, neon.Surface, "matière") ?? Eq(t.Backdrop, "neon", "fond") ?? Eq(t.Roundness, neon.Roundness, "arrondi")
+                    ?? Eq(t.BarMode, l.Theme.BarMode, "barre") ?? Eq(t.BarPosition, l.Theme.BarPosition, "position") ?? Eq(Styles.IsCurrent(l, t), true, "reconnue");
+                if (err != null) return l.Name + " : " + err;
+            }
+            return null;
+        });
+        yield return Check("Ambiance_DefaultIsNacre", () =>
+            Eq(Styles.IsCurrent(Styles.Ambiances[0], new ThemeSettings()), true, "Nacre = réglages par défaut")
+            ?? Eq(new ThemeSettings().BackdropNow, "", "fond de l'utilisateur par défaut"));
+        yield return Check("Style_OldFile", () =>
+        {
+            // Un style de la v1.3 (sans ambiance) : lu, appliqué en entier, avec les mouvements et le fond d'avant
+            var st = Styles.FromJson("""{ "Name": "Vieux", "Version": 1, "Theme": { "Accent": "#F2545B", "Surface": "solid", "BarMode": "bar", "Roundness": 0.4 } }""");
+            if (st == null) return "refusé";
+            var t = Styles.MergeTheme(st, Styles.MergeTheme(Styles.Ambiances[2], new ThemeSettings()));
+            return Eq(st.Scope, StyleScope.All, "portée") ?? Eq(t.Accent, "#F2545B", "accent") ?? Eq(t.BarMode, "bar", "barre") ?? Eq(t.Roundness, 0.4, "arrondi")
+                ?? Eq(t.Backdrop, "", "fond") ?? Eq(t.Motion, "bouncy", "mouvements") ?? Eq(t.RimAccent, false, "liseré");
+        });
+        yield return Check("Style_AmbianceRoundtrip", () =>
+        {
+            var s = new Settings { Theme = Styles.MergeTheme(Styles.Ambiances[3], new ThemeSettings { KeepWallpaper = true }) };
+            s.AdvancedOn.Add("optionperso");
+            var json = Styles.ToJson(Styles.Capture("x", s));
+            if (json.Contains("KeepWallpaper") || json.Contains("optionperso") || json.Contains("Scope") || json.Contains("BackdropNow")) return "réglage de trop dans le fichier";
+            var st = Styles.FromJson(json)!;
+            var bad = Styles.FromJson("""{ "Theme": { "Backdrop": "C:\\\\fond.jpg", "Motion": "zigzag", "Roundness": 0 } }""")!;
+            return Eq(st.Theme.Backdrop, "retro", "fond") ?? Eq(st.Theme.Motion, "stepped", "mouvements") ?? Eq(st.Theme.RimAccent, true, "liseré") ?? Eq(st.Theme.Roundness, 0.1, "arrondi")
+                ?? Eq(bad.Theme.Backdrop, "", "fond inconnu") ?? Eq(bad.Theme.Motion, "bouncy", "mouvements inconnus") ?? Eq(bad.Theme.Roundness, 0.1, "arrondi borné");
+        });
+        yield return Check("Backdrops_Draw", () =>
+        {
+            foreach (var id in Backdrops.Ids)
+            {
+                if (Backdrops.Draw(id, Theme.DefaultAccent, 64, 36) is not System.Windows.Media.Imaging.BitmapSource b) return id + " non dessiné";
+                if (b.PixelWidth != 64 || b.PixelHeight != 36 || !b.IsFrozen) return id + " : taille ou image non figée";
+                if (Styles.Ambiances.All(a => a.Theme.Backdrop != id)) return id + " : aucune ambiance ne l'utilise";
+            }
+            return Backdrops.Draw("inconnu", Theme.DefaultAccent, 64, 36) == null ? null : "fond inconnu dessiné";
+        });
+        yield return Check("Motion_StartAndEnd", () =>
+        {
+            foreach (var c in Motion.Characters)
+                foreach (var anim in new[] { "normal", "reduced", "none" })
+                    foreach (var s in new[] { Motion.Pop, Motion.Grow, Motion.Arrive, Motion.Settle, Motion.Enter, Motion.Exit, Motion.Fade })
+                    {
+                        if (Motion.Progress(s, 1, c, anim) != 1) return $"{c.Id}, {anim} : n'arrive pas";
+                        if (anim != "none" && Motion.Progress(s, 0, c, anim) != 0) return $"{c.Id}, {anim} : ne part pas de 0";
+                        // Pas de saut visible à l'arrivée d'un ressort
+                        if (c.Steps == 0 && s.Curve == Curve.Spring && Math.Abs(1 - Motion.Progress(s, 0.995, c, anim)) > 0.01) return $"{c.Id} : saut à la fin";
+                    }
+            return null;
+        });
+        yield return Check("Motion_RespectsAnimations", () =>
+        {
+            double Peak(MotionCharacter c, string anim) => Enumerable.Range(0, 101).Max(i => Motion.Progress(Motion.Pop, i / 100.0, c, anim));
+            if (Peak(Motion.Characters[0], "normal") < 1.05) return "pas de rebond en normal";
+            foreach (var c in Motion.Characters)
+            {
+                if (Peak(c, "reduced") > 1.0001) return c.Id + " : rebond en réduites";
+                if (Motion.Milliseconds(600, c, "reduced") > 160) return c.Id + " : trop long en réduites";
+                if (Motion.Milliseconds(600, c, "none") > 1 || Motion.Progress(Motion.Pop, 0.01, c, "none") != 1) return c.Id + " : bouge encore sans animation";
+            }
+            var dry = Motion.CharacterOf("stepped");
+            int images = Enumerable.Range(0, 101).Select(i => Motion.Progress(Motion.Grow, i / 100.0, dry, "normal")).Distinct().Count();
+            return Eq(images, dry.Steps + 1, "images du mouvement sec") ?? Eq(Motion.CharacterOf("inconnu").Id, "bouncy", "caractère inconnu");
+        });
+        yield return Check("FullScreen_Judge", () =>
+        {
+            Native.NativeMethods.RECT R(int l, int t, int r, int b) => new() { Left = l, Top = t, Right = r, Bottom = b };
+            var screen = R(0, 0, 2560, 1440);
+            const long popup = 0x90000000, framed = 0x14CF0000; // sans cadre ; fenêtre ordinaire
+            bool J(Native.NativeMethods.RECT w, long style = popup, bool zoomed = false, bool visible = true, long ex = 0, string cls = "UnityWndClass", Native.NativeMethods.RECT? mon = null) =>
+                FullScreen.Judge(new FullScreen.Facts(w, mon ?? screen, visible, zoomed, style, ex, cls));
+            return Eq(J(screen), true, "jeu sans bordure")
+                ?? Eq(J(screen, cls: "Chrome_WidgetWin_1"), true, "vidéo dans un navigateur")
+                ?? Eq(J(R(2560, 0, 4480, 1080), mon: R(2560, 0, 4480, 1080)), true, "deuxième écran")
+                ?? Eq(J(screen, popup, zoomed: true), true, "agrandie sans cadre (jeu)")
+                ?? Eq(J(R(-8, -8, 2568, 1448), framed, zoomed: true), false, "fenêtre agrandie")
+                ?? Eq(J(R(0, 0, 2560, 1400)), false, "ne couvre pas tout")
+                ?? Eq(J(screen, visible: false), false, "cachée")
+                ?? Eq(J(screen, cls: "WorkerW"), false, "bureau Windows")
+                ?? Eq(J(screen, cls: "Windows.UI.Core.CoreWindow"), false, "menu Démarrer")
+                ?? Eq(J(screen, ex: 0x20), false, "calque traversé par les clics")
+                ?? Eq(J(screen, ex: 0x80), false, "fenêtre outil");
+        });
+        yield return Check("Advanced_OffPausedStopped", () =>
+        {
+            var calls = new List<bool>();
+            bool game = false;
+            var chosen = new Settings().AdvancedOn;
+            if (chosen.Count > 0) return "une option est allumée par défaut";
+            foreach (var real in Advanced.All) if (string.IsNullOrWhiteSpace(real.Risk) || string.IsNullOrWhiteSpace(real.What)) return real.Id + " : explication ou risque manquant";
+            var option = new AdvancedOption("test", "x", "x", "x", calls.Add);
+            var before = Advanced.All.ToList();
+            try
+            {
+                Advanced.All.Clear();
+                Advanced.All.Add(option);
+                Advanced.Start(chosen.Contains, () => game);
+                if (calls.Count > 0) return "lancée sans avoir été choisie";
+                chosen.Add("test"); Advanced.Refresh(); Advanced.Refresh();
+                game = true; Advanced.Refresh();
+                if (Advanced.IsRunning("test")) return "encore en marche pendant un jeu";
+                game = false; Advanced.Refresh();
+                Advanced.Stop();
+                return Eq(string.Join(",", calls.Select(c => c ? 1 : 0)), "1,0,1,0", "marche, jeu, retour, fermeture");
+            }
+            finally { Advanced.All.Clear(); Advanced.All.AddRange(before); }
+        });
+        yield return Check("Lang_SameKeys", () =>
+        {
+            Dictionary<string, string> Read(string code)
+            {
+                using var s = typeof(L).Assembly.GetManifestResourceStream($"Nacre.Lang.{code}.json")!;
+                return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(s)!;
+            }
+            var langs = new[] { "en", "zh", "ru" }.ToDictionary(c => c, Read);
+            var all = langs.Values.SelectMany(d => d.Keys).ToHashSet();
+            foreach (var a in Styles.Ambiances.Concat(Styles.BuiltIn)) if (a.Name is not ("Nacre" or "Windows")) all.Add(a.Name);
+            foreach (var c in Motion.Characters) all.Add(c.Name);
+            foreach (var o in Advanced.All) { all.Add(o.Name); all.Add(o.What); all.Add(o.Risk); }
+            foreach (var (code, d) in langs)
+                if (all.FirstOrDefault(k => !d.ContainsKey(k)) is { } missing) return $"{code} : « {missing} » non traduit";
+            return null;
+        });
     }
 
     /// <summary>Lance un test avec un fichier temporaire (effacé ensuite).</summary>

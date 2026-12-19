@@ -14,6 +14,19 @@
         <SolidColorBrush x:Key="TextMain" Color="#F2FFFFFF"/>
         <SolidColorBrush x:Key="TextDim" Color="#A6FFFFFF"/>
 
+        <!-- Fonds et formes qui suivent l'ambiance (voir Theme.SetPanels) ; ici, les valeurs d'origine -->
+        <SolidColorBrush x:Key="PanelBack" Color="#F21B1D24"/>
+        <SolidColorBrush x:Key="MenuBack" Color="#F21E2028"/>
+        <SolidColorBrush x:Key="PanelEdge" Color="#33FFFFFF"/>
+        <CornerRadius x:Key="PanelRadius">14</CornerRadius>
+        <CornerRadius x:Key="MenuRadius">10</CornerRadius>
+        <CornerRadius x:Key="ItemRadius">6</CornerRadius>
+        <CornerRadius x:Key="ChipRadius">17</CornerRadius>
+        <CornerRadius x:Key="SegmentRadius">20</CornerRadius>
+        <CornerRadius x:Key="ButtonRadius">20</CornerRadius>
+        <CornerRadius x:Key="PrimaryRadius">12</CornerRadius>
+        <CornerRadius x:Key="FlatRadius">10</CornerRadius>
+
         <FontFamily x:Key="UiFont">Segoe UI Variable Display, Segoe UI</FontFamily>
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -32,7 +45,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="bd" CornerRadius="17" Background="#14FFFFFF" Padding="16,7">
+                        <Border x:Name="bd" CornerRadius="{DynamicResource ChipRadius}" Background="#14FFFFFF" Padding="16,7">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -60,7 +73,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="bd" CornerRadius="10" Background="Transparent" Padding="12,9">
+                        <Border x:Name="bd" CornerRadius="{DynamicResource FlatRadius}" Background="Transparent" Padding="12,9">
                             <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -84,7 +97,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="bd" CornerRadius="20" Background="Transparent" Padding="26,9">
+                        <Border x:Name="bd" CornerRadius="{DynamicResource SegmentRadius}" Background="Transparent" Padding="26,9">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -113,7 +126,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource FlatRadius}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -137,7 +150,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{StaticResource GlassBorder}"
-                                BorderThickness="1" CornerRadius="20" Padding="{TemplateBinding Padding}">
+                                BorderThickness="1" CornerRadius="{DynamicResource ButtonRadius}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -163,7 +176,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource PrimaryRadius}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -229,7 +242,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContextMenu">
-                        <Border Background="#F21E2028" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="10" Padding="5">
+                        <Border Background="{DynamicResource MenuBack}" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="1" CornerRadius="{DynamicResource MenuRadius}" Padding="5">
                             <StackPanel IsItemsHost="True"/>
                         </Border>
                     </ControlTemplate>
@@ -241,7 +254,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="MenuItem">
-                        <Border x:Name="bd" Background="Transparent" CornerRadius="6" Padding="12,7" MinWidth="200">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="{DynamicResource ItemRadius}" Padding="12,7" MinWidth="200">
                             <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -273,7 +286,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToolTip">
-                        <Border Background="#F21E2028" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="6" Padding="9,5">
+                        <Border Background="{DynamicResource MenuBack}" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="1" CornerRadius="{DynamicResource ItemRadius}" Padding="9,5">
                             <ContentPresenter/>
                         </Border>
                     </ControlTemplate>

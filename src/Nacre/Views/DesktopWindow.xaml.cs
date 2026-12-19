@@ -51,6 +51,7 @@ public partial class DesktopWindow : Window
         Services.Theme.Changed += () => ShellShadow.CornerRadius = new CornerRadius(30 * Glass.Roundness);
         InitWidgets();
         InitClock();
+        Services.Theme.Changed += FollowBackdrop;
         Lib.Changed += () => Dispatcher.BeginInvoke(Refresh);
         _ready = true;
         Refresh();
@@ -68,6 +69,7 @@ public partial class DesktopWindow : Window
         if (progman != IntPtr.Zero) SetWindowLongPtr(_hwnd, -8 /* GWLP_HWNDPARENT */, progman);
         HwndSource.FromHwnd(_hwnd).AddHook(WndProc);
         MakeSeeThrough(HwndSource.FromHwnd(_hwnd)); // laisse voir un fond animé (Wallpaper Engine)
+        SetProp(_hwnd, "NonRudeHWND", new IntPtr(1)); // même à la taille de l'écran, Windows ne doit pas nous prendre pour un plein écran
     }
 
     /// <summary>Le bureau reste toujours derrière les autres fenêtres.</summary>
@@ -83,6 +85,8 @@ public partial class DesktopWindow : Window
         return IntPtr.Zero;
     }
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] private static extern bool SetProp(IntPtr h, string name, IntPtr value);
+
     private void FitToWorkArea()
     {
         var wa = SystemParameters.WorkArea;
@@ -91,7 +95,8 @@ public partial class DesktopWindow : Window
         Width = SystemParameters.PrimaryScreenWidth;
         // Le bureau passe aussi sous la barre (pas de bande différente en bas) ; le contenu s'arrête au-dessus.
         // 1 pixel de moins que l'écran : sinon Wallpaper Engine nous prend pour un jeu en plein écran et met son fond en pause.
-        Height = SystemParameters.PrimaryScreenHeight - 1;
+        // Avec le fond d'une ambiance, rien à voir dessous : on couvre tout (sinon une ligne du fond de Windows dépasse en bas).
+        Height = SystemParameters.PrimaryScreenHeight - (_backdropKey.Length > 0 ? 0 : 1);
         double under = Math.Max(0, SystemParameters.PrimaryScreenHeight - wa.Bottom);
         // Barre en haut de l'écran : les boutons du haut, l'heure et les widgets passent dessous
         double over = Math.Max(0, wa.Top);
@@ -116,8 +121,34 @@ public partial class DesktopWindow : Window
     private bool? _live;
     private int _liveCheck;
 
+    /// <summary>Le fond dessiné affiché (ambiance et couleur) ; vide = le fond de l'utilisateur.</summary>
+    private string _backdropKey = "";
+    private static string BackdropKey(ThemeSettings t) => t.BackdropNow.Length == 0 ? "" : t.BackdropNow + Theme.AccentOf(t);
+
+    /// <summary>Nouvelle ambiance (ou nouvelle couleur) : le fond change avec elle, en fondu.</summary>
+    private void FollowBackdrop()
+    {
+        if (BackdropKey(Theme.Current) == _backdropKey) return;
+        LoadWallpaper();
+        if (!_overApps && WallpaperHost.Opacity > 0) Motion.Run(Wallpaper, OpacityProperty, Motion.FadeSlow, 1, from: 0.35);
+    }
+
     private void LoadWallpaper()
     {
+        var theme = Theme.Current;
+        _backdropKey = BackdropKey(theme);
+        Height = SystemParameters.PrimaryScreenHeight - (_backdropKey.Length > 0 ? 0 : 1);
+        if (_backdropKey.Length > 0)
+        {
+            // Dessiné une seule fois, à la forme de l'écran ; 1920 points de large suffisent (dégradés et lignes) et pèsent peu
+            int sw = Math.Max(1, GetSystemMetrics(SM_CXSCREEN)), sh = Math.Max(1, GetSystemMetrics(SM_CYSCREEN));
+            int w = Math.Min(1920, sw);
+            Wallpaper.Source = Backdrops.Draw(theme.BackdropNow, Theme.AccentOf(theme), w, (int)Math.Round((double)w * sh / sw));
+            _live = false;
+            ShowWallpaperImage(true);
+            Memory.TrimSoon();
+            return;
+        }
         var path = S.WallpaperPath is string p && File.Exists(p) ? p : GetWallpaperPath();
         _live = S.WallpaperPath == null && LiveWallpaper.IsRunning;
         // Fond animé : on le laisse voir à travers le bureau ; son aperçu sert au flou du verre.
@@ -140,7 +171,7 @@ public partial class DesktopWindow : Window
     /// <summary>Wallpaper Engine lancé ou fermé après Nacre.</summary>
     private void CheckLiveWallpaper()
     {
-        if (++_liveCheck % 5 != 0 || S.WallpaperPath != null) return;
+        if (++_liveCheck % 5 != 0 || _backdropKey.Length > 0 || S.WallpaperPath != null) return;
         if (LiveWallpaper.IsRunning != _live) LoadWallpaper();
     }
 

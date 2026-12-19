@@ -45,17 +45,22 @@ public static class Ui
         return w;
     }
 
-    public static Border Frame(UIElement content) => new()
+    public static Border Frame(UIElement content)
     {
-        Background = B("#F21B1D24"),
-        BorderBrush = B("#33FFFFFF"),
-        BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(14),
-        Padding = new Thickness(24, 20, 24, 20),
-        Margin = new Thickness(12),
-        Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 0, Opacity = 0.5 },
-        Child = content,
-    };
+        var f = new Border
+        {
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(24, 20, 24, 20),
+            Margin = new Thickness(12),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 0, Opacity = 0.5 },
+            Child = content,
+        };
+        // Couleurs et forme de l'ambiance, en direct
+        f.SetResourceReference(Border.BackgroundProperty, "PanelBack");
+        f.SetResourceReference(Border.BorderBrushProperty, "PanelEdge");
+        f.SetResourceReference(Border.CornerRadiusProperty, "PanelRadius");
+        return f;
+    }
 
     public static TextBlock Title(string text) => new() { Text = text, FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 14) };
     public static TextBlock Label(string text) => new() { Text = text, FontSize = 13, Foreground = B("#B3FFFFFF"), Margin = new Thickness(0, 10, 0, 5), TextWrapping = TextWrapping.Wrap };

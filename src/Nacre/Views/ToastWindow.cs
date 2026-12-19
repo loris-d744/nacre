@@ -51,7 +51,7 @@ public sealed class ToastWindow : Window
     public void Push(NotificationItem n)
     {
         // Pas pendant un jeu ou une vidéo en plein écran
-        if (App.Current.IsFullScreenAppRunning) return;
+        if (FullScreen.Active) return;
         Left = SystemParameters.PrimaryScreenWidth - Width;
         Top = BarWindow.TopInset; // sous la barre si elle est en haut
         while (_stack.Children.Count >= MaxShown) _stack.Children.RemoveAt(_stack.Children.Count - 1);
@@ -61,9 +61,9 @@ public sealed class ToastWindow : Window
 
         // Arrivée : glisse depuis la droite, avec un léger rebond
         var move = (TranslateTransform)card.RenderTransform;
-        move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(CardWidth + Pad, 0, Services.Theme.Ms(520)) { EasingFunction = new SpringEase { Damping = 8, Frequency = 8 } });
-        card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Services.Theme.Ms(200)));
-        Glass.Follow(560);
+        Motion.Run(move, TranslateTransform.XProperty, Motion.Arrive, 0, from: CardWidth + Pad);
+        Motion.Run(card, OpacityProperty, Motion.Fade, 1, from: 0);
+        Motion.Follow(Motion.Arrive);
 
         // Départ automatique (attend tant que la souris est dessus)
         var life = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
@@ -76,16 +76,14 @@ public sealed class ToastWindow : Window
         if (!_stack.Children.Contains(card) || card.Tag is "leaving") return;
         card.Tag = "leaving";
         var move = (TranslateTransform)card.RenderTransform;
-        var anim = new DoubleAnimation(0, CardWidth + Pad, Services.Theme.Ms(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
-        anim.Completed += (_, _) =>
+        Motion.Run(move, TranslateTransform.XProperty, Motion.Exit, CardWidth + Pad, from: 0, then: () =>
         {
             _stack.Children.Remove(card);
             Glass.SyncFloating();
             if (_stack.Children.Count == 0) Hide();
-        };
-        move.BeginAnimation(TranslateTransform.XProperty, anim);
-        card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, Services.Theme.Ms(260)));
-        Glass.Follow(300);
+        });
+        Motion.Run(card, OpacityProperty, Motion.Fade with { Ms = Motion.Exit.Ms }, 0);
+        Motion.Follow(Motion.Exit);
     }
 
     private FrameworkElement Card(NotificationItem n)
@@ -130,8 +128,8 @@ public sealed class ToastWindow : Window
         };
         Glass.HollowShadow(shadow);
         var card = new Grid { Margin = new Thickness(0, 8, 0, 0), Cursor = Cursors.Hand, RenderTransform = new TranslateTransform(), Children = { shadow, glass } };
-        card.MouseEnter += (_, _) => close.BeginAnimation(OpacityProperty, new DoubleAnimation(1, Services.Theme.Ms(120)));
-        card.MouseLeave += (_, _) => close.BeginAnimation(OpacityProperty, new DoubleAnimation(0, Services.Theme.Ms(160)));
+        card.MouseEnter += (_, _) => Motion.Run(close, OpacityProperty, Motion.FadeFast, 1);
+        card.MouseLeave += (_, _) => Motion.Run(close, OpacityProperty, Motion.FadeFast, 0);
         close.Click += (_, e) => { e.Handled = true; Dismiss(card); };
         card.MouseLeftButtonUp += (_, e) =>
         {

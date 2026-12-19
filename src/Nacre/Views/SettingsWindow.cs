@@ -21,6 +21,7 @@ public static partial class SettingsWindow
         "Dynamic Island" or "Notifications" => "Île et notifications",
         "Dock" or "Barre" => "Dock et barre",
         "Steam" => "Jeux",
+        "Styles" => "Ambiances",
         _ => page,
     };
 
@@ -45,6 +46,9 @@ public static partial class SettingsWindow
 
         // --- Fond (onglet Bureau : la carte est construite avec les autres réglages du bureau) ---
         string? wallpaper = s.WallpaperPath;
+
+        // --- Options avancées (choix en attente : appliqués avec « Enregistrer ») ---
+        var advanced = new HashSet<string>(s.AdvancedOn);
 
         // --- Démarrage ---
         var startSwitch = new Switch(s.StartWithWindows);
@@ -83,6 +87,11 @@ public static partial class SettingsWindow
         bool saved = false;
         w.Closed += (_, _) =>
         {
+            // Les images des aperçus ne restent pas en mémoire
+            Backdrops.ForgetThumbs();
+            _wpCache = default;
+            _userWp = null;
+            Memory.TrimSoon();
             if (saved) return;
             // La barre retrouve sa disposition enregistrée avant que le thème ne la reconstruise
             if (barItems != null && app.Bar != null) app.Bar.PreviewItems = null;
@@ -94,7 +103,9 @@ public static partial class SettingsWindow
         {
             theme = Styles.MergeTheme(st, theme);
             bool wasBar = BarWindow.IsBarMode;
-            // Un style sans disposition (« Nacre ») laisse la disposition enregistrée telle quelle : l'aperçu d'un style essayé avant s'efface
+            // Une ambiance garde le dock ou la barre tels quels (disposition essayée comprise)
+            if (st.Scope == StyleScope.Look) { Theme.Apply(theme); Build(); return; }
+            // Un style sans disposition (« Dock ») laisse la disposition enregistrée telle quelle : l'aperçu d'un style essayé avant s'efface
             bool hadPreview = barItems != null;
             barItems = st.BarItems != null ? Styles.MergeItems(st, barItems ?? s.BarItems, s.BarItems) : null;
             if (app.Bar != null) app.Bar.PreviewItems = barItems;
@@ -135,6 +146,8 @@ public static partial class SettingsWindow
             s.AutoUpdate = updSwitch.IsOn;
             bool langChanged = Resolve(lang) != Resolve(s.Language);
             s.Language = lang;
+            s.AdvancedOn = advanced;
+            Advanced.Refresh();
             App.SetStartWithWindows(s.StartWithWindows, choice: true);
             s.Save();
             app.RefreshWallpaper();
@@ -185,8 +198,9 @@ public static partial class SettingsWindow
         {
             nav.Children.Clear();
             var pages = new List<(string name, string glyph, UIElement body)> { ("Général", "", general) };
-            pages.Add(("Styles", "", StylesPage(w, s, () => theme, () => barItems ?? s.BarItems, ApplyStyle, Build)));
+            pages.Add(("Ambiances", "", StylesPage(w, s, () => theme, () => barItems ?? s.BarItems, () => wallpaper, ApplyStyle, Build)));
             pages.AddRange(Customize(w, () => theme, t => theme = t, () => barItems ?? s.BarItems, () => wallpaper, v => wallpaper = v, Build, EditLayout, ResetPreview));
+            if (Advanced.All.Count > 0) pages.Add(("Options avancées", "\uE7BA", AdvancedPage(advanced)));
             pages.Add(("Jeux", "", games));
             if (!pages.Any(p => p.name == current)) current = "Général";
             foreach (var (name, glyph, body) in pages)
@@ -363,14 +377,37 @@ public static partial class SettingsWindow
         return root;
     }
 
-    // =================================================================== Styles
+    // =================================================================== Options avancées
+
+    /// <summary>La page des options avancées : toutes éteintes au départ, chacune avec ce qu'elle fait et ce qu'elle risque.</summary>
+    private static UIElement AdvancedPage(HashSet<string> chosen)
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(PageHeader("Options avancées", "Elles vont plus loin que Nacre seul : elles touchent à Windows ou aux autres applis. Lis le risque avant d'allumer."));
+        foreach (var o in Advanced.All)
+        {
+            var risk = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = Ui.B("#FFC46B"), Margin = new Thickness(0, 4, 0, 0) };
+            risk.Text = T("Risque : {0}", T(o.Risk));
+            panel.Children.Add(Card(null, null,
+                SwitchRow(o.Name, o.What, chosen.Contains(o.Id), v => { if (v) chosen.Add(o.Id); else chosen.Remove(o.Id); }), risk));
+        }
+        panel.Children.Add(new TextBlock
+        {
+            Text = T("Tout est éteint par défaut, et coupé tout seul pendant un jeu ou une vidéo en plein écran. Si quelque chose se passe mal, ferme Nacre : Windows redevient comme avant."),
+            FontSize = 12, Opacity = 0.6, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 0, 0, 0),
+        });
+        return panel;
+    }
+
+    // =================================================================== Ambiances et styles
 
     /// <summary>
-    /// La page « Styles » : les styles tout prêts et ceux de l'utilisateur (clic = essayer en direct), enregistrer le
-    /// style actuel, importer, et sur un style perso : exporter, renommer, supprimer. La liste des styles perso est
-    /// enregistrée tout de suite ; le style essayé, lui, ne l'est qu'avec « Enregistrer ».
+    /// La page « Ambiances » : les ambiances (le look), les dispositions (le dock ou la barre) et les styles de
+    /// l'utilisateur, qui gardent les deux (clic = essayer en direct) ; enregistrer le style actuel, importer, et sur un
+    /// style perso : exporter, renommer, supprimer. La liste des styles perso est enregistrée tout de suite ; ce qu'on
+    /// essaie, lui, ne l'est qu'avec « Enregistrer ».
     /// </summary>
-    private static UIElement StylesPage(Window w, Settings s, Func<ThemeSettings> getTheme, Func<List<BarItem>?> getItems, Action<NacreStyle> apply, Action rebuild)
+    private static UIElement StylesPage(Window w, Settings s, Func<ThemeSettings> getTheme, Func<List<BarItem>?> getItems, Func<string?> getWallpaper, Action<NacreStyle> apply, Action rebuild)
     {
         var dim = Ui.B("#B3FFFFFF");
         var flat = (Style)Application.Current.Resources["Flat"];
@@ -402,11 +439,16 @@ public static partial class SettingsWindow
         {
             var box = new StackPanel { Width = 186, Margin = new Thickness(0, 0, 6, 12) };
             var b = new Button { Style = flat, ToolTip = T("Essayer ce style"), HorizontalAlignment = HorizontalAlignment.Left };
+            // Une disposition se montre avec le look en cours ; un style perso, avec le sien
+            var shown = Styles.MergeTheme(st, getTheme());
+            var thumb = StyleThumb(new NacreStyle { Theme = shown, BarItems = st.BarItems }, wallpaper: Backdrops.Thumb(shown.BackdropNow, Theme.AccentOf(shown)));
+            var ring = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), Padding = new Thickness(1), BorderBrush = Brushes.Transparent, Child = thumb };
+            if (!mine && Styles.IsCurrent(st, getTheme())) ring.SetResourceReference(Border.BorderBrushProperty, "Accent");
             b.Content = new StackPanel
             {
                 Children =
                 {
-                    StyleThumb(st),
+                    ring,
                     new TextBlock { Text = mine ? st.Name : T(st.Name), FontSize = 13, Margin = new Thickness(2, 6, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 180 },
                 },
             };
@@ -443,9 +485,62 @@ public static partial class SettingsWindow
             return box;
         }
 
-        panel.Children.Add(PageHeader("Styles", "Des looks complets en un clic : couleur, verre, dock ou barre. Clique pour essayer."));
+        // Une ambiance : son aperçu en grand, son nom et ce qui la caractérise
+        FrameworkElement AmbianceCard(NacreStyle st, string about)
+        {
+            bool on = Styles.IsCurrent(st, getTheme());
+            var title = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 8, 6, 0) };
+            title.Children.Add(new TextBlock { Text = T(st.Name), FontSize = 16, FontWeight = FontWeights.SemiBold });
+            if (on)
+            {
+                var check = new TextBlock { Text = "\uE73E", FontFamily = (FontFamily)Application.Current.Resources["IconFont"], FontSize = 13, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                check.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+                title.Children.Add(check);
+            }
+            var card = new Border
+            {
+                Width = 308, CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), Padding = new Thickness(5, 5, 5, 9),
+                Background = Ui.B(on ? "#16FFFFFF" : "#0AFFFFFF"), BorderBrush = Ui.B("#1CFFFFFF"),
+                Child = new StackPanel
+                {
+                    Children =
+                    {
+                        new Viewbox { Stretch = Stretch.Uniform, Child = AmbianceScene(Styles.MergeTheme(st, getTheme()), getWallpaper()) },
+                        title,
+                        new TextBlock { Text = T(about), FontSize = 12, MinHeight = 32, Foreground = dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 2, 6, 0) },
+                    },
+                },
+            };
+            if (on) card.SetResourceReference(Border.BorderBrushProperty, "Accent");
+            var b = new Button { Style = flat, Content = card, ToolTip = T("Essayer cette ambiance"), Margin = new Thickness(0, 0, 8, 8) };
+            b.Click += (_, _) => apply(st);
+            return b;
+        }
+
+        panel.Children.Add(PageHeader("Ambiances", "Change tout Nacre d'un coup : couleurs, formes, police, horloge, fond et mouvements. Clique pour essayer."));
+        var ambiances = new WrapPanel { Margin = new Thickness(-4, 0, -12, 0) };
+        foreach (var st in Styles.Ambiances)
+            ambiances.Children.Add(AmbianceCard(st, st.Name switch
+            {
+                "Nacre" => "Verre clair sur ton fond d'écran, léger rebond.",
+                "Aurore" => "Ciel violet et turquoise, formes très rondes, mouvements lents.",
+                "Néon" => "Nuit et rose vif, formes nettes, mouvements rapides.",
+                "Rétro" => "Vieux terminal vert, angles droits, mouvements secs.",
+                _ => "",
+            }));
+        panel.Children.Add(ambiances);
+        panel.Children.Add(Card(null, null, SwitchRow("Garder mon fond d'écran", "Les ambiances changent tout sauf le fond. Le fond de Windows et Wallpaper Engine ne sont jamais modifiés.",
+            getTheme().KeepWallpaper, v => { var t = getTheme(); t.KeepWallpaper = v; Theme.Apply(t); rebuild(); })));
+
+        panel.Children.Add(Section(T("Dispositions"), 8));
+        panel.Children.Add(new TextBlock { Text = T("Le dock ou la barre, et ce qu'il y a dessus. Elles gardent ton ambiance."), FontSize = 12, Foreground = dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -2, 0, 8) });
+        var builtIn = new WrapPanel();
+        foreach (var st in Styles.BuiltIn) builtIn.Children.Add(Tile(st, false));
+        panel.Children.Add(builtIn);
+
+        panel.Children.Add(Section(T("Mes styles"), 10));
         // Le style en cours, en grand, avec de quoi le garder ou en importer un autre
-        var currentThumb = new Viewbox { Width = 250, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 16, 0), Child = StyleThumb(new NacreStyle { Theme = getTheme(), BarItems = getItems() }) };
+        var currentThumb = new Viewbox { Width = 250, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 16, 0), Child = StyleThumb(new NacreStyle { Theme = getTheme(), BarItems = getItems() ?? BarLayout.Default() }, wallpaper: PreviewWallpaper(getWallpaper(), getTheme())) };
         var currentText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         currentText.Children.Add(new TextBlock { Text = T("Ton style actuel"), FontSize = 16, FontWeight = FontWeights.SemiBold });
         currentText.Children.Add(new TextBlock { Text = T("Garde-le dans « Mes styles » pour y revenir plus tard, ou partage-le en fichier."), FontSize = 12, Foreground = dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 10) });
@@ -455,12 +550,6 @@ public static partial class SettingsWindow
         currentRow.Children.Add(currentText);
         panel.Children.Add(Card(null, null, currentRow));
 
-        panel.Children.Add(Section(T("Styles tout prêts"), 6));
-        var builtIn = new WrapPanel();
-        foreach (var st in Styles.BuiltIn) builtIn.Children.Add(Tile(st, false));
-        panel.Children.Add(builtIn);
-
-        panel.Children.Add(Section(T("Mes styles"), 10));
         if (s.SavedStyles.Count == 0)
             panel.Children.Add(new TextBlock { Text = T("Aucun style enregistré pour l'instant."), FontSize = 13, Foreground = dim, Margin = new Thickness(0, 0, 0, 8) });
         else
@@ -515,6 +604,8 @@ public static partial class SettingsWindow
         });
         // Fond des docks et de la barre : uni (sombre) ou verre (clair)
         byte shade = (byte)(255 * (1 - Math.Clamp(t.Darkness, 0, 0.6)));
+        double round = Math.Clamp(t.Roundness, 0.1, 1.4);
+        Brush rimBrush = t.RimAccent ? new SolidColorBrush(accent) : Ui.B("#50FFFFFF");
         Color Surface(double opacity)
         {
             double a = (t.Surface == "glass" ? 0.28 : 0.85) * Math.Clamp(opacity, 0.12, 1);
@@ -523,7 +614,7 @@ public static partial class SettingsWindow
         }
         Border Dot(double size, bool accentDot = false) => new()
         {
-            Width = size, Height = size, CornerRadius = new CornerRadius(size / 4), Margin = new Thickness(1.2, 0, 1.2, 0),
+            Width = size, Height = size, CornerRadius = new CornerRadius(size / 4 * round), Margin = new Thickness(1.2, 0, 1.2, 0),
             Background = accentDot ? new SolidColorBrush(accent) : Ui.B("#D0FFFFFF"), VerticalAlignment = VerticalAlignment.Center,
         };
 
@@ -532,9 +623,9 @@ public static partial class SettingsWindow
             // Dock au milieu et deux petits docks dans les coins
             var dock = new Border
             {
-                Height = Math.Clamp(9 * t.DockIcon / 58, 7, 12) + 6, CornerRadius = new CornerRadius(6), Padding = new Thickness(4, 0, 4, 0), Background = new SolidColorBrush(Surface(1)),
+                Height = Math.Clamp(9 * t.DockIcon / 58, 7, 12) + 6, CornerRadius = new CornerRadius(6 * round), Padding = new Thickness(4, 0, 4, 0), Background = new SolidColorBrush(Surface(1)),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 5),
-                BorderBrush = Ui.B("#40FFFFFF"), BorderThickness = new Thickness(0.6),
+                BorderBrush = rimBrush, BorderThickness = new Thickness(0.6),
             };
             var dots = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             for (int i = 0; i < 6; i++) dots.Children.Add(Dot(Math.Clamp(9 * t.DockIcon / 58, 7, 12), i == 0));
@@ -543,7 +634,8 @@ public static partial class SettingsWindow
             foreach (var side in new[] { HorizontalAlignment.Left, HorizontalAlignment.Right })
                 screen.Children.Add(new Border
                 {
-                    Width = 22, Height = 11, CornerRadius = new CornerRadius(5), Background = new SolidColorBrush(Surface(1)),
+                    Width = 22, Height = 11, CornerRadius = new CornerRadius(Math.Min(5.5, 5 * round)), Background = new SolidColorBrush(Surface(1)),
+                    BorderBrush = rimBrush, BorderThickness = new Thickness(0.6),
                     HorizontalAlignment = side, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6, 0, 6, 6),
                 });
             return Wrap(screen);
@@ -560,12 +652,12 @@ public static partial class SettingsWindow
         };
         bar.Children.Add(new Border
         {
-            CornerRadius = new CornerRadius(m > 0 ? h / 2.6 : 0), Background = new SolidColorBrush(Surface(t.BarOpacity)),
+            CornerRadius = new CornerRadius(m > 0 ? Math.Min(h / 2, h / 2.6 * round) : 0), Background = new SolidColorBrush(Surface(t.BarOpacity)),
             BorderThickness = new Thickness(t.BarBorder == "none" ? 0 : 0.8),
-            BorderBrush = t.BarBorder == "accent" ? new SolidColorBrush(accent) : Ui.B("#50FFFFFF"),
+            BorderBrush = t.BarBorder == "accent" ? new SolidColorBrush(accent) : rimBrush,
         });
         if (t.BarTint > 0)
-            bar.Children.Add(new Border { CornerRadius = new CornerRadius(m > 0 ? h / 2.6 : 0), Background = new SolidColorBrush(Color.FromArgb((byte)(90 * t.BarTint), accent.R, accent.G, accent.B)) });
+            bar.Children.Add(new Border { CornerRadius = new CornerRadius(m > 0 ? Math.Min(h / 2, h / 2.6 * round) : 0), Background = new SolidColorBrush(Color.FromArgb((byte)(90 * t.BarTint), accent.R, accent.G, accent.B)) });
 
         var groups = new Grid { Margin = new Thickness(3, 0, 3, 0) };
         foreach (var (anchor, align) in new[] { ("left", HorizontalAlignment.Left), ("center", HorizontalAlignment.Center), ("right", HorizontalAlignment.Right) })
@@ -689,7 +781,9 @@ public static partial class SettingsWindow
             SliderRow("Teinte sombre", 0, 0.6, t.Darkness, Pct, v => { t.Darkness = v; Preview(); }),
             SliderRow("Couleur dans le verre", 0, 1, t.ColorTint, Pct, v => { t.ColorTint = v; Preview(); }),
             SliderRow("Reflets et liseré", 0, 1, t.Rim, Pct, v => { t.Rim = v; Preview(); }),
-            SliderRow("Arrondi des coins", 0.4, 1.4, t.Roundness, Pct, v => { t.Roundness = v; Preview(); }),
+            SubLabel("Couleur du liseré"),
+            TextChips("rimcolor", new[] { ("Lumineux", "0"), ("Couleur du thème", "1") }, t.RimAccent ? "1" : "0", v => { t.RimAccent = v == "1"; Preview(); }),
+            SliderRow("Arrondi des coins", 0.1, 1.4, t.Roundness, Pct, v => { t.Roundness = v; Preview(); }),
             SliderRow("Ombre", 0, 1, t.Shadow, Pct, v => { t.Shadow = v; Preview(); })));
 
         // --- Police et animations ---
@@ -711,11 +805,24 @@ public static partial class SettingsWindow
             rebuild(); // la nouvelle police apparaît dans la liste
         };
         uiFontRow.Children.Add(otherUiFont);
+        // Une pastille qui traverse la piste : le mouvement choisi, tout de suite
+        var ball = new Border { Width = 26, Height = 26, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), RenderTransform = new TranslateTransform() };
+        ball.SetResourceReference(Border.BackgroundProperty, "Accent");
+        var motionDemo = new Border { Width = 330, Height = 38, Background = Ui.B("#14FFFFFF"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = T("Clique pour revoir le mouvement"), Child = ball };
+        bool ballRight = false;
+        void ShapeBall() { double k = Math.Clamp(t.Roundness, 0.1, 1); ball.CornerRadius = new CornerRadius(13 * k); motionDemo.CornerRadius = new CornerRadius(19 * k); }
+        void PlayMotion() { ballRight = !ballRight; Motion.Run((TranslateTransform)ball.RenderTransform, TranslateTransform.XProperty, Motion.Grow, ballRight ? 250 : 0); }
+        ShapeBall();
+        refresh.Add(ShapeBall);
+        motionDemo.MouseLeftButtonDown += (_, e) => e.Handled = true; // ne déplace pas la fenêtre
+        motionDemo.MouseLeftButtonUp += (_, _) => PlayMotion();
         panel.Children.Add(Card("Police et animations", null,
             SubLabel("Police de l'interface"), uiFontRow,
             SubLabel("Animations"),
             TextChips("animations", new[] { ("Normales", "normal"), ("Réduites", "reduced"), ("Aucune", "none") }, t.Animations, v => { t.Animations = v; Preview(); }),
-            new TextBlock { Text = T("Réduites : pas de rebond ni de ressort. Aucune : tout change d'un coup."), Opacity = 0.6, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) }));
+            new TextBlock { Text = T("Réduites : pas de rebond ni de ressort. Aucune : tout change d'un coup."), Opacity = 0.6, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) },
+            SubLabel("Caractère des mouvements"),
+            TextChips("motion", Motion.Characters.Select(c => (c.Name, c.Id)).ToArray(), t.Motion, v => { t.Motion = v; Preview(); PlayMotion(); }), motionDemo));
 
         // --- Par défaut ---
         var reset = Ui.Button("Tout remettre par défaut");
@@ -864,17 +971,22 @@ public static partial class SettingsWindow
         panel.Children.Add(LiveHolder(() => ClockScene(t, getWallpaper()), refresh));
 
         // --- Fond du bureau ---
-        var wpWindows = new RadioButton { Style = chip, GroupName = "wp" + w.GetHashCode(), Content = T("Fond d'écran Windows"), IsChecked = getWallpaper() == null };
-        var wpCustom = new RadioButton { Style = chip, GroupName = "wp" + w.GetHashCode(), Content = T("Image perso…"), IsChecked = getWallpaper() != null };
+        var wpWindows = new RadioButton { Style = chip, GroupName = "wp" + w.GetHashCode(), Content = T("Fond d'écran Windows"), IsChecked = t.BackdropNow.Length == 0 && getWallpaper() == null };
+        var wpCustom = new RadioButton { Style = chip, GroupName = "wp" + w.GetHashCode(), Content = T("Image perso…"), IsChecked = t.BackdropNow.Length == 0 && getWallpaper() != null };
+        var wpAmbiance = new RadioButton { Style = chip, GroupName = "wp" + w.GetHashCode(), Content = T("Fond de l'ambiance"), IsChecked = t.BackdropNow.Length > 0, Visibility = t.Backdrop.Length > 0 ? Visibility.Visible : Visibility.Collapsed };
+        // Choisir son propre fond le garde même si l'ambiance en a un
+        void Keep(bool mine) { if (t.Backdrop.Length > 0) t.KeepWallpaper = mine; Preview(); }
+        wpAmbiance.Checked += (_, _) => Keep(false);
         var wpLabel = new TextBlock { Text = getWallpaper() is string wpPath ? Path.GetFileName(wpPath) : "", FontSize = 12, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = dim };
-        wpWindows.Checked += (_, _) => { setWallpaper(null); wpLabel.Text = ""; foreach (var r in refresh) r(); };
+        wpWindows.Checked += (_, _) => { setWallpaper(null); wpLabel.Text = ""; Keep(true); };
         wpCustom.Click += (_, _) =>
         {
             var dlg = new OpenFileDialog { Title = T("Image de fond du bureau"), Filter = "Images|*.jpg;*.jpeg;*.png;*.webp;*.bmp" };
-            if (dlg.ShowDialog(w) == true) { setWallpaper(dlg.FileName); wpLabel.Text = Path.GetFileName(dlg.FileName); foreach (var r in refresh) r(); }
+            if (dlg.ShowDialog(w) == true) { setWallpaper(dlg.FileName); wpLabel.Text = Path.GetFileName(dlg.FileName); Keep(true); }
+            else if (t.BackdropNow.Length > 0) wpAmbiance.IsChecked = true;
             else if (getWallpaper() == null) wpWindows.IsChecked = true;
         };
-        panel.Children.Add(Card("Fond du bureau", "L'image perso ne remplace que le fond de Nacre : celui de Windows ne change pas.", Ui.Row(wpWindows, wpCustom, wpLabel)));
+        panel.Children.Add(Card("Fond du bureau", "L'image perso ne remplace que le fond de Nacre : celui de Windows ne change pas.", Ui.Row(wpAmbiance, wpWindows, wpCustom, wpLabel)));
 
         // --- Horloge ---
         var installed = new HashSet<string>(Fonts.SystemFontFamilies.Select(f => f.Source), StringComparer.OrdinalIgnoreCase);

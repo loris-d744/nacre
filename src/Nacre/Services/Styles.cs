@@ -6,6 +6,17 @@ using System.Text.RegularExpressions;
 
 namespace Nacre.Services;
 
+/// <summary>Ce qu'un style change quand on l'applique.</summary>
+public enum StyleScope
+{
+    /// <summary>Tout (styles enregistrés ou importés).</summary>
+    All,
+    /// <summary>Le look seulement : couleurs, matière, formes, police, horloge, fond, mouvements (une ambiance).</summary>
+    Look,
+    /// <summary>Le dock ou la barre seulement : forme, taille, éléments (une disposition).</summary>
+    Layout,
+}
+
 /// <summary>
 /// Un style : l'apparence (thème, dock ou barre) et la disposition de la barre, sous un nom.
 /// Jamais de donnée personnelle : voir <see cref="Styles"/>.
@@ -17,6 +28,8 @@ public sealed class NacreStyle
     public ThemeSettings Theme { get; set; } = new();
     /// <summary>Disposition de la barre ; null = le style ne touche pas à la disposition.</summary>
     public List<BarItem>? BarItems { get; set; }
+    /// <summary>Jamais enregistré : seuls les styles de Nacre (ambiances, dispositions) ne changent qu'une partie.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public StyleScope Scope { get; init; }
 }
 
 /// <summary>
@@ -42,7 +55,27 @@ public static class Styles
         nameof(ThemeSettings.NotifBell), nameof(ThemeSettings.NotifToasts),
         nameof(ThemeSettings.ClockFormat), nameof(ThemeSettings.ClockDate), nameof(ThemeSettings.AutoHideDock),
         nameof(ThemeSettings.AutoHideCorners), nameof(ThemeSettings.DockPreviews), nameof(ThemeSettings.DockReveal),
-        nameof(ThemeSettings.BarAutoHide),
+        nameof(ThemeSettings.BarAutoHide), nameof(ThemeSettings.KeepWallpaper),
+    };
+
+    /// <summary>
+    /// Réglages du dock et de la barre : une disposition ne change qu'eux, une ambiance change tous les autres
+    /// (sauf <see cref="NotStyle"/> et le réglage « Animations », un choix de confort de l'utilisateur).
+    /// </summary>
+    public static readonly IReadOnlySet<string> LayoutProps = new HashSet<string>
+    {
+        nameof(ThemeSettings.DockIcon), nameof(ThemeSettings.Magnify),
+        nameof(ThemeSettings.BarMode), nameof(ThemeSettings.BarPosition), nameof(ThemeSettings.BarHeight), nameof(ThemeSettings.BarShape),
+        nameof(ThemeSettings.BarMargin), nameof(ThemeSettings.BarWidth), nameof(ThemeSettings.BarLabels), nameof(ThemeSettings.BarGroupWindows),
+        nameof(ThemeSettings.BarOpacity), nameof(ThemeSettings.BarTint), nameof(ThemeSettings.BarBorder), nameof(ThemeSettings.BarIcon),
+    };
+
+    /// <summary>Le style touche-t-il à ce réglage ?</summary>
+    private static bool Touches(StyleScope scope, string prop) => !NotStyle.Contains(prop) && scope switch
+    {
+        StyleScope.Look => !LayoutProps.Contains(prop) && prop != nameof(ThemeSettings.Animations),
+        StyleScope.Layout => LayoutProps.Contains(prop),
+        _ => true,
     };
 
     private static readonly PropertyInfo[] ThemeProps = typeof(ThemeSettings)
@@ -59,7 +92,52 @@ public static class Styles
 
     // ------------------------------------------------------------ styles tout prêts
 
+    /// <summary>Dispositions toutes prêtes : le dock, ou une barre et ses éléments. Elles gardent le look en cours.</summary>
     public static IReadOnlyList<NacreStyle> BuiltIn { get; } = MakeBuiltIn();
+
+    /// <summary>
+    /// Les ambiances : un look complet chacune (couleurs, matière, formes, police, horloge, fond, mouvements).
+    /// Elles gardent le dock ou la barre en cours. Pour en ajouter une : une entrée ici, et son fond dans <see cref="Backdrops"/>.
+    /// </summary>
+    public static IReadOnlyList<NacreStyle> Ambiances { get; } = new NacreStyle[]
+    {
+        new() { Name = "Nacre", Scope = StyleScope.Look, Theme = new() },
+        new()
+        {
+            Name = "Aurore", Scope = StyleScope.Look, Theme = new()
+            {
+                Accent = "#A56BFA", Blur = 46, Clarity = 0.6, Darkness = 0.14, ColorTint = 0.3, Rim = 0.8, Roundness = 1.4, Shadow = 0.5,
+                ClockFont = "Segoe UI Variable Display", ClockWeight = "Thin", ClockSize = 170, ClockColor = "#EDE4FF",
+                Backdrop = "aurora", Motion = "soft",
+            },
+        },
+        new()
+        {
+            Name = "Néon", Scope = StyleScope.Look, Theme = new()
+            {
+                Accent = "#FF2E88", Blur = 30, Clarity = 0.85, Darkness = 0.55, ColorTint = 0.06, Rim = 0.6, RimAccent = true, Roundness = 0.35, Shadow = 0.6,
+                UiFont = "Bahnschrift", ClockFont = "Bahnschrift", ClockWeight = "Bold", ClockSize = 160, ClockColor = "accent",
+                Backdrop = "neon", Motion = "sharp",
+            },
+        },
+        new()
+        {
+            Name = "Rétro", Scope = StyleScope.Look, Theme = new()
+            {
+                Accent = "#3DDC84", Surface = "solid", Darkness = 0.5, ColorTint = 0.3, Rim = 0.3, RimAccent = true, Roundness = 0.1, Shadow = 0,
+                UiFont = "Consolas", ClockFont = "Consolas", ClockWeight = "Normal", ClockSize = 150, ClockColor = "accent",
+                Backdrop = "retro", Motion = "stepped",
+            },
+        },
+    };
+
+    /// <summary>L'ambiance ou la disposition en cours, d'après les réglages (null si l'utilisateur a retouché quelque chose).</summary>
+    public static bool IsCurrent(NacreStyle st, ThemeSettings current)
+    {
+        var a = Bound(st.Theme.Copy());
+        var b = Bound(current.Copy());
+        return ThemeProps.Where(p => Touches(st.Scope, p.Name)).All(p => Equals(p.GetValue(a), p.GetValue(b)));
+    }
 
     private static BarItem Item(string type, string anchor, int gap = 0, int span = -1, string? kind = null)
     {
@@ -70,17 +148,17 @@ public static class Styles
 
     private static List<NacreStyle> MakeBuiltIn()
     {
-        // Nacre : les réglages par défaut, en mode Dock
-        var nacre = new NacreStyle { Name = "Nacre", Theme = new ThemeSettings { BarMode = "dock" } };
+        // Dock : les réglages par défaut, en mode Dock
+        var dock = new NacreStyle { Name = "Dock", Scope = StyleScope.Layout, Theme = new ThemeSettings { BarMode = "dock" } };
 
-        // Windows : barre collée en bas, 48 px, fond uni sombre, disposition par défaut
+        // Windows : barre collée en bas, 48 px, disposition par défaut
         var windows = new NacreStyle
         {
-            Name = "Windows",
+            Name = "Windows", Scope = StyleScope.Layout,
             Theme = new ThemeSettings
             {
                 BarMode = "bar", BarPosition = "bottom", BarShape = "docked", BarWidth = "full", BarHeight = 48,
-                Surface = "solid", Darkness = 0.45, ColorTint = 0, Rim = 0.4, BarBorder = "thin", BarOpacity = 1, BarTint = 0, BarIcon = 26,
+                BarBorder = "thin", BarOpacity = 1, BarTint = 0, BarIcon = 26,
             },
             BarItems = BarLayout.Default(),
         };
@@ -88,7 +166,7 @@ public static class Styles
         // Minimal : petite barre flottante ajustée au contenu, épinglées + ouvertes + heure, très transparente
         var minimal = new NacreStyle
         {
-            Name = "Minimal",
+            Name = "Minimal", Scope = StyleScope.Layout,
             Theme = new ThemeSettings
             {
                 BarMode = "bar", BarPosition = "bottom", BarShape = "floating", BarWidth = "fit", BarHeight = 40, BarMargin = 10,
@@ -101,14 +179,14 @@ public static class Styles
             },
         };
 
-        // Gamer : barre en haut, accent rouge, mini-widgets système et musique
+        // Gamer : barre en haut, teintée de la couleur du thème, mini-widgets système et musique
         var gamer = new NacreStyle
         {
-            Name = "Gamer",
+            Name = "Gamer", Scope = StyleScope.Layout,
             Theme = new ThemeSettings
             {
-                Accent = "#F2545B", BarMode = "bar", BarPosition = "top", BarShape = "docked", BarWidth = "full", BarHeight = 44,
-                Darkness = 0.35, ColorTint = 0.2, BarTint = 0.35, BarBorder = "accent", BarIcon = 26,
+                BarMode = "bar", BarPosition = "top", BarShape = "docked", BarWidth = "full", BarHeight = 44,
+                BarTint = 0.35, BarBorder = "accent", BarIcon = 26,
             },
             BarItems = new()
             {
@@ -122,11 +200,11 @@ public static class Styles
         // Productif : barre en bas avec météo, horloges du monde, minuteur et note ; icônes et noms
         var productive = new NacreStyle
         {
-            Name = "Productif",
+            Name = "Productif", Scope = StyleScope.Layout,
             Theme = new ThemeSettings
             {
-                Accent = "#3FC27A", BarMode = "bar", BarPosition = "bottom", BarShape = "docked", BarWidth = "full", BarHeight = 48,
-                BarLabels = true, Darkness = 0.2, BarIcon = 26,
+                BarMode = "bar", BarPosition = "bottom", BarShape = "docked", BarWidth = "full", BarHeight = 48,
+                BarLabels = true, BarIcon = 26,
             },
             BarItems = new()
             {
@@ -138,7 +216,7 @@ public static class Styles
             },
         };
 
-        return new() { nacre, windows, minimal, gamer, productive };
+        return new() { dock, windows, minimal, gamer, productive };
     }
 
     // ------------------------------------------------------------ capturer, appliquer
@@ -162,14 +240,14 @@ public static class Styles
     }
 
     /// <summary>
-    /// Le thème obtenu en appliquant le style à <paramref name="current"/> : l'apparence du style, mais les réglages
-    /// de <see cref="NotStyle"/> (île, notifications) restent ceux de l'utilisateur.
+    /// Le thème obtenu en appliquant le style à <paramref name="current"/> : ce que le style change (voir
+    /// <see cref="StyleScope"/>) ; tout le reste, dont <see cref="NotStyle"/> (île, notifications), reste à l'utilisateur.
     /// </summary>
     public static ThemeSettings MergeTheme(NacreStyle st, ThemeSettings current)
     {
         var t = Bound(st.Theme.Copy());
         foreach (var p in typeof(ThemeSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance))
-            if (p.CanRead && p.CanWrite && NotStyle.Contains(p.Name)) p.SetValue(t, p.GetValue(current));
+            if (p.CanRead && p.CanWrite && !Touches(st.Scope, p.Name)) p.SetValue(t, p.GetValue(current));
         return t;
     }
 
@@ -327,7 +405,7 @@ public static class Styles
         t.Darkness = N(t.Darkness, 0, 0.6, d.Darkness);
         t.ColorTint = N(t.ColorTint, 0, 1, d.ColorTint);
         t.Rim = N(t.Rim, 0, 1, d.Rim);
-        t.Roundness = N(t.Roundness, 0.4, 1.4, d.Roundness);
+        t.Roundness = N(t.Roundness, 0.1, 1.4, d.Roundness);
         t.DockIcon = N(t.DockIcon, 40, 80, d.DockIcon);
         t.Magnify = N(t.Magnify, 1, 1.6, d.Magnify);
         t.DockReveal = Pick(t.DockReveal, d.DockReveal, "dock", "edge");
@@ -342,6 +420,7 @@ public static class Styles
         t.BarHeight = t.BarHeight; t.BarMargin = t.BarMargin; t.BarBorder = t.BarBorder;
         t.BarOpacity = t.BarOpacity; t.BarTint = t.BarTint; t.BarIcon = t.BarIcon;
         t.UiFont = t.UiFont; t.Animations = t.Animations; t.Shadow = t.Shadow;
+        t.Backdrop = t.Backdrop; t.Motion = t.Motion;
         return t;
     }
 }

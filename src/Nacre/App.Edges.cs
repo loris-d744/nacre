@@ -28,7 +28,7 @@ public partial class App
         if (!GetCursorPos(out var c)) return;
         var t = Theme.Current;
         // Pas pendant un jeu ou une vidéo en plein écran
-        bool quiet = _bar?.FullScreenApp == true;
+        bool quiet = FullScreen.Active;
         var iv = TimeSpan.FromMilliseconds(quiet ? 600 : 120);
         if (_edges.Interval != iv) _edges.Interval = iv;
         if (quiet || _desktop?.IsExpanded == true) { _islandDwell = 0; return; }

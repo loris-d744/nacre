@@ -49,9 +49,6 @@ public partial class BarWindow : Window
     private IntPtr _lastForeground;
     private bool _ready;
 
-    /// <summary>Un jeu ou une vidéo est en plein écran (l'île et le coin des notifications ne sortent pas).</summary>
-    public bool FullScreenApp { get; private set; }
-
     private Library Lib => App.Current.Library;
 
     public BarWindow()
@@ -70,6 +67,7 @@ public partial class BarWindow : Window
         InitAutoHide();
         ApplyTheme();
         Theme.Changed += ApplyTheme;
+        FullScreen.Changed += OnFullScreen;
         // Nouvelle résolution ou nouvelle mise à l'échelle : le dock et les petits docks se replacent
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => { if (_hwnd != IntPtr.Zero) SetAppBarPos(); ApplyTheme(); });
         // La liste des applis vient d'arriver (ou a changé) : on reconnaît à nouveau chaque fenêtre
@@ -179,16 +177,20 @@ public partial class BarWindow : Window
                     SetAppBarPos();
                     break;
                 case ABN_FULLSCREENAPP:
-                    // Un jeu ou une vidéo passe en plein écran : le dock passe derrière.
-                    bool full = lParam != IntPtr.Zero;
-                    if (full && GetWindowThreadProcessId(GetForegroundWindow(), out uint pid) != 0 && pid == Environment.ProcessId) break;
-                    Topmost = !full;
-                    FullScreenApp = full;
-                    if (full) SetWindowPos(_hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    FullScreen.Check(); // Windows prévient : on vérifie tout de suite
                     break;
             }
         }
         return IntPtr.Zero;
+    }
+
+    /// <summary>Un jeu ou une vidéo passe en plein écran sur l'écran du dock : le dock passe derrière, puis revient devant.</summary>
+    private void OnFullScreen()
+    {
+        bool full = FullScreen.OnPrimary;
+        if (Topmost == !full) return;
+        Topmost = !full;
+        if (full) SetWindowPos(_hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     // ------------------------------------------------------------ contenu : épinglées + ouvertes
@@ -318,10 +320,7 @@ public partial class BarWindow : Window
         _targetWidth = w;
         if (!_ready) { Shell.Width = w; return; }
         // Comme sur macOS : le dock s'allonge ou se resserre avec un léger rebond
-        Shell.BeginAnimation(WidthProperty, new DoubleAnimation(w, Services.Theme.Ms(620))
-        {
-            EasingFunction = new SpringEase { Damping = 7, Frequency = 11 },
-        });
+        Motion.Run(Shell, WidthProperty, Motion.Grow, w);
     }
 
     private void RemoveEntry(DockEntry e)
@@ -329,10 +328,8 @@ public partial class BarWindow : Window
         if (!_removing.Add(e)) return;
         if (RunningList.ItemContainerGenerator.ContainerFromItem(e) is FrameworkElement c)
         {
-            var shrink = new DoubleAnimation(DockSlot, 0, Services.Theme.Ms(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
-            shrink.Completed += (_, _) => { _running.Remove(e); _removing.Remove(e); };
-            c.BeginAnimation(WidthProperty, shrink);
-            c.BeginAnimation(OpacityProperty, new DoubleAnimation(0, Services.Theme.Ms(160)));
+            Motion.Run(c, WidthProperty, Motion.Exit, 0, from: DockSlot, then: () => { _running.Remove(e); _removing.Remove(e); });
+            Motion.Run(c, OpacityProperty, Motion.FadeFast, 0);
         }
         else { _running.Remove(e); _removing.Remove(e); }
     }
@@ -344,10 +341,8 @@ public partial class BarWindow : Window
         entry.IsNew = false;
         if (IsBarMode) return; // dans la barre, pas de rebond (l'icône sortirait de la barre)
         if (DockFx.Transforms(sender) is not var (scale, _)) return;
-        var pop = new DoubleAnimation(0.2, 1, Services.Theme.Ms(560)) { EasingFunction = new SpringEase { Damping = 6.5, Frequency = 12 } };
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
-        ((UIElement)sender).BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Services.Theme.Ms(180)));
+        Motion.Scale(scale, Motion.Pop, 1, from: 0.2);
+        Motion.Run((UIElement)sender, OpacityProperty, Motion.Fade, 1, from: 0);
     }
 
     // ------------------------------------------------------------ clics
@@ -508,7 +503,7 @@ public partial class BarWindow : Window
     {
         ShellGlass.Suspended = !visible;
         Shell.IsHitTestVisible = visible;
-        Shell.BeginAnimation(OpacityProperty, new DoubleAnimation(visible ? 1 : 0, Services.Theme.Ms(ms)));
+        Motion.Run(Shell, OpacityProperty, Motion.Fade with { Ms = ms }, visible ? 1 : 0);
     }
 
     /// <summary>
@@ -594,9 +589,7 @@ internal static class DockFx
     public static void Magnify(object sender, double to)
     {
         if (Transforms(sender) is not var (scale, _)) return;
-        var a = new DoubleAnimation(to, Services.Theme.Ms(420)) { EasingFunction = new SpringEase { Damping = 8, Frequency = 13 } };
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, a);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, a);
+        Nacre.Services.Motion.Scale(scale, Nacre.Services.Motion.Settle, to);
     }
 
     /// <summary>L'icône saute deux fois au lancement, comme sur macOS.</summary>

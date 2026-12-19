@@ -22,8 +22,8 @@ public partial class DesktopWindow
     private bool _onTop, _overApps;
     private int _expandId;
 
-    private static readonly Duration ExpandTime = TimeSpan.FromMilliseconds(680);
-    private static readonly Duration CollapseTime = TimeSpan.FromMilliseconds(560);
+    private static readonly MotionStep ExpandStep = Motion.Grow with { Ms = 680, Damping = 6.5, Frequency = 9 };
+    private static readonly MotionStep CollapseStep = Motion.Settle with { Ms = 560, Frequency = 10.5 };
 
     private void InitDock() => Glass.Backdrop = Wallpaper;
 
@@ -157,7 +157,7 @@ public partial class DesktopWindow
         if (SearchBox.Text.Length > 0) SearchBox.Clear();
 
         // Une fois revenu à la taille du dock : le vrai dock réapparaît, le bureau retourne derrière
-        var done = new DispatcherTimer { Interval = CollapseTime.TimeSpan - TimeSpan.FromMilliseconds(60) };
+        var done = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Max(20, Motion.Time(CollapseStep).TotalMilliseconds - 60)) };
         done.Tick += (_, _) =>
         {
             done.Stop();
@@ -210,20 +210,11 @@ public partial class DesktopWindow
             return;
         }
         // Le ressort : la largeur part un peu avant la hauteur, ce qui donne un mouvement plus organique.
-        var ease = expanding ? new SpringEase { Damping = 6.5, Frequency = 9 } : new SpringEase { Damping = 8, Frequency = 10.5 };
-        var time = Services.Theme.Ms((expanding ? ExpandTime : CollapseTime).TimeSpan.TotalMilliseconds);
-        Shell.BeginAnimation(WidthProperty, new DoubleAnimation(w, time) { EasingFunction = ease });
-        Shell.BeginAnimation(HeightProperty, new DoubleAnimation(h, time)
-        {
-            EasingFunction = ease,
-            BeginTime = Services.Theme.Ms(expanding ? 40 : 0),
-        });
+        var step = expanding ? ExpandStep : CollapseStep;
+        Motion.Run(Shell, WidthProperty, step, w);
+        Motion.Run(Shell, HeightProperty, step, h, delay: expanding ? 40 : 0);
     }
 
-    private static void Fade(UIElement el, double to, int ms, int delay = 0, Action? then = null)
-    {
-        var a = new DoubleAnimation(to, Services.Theme.Ms(ms)) { BeginTime = Services.Theme.Ms(delay) };
-        if (then != null) a.Completed += (_, _) => then();
-        el.BeginAnimation(OpacityProperty, a);
-    }
+    private static void Fade(UIElement el, double to, int ms, int delay = 0, Action? then = null) =>
+        Motion.Run(el, OpacityProperty, Motion.Fade with { Ms = ms }, to, delay: delay, then: then);
 }

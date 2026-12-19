@@ -122,15 +122,21 @@ public static partial class SettingsWindow
     private const double SceneW = 560, SceneH = 210;
     private static (string? path, ImageSource? img) _wpCache;
 
-    /// <summary>L'image de fond des aperçus : l'image perso choisie, sinon le fond du bureau de Nacre.</summary>
-    private static ImageSource? PreviewWallpaper(string? custom)
+    private static ImageSource? _userWp;
+
+    /// <summary>L'image de fond des aperçus : le fond de l'ambiance, sinon l'image perso choisie, sinon le fond de Windows.</summary>
+    private static ImageSource? PreviewWallpaper(string? custom, ThemeSettings t)
     {
+        if (Backdrops.Thumb(t.BackdropNow, Theme.AccentOf(t)) is { } drawn) return drawn;
         if (custom != null && File.Exists(custom))
         {
             if (_wpCache.path != custom) _wpCache = (custom, CoverService.LoadFile(custom, 900));
             return _wpCache.img;
         }
-        return (Glass.Backdrop as Image)?.Source;
+        if (Theme.Current.BackdropNow.Length == 0) return (Glass.Backdrop as Image)?.Source;
+        // Le bureau montre un fond d'ambiance en ce moment : on va chercher celui de l'utilisateur
+        return _userWp ??= (LiveWallpaper.IsRunning ? LiveWallpaper.Snapshot() : null)
+            ?? (Native.NativeMethods.GetWallpaperPath() is string p ? CoverService.LoadFile(p, 900) : null);
     }
 
     /// <summary>Le fond d'un aperçu : le fond d'écran, sinon un dégradé de la couleur du thème avec quelques taches de couleur.</summary>
@@ -163,10 +169,10 @@ public static partial class SettingsWindow
     /// Dessine une plaque de verre (ou de fond uni) à l'emplacement <paramref name="r"/> de l'aperçu, avec les mêmes
     /// réglages que les vrais docks : flou du fond, voile blanc ou coloré, teinte sombre, liseré, arrondi et ombre.
     /// </summary>
-    private static void GlassPlate(Grid scene, ThemeSettings t, Rect r, double radius, ImageSource? wallpaper)
+    private static void GlassPlate(Grid scene, ThemeSettings t, Rect r, double radius, ImageSource? wallpaper, double sceneH = SceneH)
     {
         var accent = Theme.AccentOf(t);
-        radius = Math.Min(r.Height / 2, radius * Math.Clamp(t.Roundness, 0.4, 1.4));
+        radius = Math.Min(r.Height / 2, radius * Math.Clamp(t.Roundness, 0.1, 1.4));
         FrameworkElement At(FrameworkElement e) { e.Width = r.Width; e.Height = r.Height; e.HorizontalAlignment = HorizontalAlignment.Left; e.VerticalAlignment = VerticalAlignment.Top; e.Margin = new Thickness(r.X, r.Y, 0, 0); return e; }
 
         if (t.Shadow > 0)
@@ -181,6 +187,7 @@ public static partial class SettingsWindow
         {
             // Le fond, flouté, seulement sous la plaque
             var blurred = Backdrop(wallpaper, accent);
+            blurred.Height = sceneH;
             blurred.Effect = new BlurEffect { Radius = Math.Clamp(t.Blur, 0, 60) * 0.6 };
             scene.Children.Add(new Grid { Clip = new RectangleGeometry(r, radius, radius), Children = { blurred } });
             double strength = (1 - Math.Clamp(t.Clarity, 0, 1)) * 3, ct = Math.Clamp(t.ColorTint, 0, 1);
@@ -204,7 +211,8 @@ public static partial class SettingsWindow
         scene.Children.Add(At(new Border
         {
             CornerRadius = new CornerRadius(radius), BorderThickness = new Thickness(1.2),
-            BorderBrush = new LinearGradientBrush(Color.FromArgb((byte)(0xB0 * rim), 255, 255, 255), Color.FromArgb((byte)(0x30 * rim), 255, 255, 255), 90),
+            BorderBrush = t.RimAccent ? new SolidColorBrush(accent)
+                : new LinearGradientBrush(Color.FromArgb((byte)(0xB0 * rim), 255, 255, 255), Color.FromArgb((byte)(0x30 * rim), 255, 255, 255), 90),
         }));
     }
 
@@ -227,7 +235,7 @@ public static partial class SettingsWindow
     /// </summary>
     private static FrameworkElement DockScene(ThemeSettings t, string? customWallpaper)
     {
-        var wp = PreviewWallpaper(customWallpaper);
+        var wp = PreviewWallpaper(customWallpaper, t);
         var accent = Theme.AccentOf(t);
         var scene = new Grid { Width = SceneW, Height = SceneH };
         scene.Children.Add(Backdrop(wp, accent));
@@ -277,17 +285,83 @@ public static partial class SettingsWindow
         return SceneFrame(scene);
     }
 
+    /// <summary>
+    /// Aperçu d'une ambiance : le bureau en petit, avec son fond, son heure, un widget et le dock ou la barre en cours.
+    /// </summary>
+    private static FrameworkElement AmbianceScene(ThemeSettings t, string? customWallpaper)
+    {
+        var wp = PreviewWallpaper(customWallpaper, t);
+        var accent = Theme.AccentOf(t);
+        double k = Math.Clamp(t.Roundness, 0.1, 1.4);
+        var scene = new Grid { Width = SceneW, Height = 300 };
+        var back = Backdrop(wp, accent);
+        back.Height = scene.Height;
+        scene.Children.Add(back);
+
+        // L'heure, dans la police et la couleur de l'ambiance
+        Color clock = accent;
+        if (t.ClockColor != "accent") try { clock = (Color)ColorConverter.ConvertFromString(t.ClockColor); } catch { clock = Colors.White; }
+        FontWeight weight = FontWeights.Light;
+        try { weight = (FontWeight)new FontWeightConverter().ConvertFromString(t.ClockWeight)!; } catch { }
+        bool bar = t.BarMode == "bar", top = bar && t.BarPosition == "top";
+        scene.Children.Add(new TextBlock
+        {
+            Text = DateTime.Now.ToString("HH:mm"), FontFamily = new FontFamily(t.ClockFont + ", Segoe UI"), FontWeight = weight, FontSize = Math.Clamp(t.ClockSize, 60, 260) * 0.6,
+            Foreground = new SolidColorBrush(clock), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, top ? 54 : 34, 0, 0),
+        });
+
+        // Un widget : un titre, deux lignes et une jauge
+        var widget = new Rect(24, top ? 168 : 150, 150, 78);
+        ScenePlate(scene, t, widget, 22, wp);
+        var ui = new FontFamily(t.UiFont);
+        scene.Children.Add(new StackPanel
+        {
+            Width = widget.Width - 32, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(widget.X + 16, widget.Y + 12, 0, 0),
+            Children =
+            {
+                new TextBlock { Text = DateTime.Now.ToString("dddd d", L.Culture), FontSize = 16, FontFamily = ui },
+                new TextBlock { Text = DateTime.Now.ToString("MMMM", L.Culture), FontSize = 12, FontFamily = ui, Opacity = 0.75 },
+                new Grid { Height = 6, Margin = new Thickness(0, 8, 0, 0), Children =
+                {
+                    new Border { CornerRadius = new CornerRadius(3 * Math.Min(1, k)), Background = Ui.B("#30FFFFFF") },
+                    new Border { CornerRadius = new CornerRadius(3 * Math.Min(1, k)), Background = new SolidColorBrush(accent), HorizontalAlignment = HorizontalAlignment.Left, Width = 76 },
+                } },
+            },
+        });
+
+        // Le dock ou la barre, comme en ce moment
+        double size = bar ? 22 : 34, gap = bar ? 10 : 9, pad = bar ? 7 : 9;
+        double content = 6 * size + 5 * gap;
+        double h = size + 2 * pad, m = bar && t.BarShape == "floating" ? 8 : 0;
+        var plate = !bar ? new Rect((SceneW - content - 2 * pad) / 2, scene.Height - h - 12, content + 2 * pad, h)
+            : t.BarWidth == "fit" ? new Rect((SceneW - content - 4 * pad) / 2, top ? m : scene.Height - h - m, content + 4 * pad, h)
+            : new Rect(m, top ? m : scene.Height - h - m, SceneW - 2 * m, h);
+        ScenePlate(scene, t, plate, bar ? (m > 0 ? 14 : 0) : 22, wp);
+        var icons = DockIcons(6);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(plate.X + (plate.Width - content) / 2, plate.Y + pad, 0, 0) };
+        for (int i = 0; i < 6; i++)
+        {
+            var tile = IconTile(icons[i], size, i == 0 ? accent : Color.FromRgb(0x9A, 0xA3, 0xB5));
+            tile.Margin = new Thickness(0, 0, i < 5 ? gap : 0, 0);
+            row.Children.Add(tile);
+        }
+        scene.Children.Add(row);
+        return new Border { CornerRadius = new CornerRadius(16), Child = scene, Width = SceneW, Height = scene.Height, Clip = new RectangleGeometry(new Rect(0, 0, SceneW, scene.Height), 18, 18) };
+    }
+
+    private static void ScenePlate(Grid scene, ThemeSettings t, Rect r, double radius, ImageSource? wp) => GlassPlate(scene, t, r, radius, wp, scene.Height);
+
     /// <summary>Aperçu de la barre : l'image d'un style, en grand.</summary>
     private static FrameworkElement BarScene(ThemeSettings t, List<BarItem>? items, string? customWallpaper) => new Viewbox
     {
         Width = SceneW, Stretch = Stretch.Uniform,
-        Child = StyleThumb(new NacreStyle { Theme = t, BarItems = items ?? BarLayout.Default() }, 270, 100, PreviewWallpaper(customWallpaper)),
+        Child = StyleThumb(new NacreStyle { Theme = t, BarItems = items ?? BarLayout.Default() }, 270, 100, PreviewWallpaper(customWallpaper, t)),
     };
 
     /// <summary>Aperçu de l'horloge du bureau : police, épaisseur, couleur, format et date en cours, sur le fond choisi.</summary>
     private static FrameworkElement ClockScene(ThemeSettings t, string? customWallpaper)
     {
-        var wp = PreviewWallpaper(customWallpaper);
+        var wp = PreviewWallpaper(customWallpaper, t);
         var accent = Theme.AccentOf(t);
         var scene = new Grid { Width = SceneW, Height = SceneH };
         scene.Children.Add(Backdrop(wp, accent));
@@ -325,7 +399,7 @@ public static partial class SettingsWindow
     /// </summary>
     private static FrameworkElement IslandScene(ThemeSettings t, string? customWallpaper)
     {
-        var wp = PreviewWallpaper(customWallpaper);
+        var wp = PreviewWallpaper(customWallpaper, t);
         var accent = Theme.AccentOf(t);
         var iconFont = (FontFamily)Application.Current.Resources["IconFont"];
         var scene = new Grid { Width = SceneW, Height = SceneH };

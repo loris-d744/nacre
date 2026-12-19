@@ -250,9 +250,8 @@ public partial class DesktopWindow
         Remember(h.Config);
         if (animate)
         {
-            var ease = new SpringEase { Damping = 7.5, Frequency = 12 };
-            AnimateTo(h, Canvas.LeftProperty, x, ease);
-            AnimateTo(h, Canvas.TopProperty, y, ease);
+            AnimateTo(h, Canvas.LeftProperty, x);
+            AnimateTo(h, Canvas.TopProperty, y);
         }
         else
         {
@@ -264,9 +263,10 @@ public partial class DesktopWindow
         if (save) S.Save();
     }
 
-    private static void AnimateTo(UIElement el, DependencyProperty p, double to, IEasingFunction ease)
+    private static void AnimateTo(UIElement el, DependencyProperty p, double to)
     {
-        var a = new DoubleAnimation(to, Services.Theme.Ms(520)) { EasingFunction = ease, FillBehavior = FillBehavior.Stop };
+        var a = Motion.To(Motion.Settle, to);
+        a.FillBehavior = FillBehavior.Stop;
         a.Completed += (_, _) => el.SetValue(p, to);
         el.SetValue(p, to);
         el.BeginAnimation(p, a);
@@ -296,10 +296,8 @@ public partial class DesktopWindow
         host.RenderTransformOrigin = new Point(0.5, 0.5);
         var scale = new ScaleTransform(0.85, 0.85);
         host.RenderTransform = scale;
-        var pop = new DoubleAnimation(1, Services.Theme.Ms(520)) { EasingFunction = new SpringEase { Damping = 7, Frequency = 11 } };
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
-        host.BeginAnimation(OpacityProperty, new DoubleAnimation(1, Services.Theme.Ms(220)));
+        Motion.Scale(scale, Motion.Pop, 1);
+        Motion.Run(host, OpacityProperty, Motion.Fade, 1);
         StartEditing();
     }
 
@@ -570,11 +568,9 @@ public partial class DesktopWindow
         panel.RenderTransformOrigin = new Point(0.5, 0.5);
         var scale = new ScaleTransform(0.9, 0.9);
         panel.RenderTransform = scale;
-        var pop = new DoubleAnimation(1, Services.Theme.Ms(560)) { EasingFunction = new SpringEase { Damping = 7, Frequency = 10 } };
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+        Motion.Scale(scale, Motion.Pop, 1);
         _gallery.Opacity = 0;
-        _gallery.BeginAnimation(OpacityProperty, new DoubleAnimation(1, Services.Theme.Ms(200)));
+        Motion.Run(_gallery, OpacityProperty, Motion.Fade, 1);
         _gallery.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { CloseGallery(); e.Handled = true; } };
         _gallery.Focusable = true;
         _gallery.Focus();

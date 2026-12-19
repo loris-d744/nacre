@@ -53,7 +53,8 @@ public partial class App
                 foreach (var x in All<T>(c)) yield return x;
             }
         }
-        var pages = new[] { ("Général", "1-general"), ("Styles", "2-styles"), ("Apparence", "3-apparence"), ("Dock et barre", "4-dock"), ("Bureau", "6-bureau"), ("Île et notifications", "7-ile") };
+        var pages = new[] { ("Général", "1-general"), ("Ambiances", "2-ambiances"), ("Apparence", "3-apparence"), ("Dock et barre", "4-dock"), ("Bureau", "6-bureau"), ("Île et notifications", "7-ile") }
+            .Concat(Services.Advanced.All.Count > 0 ? new[] { ("Options avancées", "8-avancees") } : Array.Empty<(string, string)>());
         try
         {
             foreach (var (page, name) in pages)
@@ -229,6 +230,57 @@ public partial class App
             try { _desktop?.TestRemoveWidgets(Settings.Widgets.Where(w => !before.Contains(w.Id)).Select(w => w.Id).ToList()); } catch { }
             await Task.Delay(800);
             // Rouvertes de la plus basse à la plus haute : celle qui était devant revient devant
+            for (int i = minimized.Count - 1; i >= 0; i--) { ShowWindow(minimized[i], 9 /* SW_RESTORE */); await Task.Delay(60); }
+            Quit();
+        }
+    }
+
+    /// <summary>
+    /// <c>Nacre.exe --ambiances dossier</c> : photographie chaque ambiance en mode Dock et en mode Barre
+    /// (bureau, île, notifications). Essais en mémoire seulement : rien n'est enregistré dans les réglages. Puis quitte.
+    /// </summary>
+    private async Task RunAmbianceShotsAsync(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var minimized = new List<IntPtr>();
+        var before = Services.Theme.Current.Copy();
+        try
+        {
+            minimized = MinimizeAppWindows();
+            _bar!.TestFreeze = true;
+            _bar.Reveal(instant: true);
+            await Task.Delay(7000);
+            Services.NowPlaying.SetDemo("Lumière d'été", "Les Rêveurs");
+            Services.Notifications.Demo = DemoNotifications();
+            foreach (var a in Services.Styles.Ambiances)
+                foreach (var mode in new[] { "dock", "bar" })
+                {
+                    var t = Services.Styles.MergeTheme(a, before);
+                    t.BarMode = mode;
+                    Services.Theme.Apply(t);
+                    _bar.RebuildBar();
+                    _bar.Reveal(instant: true);
+                    await Task.Delay(2500);
+                    string name = $"{Services.Styles.Ambiances.ToList().IndexOf(a) + 1}-{(t.Backdrop.Length > 0 ? t.Backdrop : "nacre")}-{mode}";
+                    Grab(dir, name);
+                    _island ??= new IslandWindow();
+                    _island.TestHold = true;
+                    _island.Open();
+                    OpenNotifications();
+                    await Task.Delay(1800);
+                    Grab(dir, name + "-volets");
+                    _notifs?.Close_();
+                    _island.TestHold = false;
+                    _island.Close_();
+                    await Task.Delay(1200);
+                }
+        }
+        catch (Exception ex) { Log(ex); File.WriteAllText(Path.Combine(dir, "erreur.txt"), ex.ToString()); }
+        finally
+        {
+            Services.NowPlaying.SetDemo(null, null);
+            Services.Notifications.Demo = null;
+            Services.Theme.Apply(before);
             for (int i = minimized.Count - 1; i >= 0; i--) { ShowWindow(minimized[i], 9 /* SW_RESTORE */); await Task.Delay(60); }
             Quit();
         }

@@ -92,7 +92,7 @@ public static class Updater
             string? digest = zipInfo.TryGetProperty("digest", out var dg) && dg.ValueKind == JsonValueKind.String ? dg.GetString() : null;
 
             // Pas pendant un jeu en plein écran : on réessaiera plus tard
-            if (!manual && app.IsFullScreenAppRunning) { Say(""); return; }
+            if (!manual && FullScreen.Active) { Say(""); return; }
 
             string version = tag.TrimStart('v', 'V');
             Say(L.T("Téléchargement de la version {0}…", version));

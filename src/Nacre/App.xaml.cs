@@ -29,8 +29,6 @@ public partial class App : Application
     private ToastWindow? _toasts;
     private BarWindow? _bar;
     public BarWindow? Bar => _bar;
-    /// <summary>Un jeu ou une vidéo occupe tout l'écran.</summary>
-    public bool IsFullScreenAppRunning => _bar?.FullScreenApp == true;
     public bool PanelExpanded => _desktop?.IsExpanded == true;
     private GameMenuWindow? _gameMenu;
     private Mutex? _mutex;
@@ -124,6 +122,15 @@ public partial class App : Application
         _bar.Show();
         _desktop = new DesktopWindow();
         _desktop.Show();
+#if DEBUG
+        // Copie de debug seulement : noter chaque changement de « plein écran », ou voir la page des options avancées avant qu'il y en ait
+        if (Environment.GetEnvironmentVariable("NACRE_TEST_PLEIN_ECRAN") is { Length: > 0 } trace)
+            FullScreen.Changed += () => File.AppendAllText(trace, $"{DateTime.Now:HH:mm:ss.f} actif={FullScreen.Active} principal={FullScreen.OnPrimary}\n");
+        if (Environment.GetEnvironmentVariable("NACRE_TEST_AVANCEES") == "1")
+            Advanced.All.Add(new AdvancedOption("essai", "Option d'essai", "Ne fait rien : sert à regarder cette page.", "Aucun, elle n'existe que dans la copie de debug.", _ => { }));
+#endif
+        FullScreen.Start();
+        Advanced.Start(id => Settings.AdvancedOn.Contains(id));
         _winKey.Pressed += ToggleSearch;
         _winKey.Start();
 
@@ -141,6 +148,8 @@ public partial class App : Application
         if (cap >= 0 && cap + 1 < e.Args.Length) _ = RunCaptureAsync(e.Args[cap + 1]);
         int vit = Array.IndexOf(e.Args, "--vitrine");
         if (vit >= 0 && vit + 1 < e.Args.Length) _ = RunShowcaseAsync(e.Args[vit + 1]);
+        int amb = Array.IndexOf(e.Args, "--ambiances");
+        if (amb >= 0 && amb + 1 < e.Args.Length) _ = RunAmbianceShotsAsync(e.Args[amb + 1]);
         int par = Array.IndexOf(e.Args, "--parametres");
         if (par >= 0 && par + 1 < e.Args.Length) _ = RunSettingsShotsAsync(e.Args[par + 1]);
     }
@@ -442,6 +451,7 @@ public partial class App : Application
         _quitting = true;
         try { _winKey.Dispose(); } catch (Exception ex) { Log(ex); }
         try { _libWatcher?.Dispose(); _edges.Stop(); } catch (Exception ex) { Log(ex); }
+        try { Advanced.Stop(); FullScreen.Stop(); } catch (Exception ex) { Log(ex); }
         try { Tray.Dispose(); } catch (Exception ex) { Log(ex); }
         try { Taskbar.Restore(); } catch (Exception ex) { Log(ex); }
         try { _bar?.RemoveAppBar(); } catch (Exception ex) { Log(ex); }

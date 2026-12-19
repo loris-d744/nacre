@@ -55,15 +55,17 @@ public class Glass : Grid
     private static double _blur = 38, _frost = 1, _darkness, _colorTint, _rimStrength = 1, _roundness = 1;
     private static Color _tintColor = Colors.White;
     private static string _surface = "glass";
+    private static bool _rimAccent;
 
     /// <summary>Fond uni ou ombré choisi à la place du verre liquide (onglet « Personnaliser »).</summary>
     private static bool Solid => _surface != "glass";
     private static readonly List<WeakReference<Glass>> All = new();
 
     /// <summary>Change l'aspect de tous les verres, tout de suite.</summary>
-    public static void Configure(double blur, double frost, double darkness, Color tint, double colorTint, double rim, double roundness, string surface = "glass")
+    public static void Configure(double blur, double frost, double darkness, Color tint, double colorTint, double rim, double roundness, string surface = "glass", bool rimAccent = false)
     {
         (_blur, _frost, _darkness, _tintColor, _colorTint, _rimStrength, _roundness) = (blur, frost, darkness, tint, colorTint, rim, roundness);
+        _rimAccent = rimAccent;
         _surface = surface is "solid" or "shaded" ? surface : "glass";
         All.RemoveAll(w => !w.TryGetTarget(out _));
         foreach (var w in All)
@@ -223,7 +225,7 @@ public class Glass : Grid
         _rim.Opacity *= _fade;
         _shine.Opacity *= _fade;
         if (_rimStyle == "none") _rim.Opacity = 0;
-        if (_rimStyle == "accent")
+        if (_rimStyle == "accent" || _rimAccent && _rimStyle == "thin")
         {
             _rim.BorderBrush = new SolidColorBrush(_tintColor);
             _rim.BorderThickness = new Thickness(1.5);
@@ -346,25 +348,3 @@ public class Glass : Grid
     private bool SameWindow() => Window.GetWindow(this) is Window w && Window.GetWindow(Backdrop!) == w;
 }
 
-/// <summary>Animation à ressort (rebond léger à l'arrivée), façon Apple.</summary>
-public sealed class SpringEase : EasingFunctionBase
-{
-    public static readonly DependencyProperty DampingProperty = DependencyProperty.Register(nameof(Damping), typeof(double), typeof(SpringEase), new PropertyMetadata(7.0));
-    public static readonly DependencyProperty FrequencyProperty = DependencyProperty.Register(nameof(Frequency), typeof(double), typeof(SpringEase), new PropertyMetadata(9.5));
-
-    public SpringEase() => EasingMode = EasingMode.EaseIn; // la courbe est utilisée telle quelle
-
-    /// <summary>Amortissement : plus haut = moins de rebond.</summary>
-    public double Damping { get => (double)GetValue(DampingProperty); set => SetValue(DampingProperty, value); }
-    /// <summary>Fréquence d'oscillation.</summary>
-    public double Frequency { get => (double)GetValue(FrequencyProperty); set => SetValue(FrequencyProperty, value); }
-
-    protected override double EaseInCore(double t) => Nacre.Services.Theme.Animations switch
-    {
-        "none" => 1,                      // tout change d'un coup
-        "reduced" => 1 - (1 - t) * (1 - t) * (1 - t), // arrivée douce, sans rebond
-        _ => 1 - Math.Exp(-Damping * t) * Math.Cos(Frequency * t),
-    };
-
-    protected override Freezable CreateInstanceCore() => new SpringEase();
-}

@@ -30,7 +30,7 @@
 
 | N° | Tâche | Contenu | État |
 |---|---|---|---|
-| 1 | **La base : ambiances et animations** | Ambiances complètes (elles prolongent les styles existants), animations communes, détection « jeu en cours », emplacement des options avancées dans les Paramètres | En cours |
+| 1 | **La base : ambiances et animations** | Ambiances complètes (elles prolongent les styles existants), animations communes, détection « jeu en cours », emplacement des options avancées dans les Paramètres | Fait (19/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 2 | **Alt+Tab et vue d'ensemble** | Sélecteur de fenêtres avec aperçus en direct, vue de toutes les fenêtres ouvertes | À faire |
 | 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | À faire |
 | 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | À faire |
@@ -45,6 +45,37 @@ la 8 vient après la 7 ; la 9 en dernier.
 
 **Mis de côté pour l'instant** (non retenu dans les priorités) : écran d'accueil à l'ouverture de session, écran de veille,
 menu arrêter/redémarrer plein écran. Plusieurs écrans et thème clair : voir « À venir » dans le `README.md`.
+
+## La base commune (tâche 1) : comment s'en servir
+
+À utiliser dans toutes les tâches suivantes, plutôt que d'en refaire un bout à part.
+
+**Choix de l'utilisateur (19/12/2026) :** quatre ambiances, Nacre, Aurore, Néon et Rétro. Une ambiance change aussi le fond et
+l'horloge, mais ni les sons, ni le dock ou la barre. Chacune a ses propres mouvements. Une seule page « Ambiances » : les
+ambiances en haut, les dispositions (dock ou barre) en dessous.
+
+- **Couleurs et formes** (`Services/Theme.cs`) : ne jamais écrire une couleur de panneau ou un arrondi en dur. Dans une fenêtre,
+  prendre `Ui.Frame` ou les ressources `PanelBack`, `PanelEdge`, `PanelRadius`, `MenuBack`, `MenuRadius`, `ItemRadius`,
+  `ChipRadius`, `ButtonRadius`, `Accent` avec `SetResourceReference` (ou `DynamicResource`). Elles changent toutes seules.
+  Pour un dessin fait à la main, suivre `Theme.Changed`.
+- **Ambiances** (`Services/Styles.cs`) : ce sont des `NacreStyle` avec `Scope = Look` (tout sauf la disposition) ; les
+  dispositions ont `Scope = Layout` ; un style enregistré ou importé garde les deux (`All`). Un nouveau réglage de
+  `ThemeSettings` est de l'apparence, sauf s'il est ajouté à `LayoutProps` (disposition) ou à `NotStyle` (choix personnel, jamais
+  exporté). Les fonds sont dessinés par `Services/Backdrops.cs`, une seule fois, sans fichier image.
+- **Mouvements** (`Services/Motion.cs`) : `Motion.Run(élément, propriété, pas, valeur)`, `Motion.Scale`, ou `Motion.To` / `Motion.Time`. Choisir un
+  pas par son rôle, pas par sa durée : `Pop` (petit élément qui apparaît), `Grow` (panneau qui s'ouvre), `Arrive` (élément qui
+  glisse à sa place), `Settle` (suivi de la souris, réarrangement), `Enter` / `Exit` (fenêtre ou volet), `FadeFast` / `Fade` /
+  `FadeSlow`. Le caractère de l'ambiance et le réglage « Animations » (réduites : 160 ms au plus, sans rebond ; aucune :
+  tout de suite) s'appliquent tout seuls, le réglage de l'utilisateur passe toujours devant.
+- **Jeu ou vidéo en plein écran** (`Services/FullScreen.cs`) : `FullScreen.Active`, `OnPrimary`, `Window`, et l'évènement `Changed`
+  (fil de l'interface). Une fenêtre seulement agrandie ne compte pas. Ne pas refaire cette détection ailleurs, ni ajouter de minuterie.
+- **Options avancées** (`Services/Advanced.cs`) : ajouter un `AdvancedOption(id, nom, ce que ça fait, risque, apply)` à `Advanced.All`.
+  L'onglet apparaît dès qu'il y en a une. Éteinte par défaut ; `apply(false)` doit tout remettre comme Windows l'avait : il est
+  appelé quand l'option est décochée, pendant un jeu ou une vidéo en plein écran, et quand Nacre se ferme. Traduire nom, effet et risque.
+- **Pour vérifier** : `Nacre.exe --ambiances <dossier>` photographie chaque ambiance en Dock et en Barre (bureau, île,
+  notifications) sans rien enregistrer. Copie de debug seulement : `NACRE_TEST_PLEIN_ECRAN=<fichier>` note chaque changement de plein
+  écran, `NACRE_TEST_AVANCEES=1` montre la page des options avancées avec une option d'essai.
+- **À la prochaine version** : le `README.md` et `docs/captures/parametres-styles.png` décrivent encore l'onglet « Styles » de la v1.3.2.
 
 ## Limites à garder en tête
 

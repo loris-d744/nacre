@@ -198,7 +198,7 @@ public sealed class WidgetHost : Grid
         catch (Exception ex) { App.Log(ex); child = new TextBlock { Text = T("Erreur du widget"), Foreground = Brushes.White }; }
         _content.Child = child;
         // Nouvelle mise en page : elle apparaît en fondu, sans à-coup
-        if (fade) child.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Services.Theme.Ms(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        if (fade) Motion.Run(child, OpacityProperty, Motion.Fade, 1, from: 0);
     }
 
     // ------------------------------------------------------------ changement de taille animé
@@ -223,10 +223,8 @@ public sealed class WidgetHost : Grid
     private void OnTweenFrame(object? sender, EventArgs e)
     {
         if (_tween == null) return;
-        double ms = Services.Theme.Ms(320).TotalMilliseconds;
-        double t = Math.Min(1, _tween.Elapsed.TotalMilliseconds / ms);
-        // Sortie douce avec un très léger rebond
-        double k = Services.Theme.NoSpring ? 1 - Math.Pow(1 - t, 3) : 1 + 2.2 * Math.Pow(t - 1, 3) + 1.2 * Math.Pow(t - 1, 2);
+        double t = Math.Min(1, _tween.Elapsed.TotalMilliseconds / Motion.Time(Motion.Settle).TotalMilliseconds);
+        double k = Motion.Progress(Motion.Settle, t);
         Config.W = Math.Round(_tweenFrom.Width + (_tweenTo.Width - _tweenFrom.Width) * k, 1);
         Config.H = Math.Round(_tweenFrom.Height + (_tweenTo.Height - _tweenFrom.Height) * k, 1);
         if (t >= 1) { Config.W = _tweenTo.Width; Config.H = _tweenTo.Height; }

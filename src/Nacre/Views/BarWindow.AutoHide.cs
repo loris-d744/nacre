@@ -92,6 +92,7 @@ public partial class BarWindow
 
     private void WatchEdge()
     {
+        FullScreen.Recheck(); // au plus une fois par seconde
         if (TestFreeze) return;
         long now = Environment.TickCount64;
         // Le dock se cache si l'appli au premier plan prend tout l'écran, ou si une fenêtre passe dessous
@@ -105,7 +106,7 @@ public partial class BarWindow
         // Économie : on ne surveille le bas de l'écran souvent que quand un dock peut se cacher
         bool cornersHidable = !IsBarMode && (_leftState.Covered || _rightState.Covered);
         // En plein écran (jeu, vidéo) on regarde moins souvent : le jeu garde toute la puissance
-        var wanted = TimeSpan.FromMilliseconds(FullScreenApp ? 150 : AutoHide && _covered || cornersHidable ? 50 : 200);
+        var wanted = TimeSpan.FromMilliseconds(FullScreen.Active ? 150 : AutoHide && _covered || cornersHidable ? 50 : 200);
         if (_edgeTimer.Interval != wanted) _edgeTimer.Interval = wanted;
         // Pendant le mode disposition, la barre reste affichée
         if (!AutoHide || !_covered || Editing)
@@ -174,11 +175,8 @@ public partial class BarWindow
         _shown = true;
         _leftAt = DateTime.MaxValue;
         if (instant) { _slide.BeginAnimation(TranslateTransform.YProperty, null); _slide.Y = 0; Glass.SyncFloating(); return; }
-        Glass.Follow(320);
-        _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, Services.Theme.Ms(260))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-        });
+        Motion.Run(_slide, TranslateTransform.YProperty, Motion.Enter, 0);
+        Motion.Follow(Motion.Enter);
     }
 
     public void Conceal()
@@ -187,11 +185,8 @@ public partial class BarWindow
         _shown = false;
         _leftAt = DateTime.MaxValue;
         if (_flyout != null) _flyout.IsOpen = false;
-        Glass.Follow(360);
-        _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(HiddenOffset, Services.Theme.Ms(300))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn },
-        });
+        Motion.Run(_slide, TranslateTransform.YProperty, Motion.Exit, HiddenOffset);
+        Motion.Follow(Motion.Exit);
     }
 }
 

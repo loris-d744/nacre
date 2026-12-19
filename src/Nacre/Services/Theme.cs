@@ -15,8 +15,6 @@ public static class Theme
 
     /// <summary>« normal », « reduced » ou « none » : ressorts et rebonds, fondus courts seulement, ou rien.</summary>
     public static string Animations => Current.Animations;
-    /// <summary>Une durée d'animation selon le réglage : telle quelle, raccourcie (fondus courts) ou quasi nulle (rien ne bouge).</summary>
-    public static TimeSpan Ms(double ms) => TimeSpan.FromMilliseconds(Current.Animations switch { "none" => 1, "reduced" => Math.Min(ms, 160), _ => ms });
     /// <summary>Ouverture des volets : en fondu, ou d'un coup si les animations sont coupées.</summary>
     public static System.Windows.Controls.Primitives.PopupAnimation Flyout => NoAnimation ? System.Windows.Controls.Primitives.PopupAnimation.None : System.Windows.Controls.Primitives.PopupAnimation.Fade;
     /// <summary>Plus aucun ressort ni rebond (réduit ou aucune animation).</summary>
@@ -48,6 +46,7 @@ public static class Theme
         SetBrush("Accent", c);
         SetBrush("AccentSoft", Color.FromArgb(0x40, c.R, c.G, c.B));
         SetBrush("AccentHover", Color.FromArgb(0x33, c.R, c.G, c.B));
+        SetPanels(t, c);
 
         SetFont(t.UiFont);
         Glass.SetShadow(t.Shadow);
@@ -58,9 +57,34 @@ public static class Theme
             tint: c,
             colorTint: Math.Clamp(t.ColorTint, 0, 1),
             rim: Math.Clamp(t.Rim, 0, 1),
-            roundness: Math.Clamp(t.Roundness, 0.4, 1.4),
-            surface: t.Surface);
+            roundness: Math.Clamp(t.Roundness, 0.1, 1.4),
+            surface: t.Surface,
+            rimAccent: t.RimAccent);
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Les surfaces pleines (fenêtres, menus, bulles d'aide, boutons) suivent l'ambiance : fond sombre à peine teinté,
+    /// bord et arrondi. Avec les réglages par défaut : les couleurs et les formes d'origine.
+    /// </summary>
+    private static void SetPanels(ThemeSettings t, Color accent)
+    {
+        Color Tinted(byte r, byte g, byte b)
+        {
+            double k = Math.Clamp(t.ColorTint, 0, 1) * 0.35, d = 1 - Math.Clamp(t.Darkness, 0, 0.6) * 0.7;
+            byte M(byte x, byte y) => (byte)((x + (y - x) * k) * d);
+            return Color.FromArgb(0xF2, M(r, accent.R), M(g, accent.G), M(b, accent.B));
+        }
+        SetBrush("PanelBack", Tinted(0x1B, 0x1D, 0x24));
+        SetBrush("MenuBack", Tinted(0x1E, 0x20, 0x28));
+        SetBrush("PanelEdge", t.RimAccent ? Color.FromArgb(0x99, accent.R, accent.G, accent.B) : Color.FromArgb(0x33, 255, 255, 255));
+        // Les arrondis ne dépassent pas leur forme d'origine (une pastille reste une pastille), mais peuvent devenir droits
+        double k = Math.Clamp(t.Roundness, 0.1, 1);
+        foreach (var (key, radius) in new[] { ("PanelRadius", 14.0), ("MenuRadius", 10), ("ItemRadius", 6), ("ChipRadius", 17), ("SegmentRadius", 20), ("ButtonRadius", 20), ("PrimaryRadius", 12), ("FlatRadius", 10) })
+        {
+            var r = new CornerRadius(Math.Round(radius * k));
+            if (Application.Current.Resources[key] is not CornerRadius old || old != r) Application.Current.Resources[key] = r;
+        }
     }
 
     private static string _font = "";

@@ -123,14 +123,11 @@ public sealed class NotificationWindow : Window
         Notifications.MarkSeen();
 
         // Glisse depuis le coin, avec un léger rebond
-        var spring = new SpringEase { Damping = 9, Frequency = 12 };
-        var t = Services.Theme.Ms(520);
-        _move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-40, 0, t) { EasingFunction = spring });
-        _move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(30, 0, t) { EasingFunction = spring });
-        _scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.9, 1, t) { EasingFunction = spring });
-        _scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.9, 1, t) { EasingFunction = spring });
-        _frame.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Services.Theme.Ms(160)));
-        Glass.Follow(560);
+        Motion.Run(_move, TranslateTransform.YProperty, Motion.Arrive, 0, from: -40);
+        Motion.Run(_move, TranslateTransform.XProperty, Motion.Arrive, 0, from: 30);
+        Motion.Scale(_scale, Motion.Arrive, 1, from: 0.9);
+        Motion.Run(_frame, OpacityProperty, Motion.FadeFast, 1, from: 0);
+        Motion.Follow(Motion.Arrive);
     }
 
     public void Close_()
@@ -138,16 +135,12 @@ public sealed class NotificationWindow : Window
         if (!_open) return;
         _open = false;
         _closedAt = DateTime.Now;
-        var t = Services.Theme.Ms(200);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
-        _move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-24, t) { EasingFunction = ease });
-        _move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(16, t) { EasingFunction = ease });
-        _scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.94, t) { EasingFunction = ease });
-        _scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.94, t) { EasingFunction = ease });
-        var fade = new DoubleAnimation(0, t);
-        fade.Completed += (_, _) => { if (!_open) { Hide(); _list.Children.Clear(); } };
-        _frame.BeginAnimation(OpacityProperty, fade);
-        Glass.Follow(240);
+        var leave = Motion.Exit with { Ms = Motion.Fade.Ms };
+        Motion.Run(_move, TranslateTransform.YProperty, leave, -24);
+        Motion.Run(_move, TranslateTransform.XProperty, leave, 16);
+        Motion.Scale(_scale, leave, 0.94);
+        Motion.Run(_frame, OpacityProperty, Motion.Fade, 0, then: () => { if (!_open) { Hide(); _list.Children.Clear(); } });
+        Motion.Follow(leave);
     }
 
     // ------------------------------------------------------------ contenu
@@ -227,8 +220,8 @@ public sealed class NotificationWindow : Window
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x22, 255, 255, 255)), BorderThickness = new Thickness(1),
             Child = new Grid { Children = { row, close } },
         };
-        card.MouseEnter += (_, _) => { close.BeginAnimation(OpacityProperty, new DoubleAnimation(1, Services.Theme.Ms(120))); card.Background = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)); };
-        card.MouseLeave += (_, _) => { close.BeginAnimation(OpacityProperty, new DoubleAnimation(0, Services.Theme.Ms(160))); card.Background = new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255)); };
+        card.MouseEnter += (_, _) => { Motion.Run(close, OpacityProperty, Motion.FadeFast, 1); card.Background = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)); };
+        card.MouseLeave += (_, _) => { Motion.Run(close, OpacityProperty, Motion.FadeFast, 0); card.Background = new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255)); };
         return card;
     }
 }

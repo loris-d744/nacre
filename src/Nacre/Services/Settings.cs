@@ -101,6 +101,8 @@ public sealed class Settings
 
     /// <summary>Onglet « Personnaliser ».</summary>
     public ThemeSettings Theme { get; set; } = new();
+    /// <summary>Options avancées choisies (identifiants, voir <see cref="Advanced"/>). Vide par défaut : toutes éteintes.</summary>
+    public HashSet<string> AdvancedOn { get; set; } = new();
 
     /// <summary>Jeux ajoutés à la main (dossier + exe).</summary>
     public List<ManualGame> ManualGames { get; set; } = new();
@@ -169,6 +171,7 @@ public sealed class Settings
                 var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Options) ?? new Settings();
                 // Notifications gardées du temps où l'appli s'appelait MonBureau
                 foreach (var n in s.Notifications) if (n.App == "MonBureau") n.App = "Nacre";
+                s.AdvancedOn ??= new();
                 // Styles perso abîmés (entrée ou thème absents) : retirés ; les autres sont remis en état
                 s.BarItems = s.BarItems?.Where(i => i != null).ToList();
                 s.SavedStyles = (s.SavedStyles ?? new()).Where(x => x?.Theme != null).ToList();
@@ -235,8 +238,10 @@ public sealed class ThemeSettings
     public double ColorTint { get; set; }
     /// <summary>Force des reflets et du liseré lumineux (0 à 1).</summary>
     public double Rim { get; set; } = 1;
-    /// <summary>Arrondi des coins (0,4 à 1,4 ; 1 = normal).</summary>
+    /// <summary>Arrondi des coins (0,1 à 1,4 ; 1 = normal).</summary>
     public double Roundness { get; set; } = 1;
+    /// <summary>Liseré des verres dans la couleur du thème (sinon lumineux, blanc).</summary>
+    public bool RimAccent { get; set; }
     /// <summary>Taille des icônes du dock, en pixels.</summary>
     public double DockIcon { get; set; } = 58;
     /// <summary>Grossissement des icônes du dock au survol (1 = aucun).</summary>
@@ -325,6 +330,18 @@ public sealed class ThemeSettings
     public string Animations { get => _animations is "reduced" or "none" ? _animations : "normal"; set => _animations = value; }
     /// <summary>Force des ombres portées (0 = aucune, 1 = très marquées ; 0,42 = comme avant).</summary>
     public double Shadow { get => double.IsNaN(_shadow) ? DefaultShadow : Math.Clamp(_shadow, 0, 1); set => _shadow = value; }
+
+
+    // --- Ambiance : fond dessiné par Nacre et caractère des mouvements ---
+    private string _backdrop = "", _motion = "bouncy";
+    /// <summary>Fond d'écran de l'ambiance (voir <see cref="Backdrops.Ids"/>) ; vide = celui de l'utilisateur.</summary>
+    public string Backdrop { get => Backdrops.Ids.Contains(_backdrop) ? _backdrop : ""; set => _backdrop = value ?? ""; }
+    /// <summary>L'utilisateur garde son fond d'écran, quelle que soit l'ambiance.</summary>
+    public bool KeepWallpaper { get; set; }
+    /// <summary>Le fond d'ambiance à montrer maintenant (vide = le fond de l'utilisateur).</summary>
+    [JsonIgnore] public string BackdropNow => KeepWallpaper ? "" : Backdrop;
+    /// <summary>Caractère des mouvements (voir <see cref="Services.Motion.Characters"/>).</summary>
+    public string Motion { get => Services.Motion.CharacterOf(_motion).Id; set => _motion = value ?? ""; }
 
     public ThemeSettings Copy() => (ThemeSettings)MemberwiseClone();
 }

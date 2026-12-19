@@ -101,7 +101,7 @@ public sealed class IslandWindow : Window
         double h = _shell.ActualHeight;
         double r = h <= PillH + 4 ? h / 2 : Math.Min(h / 2, 30 * Glass.Roundness);
         _shadow.CornerRadius = new CornerRadius(r);
-        _glass.CornerRadius = r / Math.Max(0.4, Glass.Roundness);
+        _glass.CornerRadius = r / Math.Max(0.1, Glass.Roundness);
     }
 
     // ------------------------------------------------------------ ouverture / fermeture
@@ -123,21 +123,17 @@ public sealed class IslandWindow : Window
         _tick.Start();
 
         // La pilule tombe du haut de l'écran, puis s'étire en grand (ressort)
-        var drop = new DoubleAnimation(-60, 0, Services.Theme.Ms(200)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-        drop.Completed += (_, _) => { if (_open) Grow(); };
-        _drop.BeginAnimation(TranslateTransform.YProperty, drop);
-        _shell.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Services.Theme.Ms(120)));
-        Glass.Follow(900);
+        Motion.Run(_drop, TranslateTransform.YProperty, Motion.Enter, 0, from: -60, then: () => { if (_open) Grow(); });
+        Motion.Run(_shell, OpacityProperty, Motion.FadeFast, 1, from: 0);
+        Motion.Follow(Motion.Enter);
     }
 
     private void Grow()
     {
-        var spring = new SpringEase { Damping = 8.5, Frequency = 11 };
-        var t = Services.Theme.Ms(560);
-        _shell.BeginAnimation(WidthProperty, new DoubleAnimation(_target.Width, t) { EasingFunction = spring });
-        _shell.BeginAnimation(HeightProperty, new DoubleAnimation(_target.Height, t) { EasingFunction = spring });
-        _content.BeginAnimation(OpacityProperty, new DoubleAnimation(1, Services.Theme.Ms(220)) { BeginTime = Services.Theme.Ms(140) });
-        Glass.Follow(620);
+        Motion.Run(_shell, WidthProperty, Motion.Grow, _target.Width);
+        Motion.Run(_shell, HeightProperty, Motion.Grow, _target.Height);
+        Motion.Run(_content, OpacityProperty, Motion.Fade, 1, delay: 140);
+        Motion.Follow(Motion.Grow);
     }
 
     public void Close_()
@@ -146,21 +142,17 @@ public sealed class IslandWindow : Window
         _open = false;
         _watch.Stop();
         _tick.Stop();
-        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
-        _content.BeginAnimation(OpacityProperty, new DoubleAnimation(0, Services.Theme.Ms(90)));
-        var t = Services.Theme.Ms(240);
-        _shell.BeginAnimation(WidthProperty, new DoubleAnimation(PillW, t) { EasingFunction = ease });
-        var shrink = new DoubleAnimation(PillH, t) { EasingFunction = ease };
-        shrink.Completed += (_, _) =>
+        Motion.Run(_content, OpacityProperty, Motion.FadeFast, 0);
+        Motion.Run(_shell, WidthProperty, Motion.Exit, PillW);
+        Motion.Run(_shell, HeightProperty, Motion.Exit, PillH, then: () =>
         {
             if (_open) return;
-            var up = new DoubleAnimation(-60, Services.Theme.Ms(180)) { EasingFunction = ease };
-            up.Completed += (_, _) => { if (!_open) { Hide(); _content.Content = null; } };
-            _drop.BeginAnimation(TranslateTransform.YProperty, up);
-            _shell.BeginAnimation(OpacityProperty, new DoubleAnimation(0, Services.Theme.Ms(180)));
-        };
-        _shell.BeginAnimation(HeightProperty, shrink);
-        Glass.Follow(500);
+            var leave = Motion.Exit with { Ms = 180 };
+            Motion.Run(_drop, TranslateTransform.YProperty, leave, -60, then: () => { if (!_open) { Hide(); _content.Content = null; } });
+            Motion.Run(_shell, OpacityProperty, Motion.FadeFast with { Ms = 180 }, 0);
+            Motion.Follow(leave);
+        });
+        Motion.Follow(Motion.Exit);
     }
 
     /// <summary>L'île reste tant que la souris est dessus (ou qu'un menu, un fichier glissé… la retient).</summary>
@@ -213,10 +205,9 @@ public sealed class IslandWindow : Window
         _target = new Size(Math.Max(300, grid.DesiredSize.Width + 14), Math.Max(96, grid.DesiredSize.Height));
         if (animate && _open && _content.Opacity > 0.5)
         {
-            var spring = new SpringEase { Damping = 9, Frequency = 12 };
-            _shell.BeginAnimation(WidthProperty, new DoubleAnimation(_target.Width, Services.Theme.Ms(420)) { EasingFunction = spring });
-            _shell.BeginAnimation(HeightProperty, new DoubleAnimation(_target.Height, Services.Theme.Ms(420)) { EasingFunction = spring });
-            Glass.Follow(460);
+            Motion.Run(_shell, WidthProperty, Motion.Settle, _target.Width);
+            Motion.Run(_shell, HeightProperty, Motion.Settle, _target.Height);
+            Motion.Follow(Motion.Settle);
         }
     }
 
@@ -540,8 +531,8 @@ public sealed class IslandWindow : Window
             AllowsTransparency = true, StaysOpen = false, Placement = PlacementMode.Bottom, PlacementTarget = anchor, PopupAnimation = Services.Theme.Flyout,
             Child = new Border
             {
-                CornerRadius = new CornerRadius(18), Background = new SolidColorBrush(Color.FromArgb(0xF2, 0x1A, 0x1B, 0x22)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)), BorderThickness = new Thickness(1), Margin = new Thickness(0, 8, 0, 0), Child = body,
+                CornerRadius = new CornerRadius(Math.Min(18, 18 * Glass.Roundness)), Background = (Brush)Application.Current.Resources["PanelBack"],
+                BorderBrush = (Brush)Application.Current.Resources["PanelEdge"], BorderThickness = new Thickness(1), Margin = new Thickness(0, 8, 0, 0), Child = body,
             },
         };
         _picker.Opened += (_, _) => { var h = (PresentationSource.FromVisual(_picker.Child) as HwndSource)?.Handle; if (h != null) SetForegroundWindow(h.Value); search.Focus(); };

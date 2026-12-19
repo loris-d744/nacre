@@ -19,8 +19,6 @@ public partial class GameMenuWindow : Window
 
     // Taille des covers dans le carrousel
     private const double W = 220, H = 330, SelW = 280, SelH = 420, Gap = 26;
-    private static Duration Anim => Services.Theme.Ms(260);
-    private static readonly IEasingFunction Ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
     private static readonly (string tag, string label)[] AllFilters =
     {
@@ -215,13 +213,13 @@ public partial class GameMenuWindow : Window
 
     private static void Apply(Animatable target, DependencyProperty p, double value, bool animate)
     {
-        if (animate) target.BeginAnimation(p, new DoubleAnimation(value, Anim) { EasingFunction = Ease });
+        if (animate) target.BeginAnimation(p, Motion.To(Motion.Enter, value));
         else { target.BeginAnimation(p, null); target.SetValue(p, value); }
     }
 
     private static void Apply(UIElement target, DependencyProperty p, double value, bool animate)
     {
-        if (animate) target.BeginAnimation(p, new DoubleAnimation(value, Anim) { EasingFunction = Ease });
+        if (animate) target.BeginAnimation(p, Motion.To(Motion.Enter, value));
         else { target.BeginAnimation(p, null); target.SetValue(p, value); }
     }
 
@@ -328,8 +326,8 @@ public partial class GameMenuWindow : Window
             fg.Width = w;
             fg.Height = Math.Min(h, Math.Max(w / aspect, h * 0.8));
         }
-        back.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Services.Theme.Ms(380)));
-        _front.BeginAnimation(OpacityProperty, new DoubleAnimation(0, Services.Theme.Ms(380)));
+        Motion.Run(back, OpacityProperty, Motion.FadeSlow, 1, from: 0);
+        Motion.Run(_front, OpacityProperty, Motion.FadeSlow, 0);
         _front = back;
     }
 
