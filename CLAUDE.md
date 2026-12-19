@@ -15,6 +15,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   dans ce fichier, ne lire que les champs utiles.
 - **Commits** : l'utilisateur reste l'auteur (l'e-mail no-reply GitHub est déjà configuré dans le dépôt).
   Ne pas utiliser `--author`. Finir le message par la ligne `Co-Authored-By:` de Claude.
+- **Une session par grande tâche**, qui commence par poser ses questions à l'utilisateur sous forme de **QCM** avant de coder.
 - Branche unique : `v1-bureau` (pas de `main`). On commit et on pousse directement dessus.
 - Ne pas déplacer de force un tag déjà publié : faire une nouvelle version (v1.02, v1.03…).
 - N'arrêter que les programmes qu'on a soi-même lancés.
@@ -86,7 +87,8 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
   `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 26/26`.
-- Rien en cours.
+- **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
+  l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
   (entre autres : un seul écran géré, plusieurs écrans à venir).
 - Signature (SignPath) : la demande et la création du compte sont à faire par l'utilisateur lui-même.
