@@ -143,6 +143,10 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - Mode Dock et mode Barre partagent `BarWindow` : `IsBarMode` lit `Theme.Current.BarMode`. Un aperçu sans enregistrer
   passe par `PreviewItems` (styles essayés, `--vitrine`) ou `EditingItems` (éditeur).
 
+- **Plein écran** : ne jamais se fier au seul message `ABN_FULLSCREENAPP` de Windows : en sortant d'une vidéo YouTube (Chrome), il
+  n'arrive pas toujours comme prévu et la barre de la v1.3.2 restait derrière le bureau. `FullScreen` regarde la vraie fenêtre, et
+  `BarWindow.KeepInFront` remet la barre devant si elle n'y est plus.
+
 ### Tests à l'écran
 - Les captures de l'outil de contrôle de l'ordinateur masquent par un rectangle gris les fenêtres non
   autorisées, même transparentes : pour vérifier qu'une fenêtre est invisible, utiliser plutôt une petite

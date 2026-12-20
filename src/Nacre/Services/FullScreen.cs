@@ -50,7 +50,7 @@ public static class FullScreen
 
     private static WinEventProc? _proc; // gardé en vie : Windows l'appelle
     private static IntPtr _hook;
-    private static (IntPtr, RECT, bool) _seen;
+    private static (IntPtr, RECT, long, RECT, bool) _seen;
     private static long _lastRecheck;
 
     public static void Start()
@@ -69,7 +69,7 @@ public static class FullScreen
 
     /// <summary>
     /// À appeler depuis une surveillance qui tourne déjà (celle du dock) : au plus une vérification par seconde, et rien
-    /// de plus que la place de la fenêtre au premier plan tant qu'elle n'a pas bougé.
+    /// de plus que la place et le cadre de la fenêtre au premier plan tant qu'elle n'a pas bougé.
     /// </summary>
     public static void Recheck()
     {
@@ -78,8 +78,11 @@ public static class FullScreen
         _lastRecheck = now;
         var h = GetForegroundWindow();
         if (!GetWindowRect(h, out var r)) return;
-        // Fenêtre de plein écran réduite ou fermée : l'état « visible » compte aussi
-        var seen = (h, r, Window != IntPtr.Zero && IsWindowVisible(Window) && !IsIconic(Window));
+        // Le cadre compte aussi : un navigateur peut retrouver sa place avant son cadre. Et la fenêtre de plein écran elle-même :
+        // elle peut être réduite, fermée, ou quitter le plein écran pendant que Nacre est devant.
+        var full = default(RECT);
+        if (Window != IntPtr.Zero) GetWindowRect(Window, out full);
+        var seen = (h, r, GetWindowLongPtr(h, -16).ToInt64(), full, Window != IntPtr.Zero && IsWindowVisible(Window) && !IsIconic(Window));
         if (seen.Equals(_seen)) return;
         _seen = seen;
         Check();

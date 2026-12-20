@@ -113,15 +113,6 @@ public static class Styles
         },
         new()
         {
-            Name = "Néon", Scope = StyleScope.Look, Theme = new()
-            {
-                Accent = "#FF2E88", Blur = 30, Clarity = 0.85, Darkness = 0.55, ColorTint = 0.06, Rim = 0.6, RimAccent = true, Roundness = 0.35, Shadow = 0.6,
-                UiFont = "Bahnschrift", ClockFont = "Bahnschrift", ClockWeight = "Bold", ClockSize = 160, ClockColor = "accent",
-                Backdrop = "neon", Motion = "sharp",
-            },
-        },
-        new()
-        {
             Name = "Rétro", Scope = StyleScope.Look, Theme = new()
             {
                 Accent = "#3DDC84", Surface = "solid", Darkness = 0.5, ColorTint = 0.3, Rim = 0.3, RimAccent = true, Roundness = 0.1, Shadow = 0,

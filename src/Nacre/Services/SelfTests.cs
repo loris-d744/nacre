@@ -302,11 +302,11 @@ public static class SelfTests
         });
         yield return Check("Layout_KeepsLook", () =>
         {
-            var neon = Styles.MergeTheme(Styles.Ambiances.First(a => a.Theme.Backdrop == "neon"), new ThemeSettings());
+            var neon = Styles.MergeTheme(Styles.Ambiances.First(a => a.Theme.Backdrop == "retro"), new ThemeSettings());
             foreach (var l in Styles.BuiltIn)
             {
                 var t = Styles.MergeTheme(l, neon);
-                var err = Eq(t.Accent, neon.Accent, "accent") ?? Eq(t.Surface, neon.Surface, "matière") ?? Eq(t.Backdrop, "neon", "fond") ?? Eq(t.Roundness, neon.Roundness, "arrondi")
+                var err = Eq(t.Accent, neon.Accent, "accent") ?? Eq(t.Surface, neon.Surface, "matière") ?? Eq(t.Backdrop, "retro", "fond") ?? Eq(t.Roundness, neon.Roundness, "arrondi")
                     ?? Eq(t.BarMode, l.Theme.BarMode, "barre") ?? Eq(t.BarPosition, l.Theme.BarPosition, "position") ?? Eq(Styles.IsCurrent(l, t), true, "reconnue");
                 if (err != null) return l.Name + " : " + err;
             }
@@ -320,13 +320,13 @@ public static class SelfTests
             // Un style de la v1.3 (sans ambiance) : lu, appliqué en entier, avec les mouvements et le fond d'avant
             var st = Styles.FromJson("""{ "Name": "Vieux", "Version": 1, "Theme": { "Accent": "#F2545B", "Surface": "solid", "BarMode": "bar", "Roundness": 0.4 } }""");
             if (st == null) return "refusé";
-            var t = Styles.MergeTheme(st, Styles.MergeTheme(Styles.Ambiances[2], new ThemeSettings()));
+            var t = Styles.MergeTheme(st, Styles.MergeTheme(Styles.Ambiances[^1], new ThemeSettings()));
             return Eq(st.Scope, StyleScope.All, "portée") ?? Eq(t.Accent, "#F2545B", "accent") ?? Eq(t.BarMode, "bar", "barre") ?? Eq(t.Roundness, 0.4, "arrondi")
                 ?? Eq(t.Backdrop, "", "fond") ?? Eq(t.Motion, "bouncy", "mouvements") ?? Eq(t.RimAccent, false, "liseré");
         });
         yield return Check("Style_AmbianceRoundtrip", () =>
         {
-            var s = new Settings { Theme = Styles.MergeTheme(Styles.Ambiances[3], new ThemeSettings { KeepWallpaper = true }) };
+            var s = new Settings { Theme = Styles.MergeTheme(Styles.Ambiances[^1], new ThemeSettings { KeepWallpaper = true }) };
             s.AdvancedOn.Add("optionperso");
             var json = Styles.ToJson(Styles.Capture("x", s));
             if (json.Contains("KeepWallpaper") || json.Contains("optionperso") || json.Contains("Scope") || json.Contains("BackdropNow")) return "réglage de trop dans le fichier";
@@ -341,8 +341,8 @@ public static class SelfTests
             {
                 if (Backdrops.Draw(id, Theme.DefaultAccent, 64, 36) is not System.Windows.Media.Imaging.BitmapSource b) return id + " non dessiné";
                 if (b.PixelWidth != 64 || b.PixelHeight != 36 || !b.IsFrozen) return id + " : taille ou image non figée";
-                if (Styles.Ambiances.All(a => a.Theme.Backdrop != id)) return id + " : aucune ambiance ne l'utilise";
             }
+            if (Styles.Ambiances.FirstOrDefault(a => a.Theme.Backdrop.Length > 0 && !Backdrops.Ids.Contains(a.Theme.Backdrop)) is { } lost) return lost.Name + " : fond inconnu";
             return Backdrops.Draw("inconnu", Theme.DefaultAccent, 64, 36) == null ? null : "fond inconnu dessiné";
         });
         yield return Check("Motion_StartAndEnd", () =>

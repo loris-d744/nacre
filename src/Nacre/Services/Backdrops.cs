@@ -10,7 +10,10 @@ namespace Nacre.Services;
 /// </summary>
 public static class Backdrops
 {
-    /// <summary>Fonds connus. « » = pas de fond d'ambiance : celui de l'utilisateur.</summary>
+    /// <summary>
+    /// Fonds connus. « » = pas de fond d'ambiance : celui de l'utilisateur. « neon » n'a plus d'ambiance pour l'instant,
+    /// mais un style déjà enregistré avec ce fond doit continuer à marcher.
+    /// </summary>
     public static readonly IReadOnlyList<string> Ids = new[] { "aurora", "neon", "retro" };
 
     private static readonly Dictionary<string, ImageSource> Thumbs = new();

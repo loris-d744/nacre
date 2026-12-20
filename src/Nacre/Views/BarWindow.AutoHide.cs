@@ -93,6 +93,7 @@ public partial class BarWindow
     private void WatchEdge()
     {
         FullScreen.Recheck(); // au plus une fois par seconde
+        KeepInFront();
         if (TestFreeze) return;
         long now = Environment.TickCount64;
         // Le dock se cache si l'appli au premier plan prend tout l'écran, ou si une fenêtre passe dessous

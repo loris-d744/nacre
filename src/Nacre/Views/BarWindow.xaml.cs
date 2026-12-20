@@ -193,6 +193,19 @@ public partial class BarWindow : Window
         if (full) SetWindowPos(_hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
+    /// <summary>
+    /// Sécurité : hors plein écran, le dock ou la barre doit être devant les fenêtres. Si Windows (ou une autre appli) l'a
+    /// laissé derrière, il revient tout seul au lieu de rester invisible. Ne fait que lire un état tant que tout va bien.
+    /// </summary>
+    private void KeepInFront()
+    {
+        if (_hwnd == IntPtr.Zero || FullScreen.OnPrimary) return;
+        if ((GetWindowLongPtr(_hwnd, GWL_EXSTYLE).ToInt64() & 0x8 /* WS_EX_TOPMOST */) != 0) return;
+        Topmost = true;
+        SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        Glass.SyncFloating();
+    }
+
     // ------------------------------------------------------------ contenu : épinglées + ouvertes
 
     private void RefreshDock()

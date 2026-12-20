@@ -524,7 +524,6 @@ public static partial class SettingsWindow
             {
                 "Nacre" => "Verre clair sur ton fond d'écran, léger rebond.",
                 "Aurore" => "Ciel violet et turquoise, formes très rondes, mouvements lents.",
-                "Néon" => "Nuit et rose vif, formes nettes, mouvements rapides.",
                 "Rétro" => "Vieux terminal vert, angles droits, mouvements secs.",
                 _ => "",
             }));
