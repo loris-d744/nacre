@@ -524,7 +524,7 @@ public static partial class SettingsWindow
             {
                 "Nacre" => "Verre clair sur ton fond d'écran, léger rebond.",
                 "Aurore" => "Ciel violet et turquoise, formes très rondes, mouvements lents.",
-                "Rétro" => "Vieux terminal vert, angles droits, mouvements secs.",
+                "Rétro" => "Les années 2000 : ciel bleu, colline verte, verre brillant.",
                 _ => "",
             }));
         panel.Children.Add(ambiances);
@@ -607,8 +607,8 @@ public static partial class SettingsWindow
         Brush rimBrush = t.RimAccent ? new SolidColorBrush(accent) : Ui.B("#50FFFFFF");
         Color Surface(double opacity)
         {
-            double a = (t.Surface == "glass" ? 0.28 : 0.85) * Math.Clamp(opacity, 0.12, 1);
-            var baseColor = t.Surface == "glass" ? Color.FromRgb(shade, shade, shade) : Color.FromRgb(0x24, 0x25, 0x2C);
+            double a = (t.Surface is "glass" or "gloss" ? 0.28 : 0.85) * Math.Clamp(opacity, 0.12, 1);
+            var baseColor = t.Surface is "glass" or "gloss" ? Color.FromRgb(shade, shade, shade) : Color.FromRgb(0x24, 0x25, 0x2C);
             return Color.FromArgb((byte)(255 * a), baseColor.R, baseColor.G, baseColor.B);
         }
         Border Dot(double size, bool accentDot = false) => new()
@@ -773,7 +773,7 @@ public static partial class SettingsWindow
 
         // --- Matière : verre liquide, uni ou ombré ---
         panel.Children.Add(Card("Fond des docks et widgets", "En uni ou ombré, la teinte sombre, la couleur et les reflets ci-dessous s'appliquent aussi.",
-            TextChips("surface", new[] { ("Verre liquide", "glass"), ("Uni", "solid"), ("Légèrement ombré", "shaded") }, t.Surface, v => { t.Surface = v; Preview(); })));
+            TextChips("surface", new[] { ("Verre liquide", "glass"), ("Verre brillant", "gloss"), ("Uni", "solid"), ("Légèrement ombré", "shaded") }, t.Surface, v => { t.Surface = v; Preview(); })));
         panel.Children.Add(Card("Verre liquide", null,
             SliderRow("Transparence", 0, 1, t.Clarity, Pct, v => { t.Clarity = v; Preview(); }),
             SliderRow("Flou", 0, 60, t.Blur, v => $"{Math.Round(v)}", v => { t.Blur = v; Preview(); }),

@@ -65,7 +65,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
     (bureau, widgets en disposition, île, notifications, dock, son, réglages rapides, icônes cachées, applis, jeux, apparence, réglages de l'île, barre en aperçu, menu de jeux) avec musique et notifications de démo, puis quitte.
   - `--parametres <dossier>` : image de chaque onglet des paramètres (jamais « Jeux », qui contient la clé Steam), fenêtre de Nacre
     seule (sans le reste de l'écran) et page entière ; n'enregistre rien, puis quitte. Sert aux captures `docs/captures/parametres-*.png`.
-  - `--ambiances <dossier>` : photographie chaque ambiance en mode Dock et en mode Barre ; n'enregistre rien, puis quitte.
+  - `--ambiances <dossier> [retro]` : photographie chaque ambiance en mode Dock et en mode Barre ; n'enregistre rien, puis quitte.
 - Avant un test qui change les réglages, sauvegarder `settings.json` et le remettre après.
 - Pour tester d'autres résolutions : changer la résolution juste le temps du test (ChangeDisplaySettings,
   sans l'enregistrer), et toujours la remettre ensuite dans un `finally`.

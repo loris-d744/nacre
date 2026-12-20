@@ -91,7 +91,7 @@ public partial class DesktopWindow
             WidgetLayer.BeginAnimation(OpacityProperty, null);
             WidgetLayer.Opacity = 0;
             Fade(WallpaperHost, 1, 280);
-            Fade(Shade, 1, 280);
+            Fade(Shade, Services.Backdrops.Shade(Services.Theme.Current.BackdropNow), 280);
             Fade(Body, 1, 280);
         }
         Scrim.Visibility = Visibility.Visible;
@@ -170,7 +170,7 @@ public partial class DesktopWindow
                 WallpaperHost.BeginAnimation(OpacityProperty, null);
                 ShowWallpaperImage(_live != true);
                 Shade.BeginAnimation(OpacityProperty, null);
-                Shade.Opacity = 1;
+                Shade.Opacity = Services.Backdrops.Shade(Services.Theme.Current.BackdropNow);
                 Body.BeginAnimation(OpacityProperty, null);
                 Body.Opacity = 1;
                 WidgetLayer.BeginAnimation(OpacityProperty, null);

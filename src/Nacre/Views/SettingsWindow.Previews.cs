@@ -183,7 +183,7 @@ public static partial class SettingsWindow
             }));
 
         Color Blend(Color a, Color b, double k) => Color.FromRgb((byte)(a.R + (b.R - a.R) * k), (byte)(a.G + (b.G - a.G) * k), (byte)(a.B + (b.B - a.B) * k));
-        if (t.Surface == "glass")
+        if (t.Surface is "glass" or "gloss")
         {
             // Le fond, flouté, seulement sous la plaque
             var blurred = Backdrop(wallpaper, accent);
@@ -192,6 +192,7 @@ public static partial class SettingsWindow
             scene.Children.Add(new Grid { Clip = new RectangleGeometry(r, radius, radius), Children = { blurred } });
             double strength = (1 - Math.Clamp(t.Clarity, 0, 1)) * 3, ct = Math.Clamp(t.ColorTint, 0, 1);
             double top = Math.Max(0x2A * strength, 0x78 * ct), bottom = Math.Max(0x12 * strength, 0x50 * ct);
+            if (t.Surface == "gloss") (top, bottom) = (Math.Max(top, Glass.GlossTint * ct), Math.Max(bottom, Glass.GlossTint * ct));
             double hue = Math.Min(1, ct * 1.6);
             byte Mix(byte channel) => (byte)Math.Round(255 + (channel - 255) * hue);
             Color Veil(double alpha) => Color.FromArgb((byte)Math.Clamp(alpha, 0, 255), Mix(accent.R), Mix(accent.G), Mix(accent.B));
@@ -207,7 +208,8 @@ public static partial class SettingsWindow
                 : new SolidColorBrush(base0);
             scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = fill }));
         }
-        double rim = Math.Clamp(t.Rim, 0, 1) * (t.Surface == "glass" ? 1 : t.Surface == "shaded" ? 0.8 : 0.45);
+        if (t.Surface == "gloss") scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = Glass.GlossShine(r.Height), Opacity = Math.Clamp(t.Rim, 0, 1) }));
+        double rim = Math.Clamp(t.Rim, 0, 1) * (t.Surface is "glass" or "gloss" ? 1 : t.Surface == "shaded" ? 0.8 : 0.45);
         scene.Children.Add(At(new Border
         {
             CornerRadius = new CornerRadius(radius), BorderThickness = new Thickness(1.2),

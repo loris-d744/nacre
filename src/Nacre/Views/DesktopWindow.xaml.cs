@@ -137,6 +137,7 @@ public partial class DesktopWindow : Window
     {
         var theme = Theme.Current;
         _backdropKey = BackdropKey(theme);
+        Shade.Opacity = Backdrops.Shade(theme.BackdropNow);
         Height = SystemParameters.PrimaryScreenHeight - (_backdropKey.Length > 0 ? 0 : 1);
         if (_backdropKey.Length > 0)
         {

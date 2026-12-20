@@ -58,7 +58,29 @@ public class Glass : Grid
     private static bool _rimAccent;
 
     /// <summary>Fond uni ou ombré choisi à la place du verre liquide (onglet « Personnaliser »).</summary>
-    private static bool Solid => _surface != "glass";
+    private static bool Solid => _surface is "solid" or "shaded";
+    /// <summary>Verre brillant, façon années 2000 : un reflet net sur la moitié haute, une lueur en bas.</summary>
+    private static bool Glossy => _surface == "gloss";
+
+    /// <summary>Opacité de la couleur du thème dans le verre brillant, quand « Couleur dans le verre » est au maximum.</summary>
+    internal const double GlossTint = 0xB0;
+
+    private static readonly Brush SoftShine = Frozen(new LinearGradientBrush(
+        new GradientStopCollection { new(Color.FromArgb(0x2E, 255, 255, 255), 0), new(Color.FromArgb(0x00, 255, 255, 255), 0.45) },
+        new Point(0, 0), new Point(0, 1)));
+
+    private static Brush Frozen(Brush b) { b.Freeze(); return b; }
+
+    /// <summary>Le reflet brillant d'un verre de cette hauteur (sur un grand volet, il reste en haut, comme un bandeau).</summary>
+    internal static Brush GlossShine(double height)
+    {
+        double h = Math.Max(1, height), edge = Math.Min(0.48, 44 / h), glow = 1 - Math.Min(0.4, 40 / h);
+        static Color W(byte a) => Color.FromArgb(a, 255, 255, 255);
+        return Frozen(new LinearGradientBrush(new GradientStopCollection
+        {
+            new(W(0x86), 0), new(W(0x3A), edge), new(W(0x06), edge + 0.5 / h), new(W(0x00), glow), new(W(0x30), 1),
+        }, new Point(0, 0), new Point(0, 1)));
+    }
     private static readonly List<WeakReference<Glass>> All = new();
 
     /// <summary>Change l'aspect de tous les verres, tout de suite.</summary>
@@ -66,7 +88,7 @@ public class Glass : Grid
     {
         (_blur, _frost, _darkness, _tintColor, _colorTint, _rimStrength, _roundness) = (blur, frost, darkness, tint, colorTint, rim, roundness);
         _rimAccent = rimAccent;
-        _surface = surface is "solid" or "shaded" ? surface : "glass";
+        _surface = surface is "solid" or "shaded" or "gloss" ? surface : "glass";
         All.RemoveAll(w => !w.TryGetTarget(out _));
         foreach (var w in All)
             if (w.TryGetTarget(out var g)) { g.UpdateTint(); g.UpdateShape(); g._lastView = default; g.UpdateBackdrop(); }
@@ -139,9 +161,7 @@ public class Glass : Grid
         _shine = new Border
         {
             IsHitTestVisible = false,
-            Background = new LinearGradientBrush(
-                new GradientStopCollection { new(Color.FromArgb(0x2E, 255, 255, 255), 0), new(Color.FromArgb(0x00, 255, 255, 255), 0.45) },
-                new Point(0, 0), new Point(0, 1)),
+            Background = SoftShine,
         };
         _rim = new Border
         {
@@ -206,6 +226,7 @@ public class Glass : Grid
         double strength = Tint * _frost;
         double ct = ColorTintNow;
         double top = Math.Max(0x2A * strength, 0x78 * ct), bottom = Math.Max(0x12 * strength, 0x50 * ct);
+        if (Glossy) (top, bottom) = (Math.Max(top, GlossTint * ct), Math.Max(bottom, GlossTint * ct)); // couleur franche, comme un bouton brillant
         double hue = Math.Min(1, ct * 1.6); // la couleur prend vite le dessus sur le blanc
         byte Mix(byte channel) => (byte)Math.Round(255 + (channel - 255) * hue);
         Color veil(double alpha) => Color.FromArgb((byte)Math.Clamp(alpha, 0, 255), Mix(_tintColor.R), Mix(_tintColor.G), Mix(_tintColor.B));
@@ -242,6 +263,7 @@ public class Glass : Grid
     {
         double radius = CornerRadius * _roundness;
         var r = new System.Windows.CornerRadius(radius);
+        _shine.Background = Glossy ? GlossShine(ActualHeight) : SoftShine;
         _dark.CornerRadius = _tint.CornerRadius = _rim.CornerRadius = _shine.CornerRadius = r;
         Clip = new RectangleGeometry(new Rect(0, 0, ActualWidth, ActualHeight), radius, radius);
     }

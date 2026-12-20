@@ -51,7 +51,8 @@ menu arrêter/redémarrer plein écran. Plusieurs écrans et thème clair : voir
 À utiliser dans toutes les tâches suivantes, plutôt que d'en refaire un bout à part.
 
 **Choix de l'utilisateur (19/12/2026) :** trois ambiances, Nacre, Aurore et Rétro (Néon a été retirée
-le 20/12/2026 « pour l'instant » : sa recette est dans le commit `2eac691`, son fond reste dans `Backdrops.cs`). Une ambiance change aussi le fond et
+le 20/12/2026 « pour l'instant » : sa recette est dans le commit `2eac691`, son fond reste dans `Backdrops.cs` ; Rétro, d'abord un terminal vert, évoque depuis Windows XP et le style
+« Frutiger Aero », à sa demande). Une ambiance change aussi le fond et
 l'horloge, mais ni les sons, ni le dock ou la barre. Chacune a ses propres mouvements. Une seule page « Ambiances » : les
 ambiances en haut, les dispositions (dock ou barre) en dessous.
 

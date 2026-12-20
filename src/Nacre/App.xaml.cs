@@ -149,7 +149,7 @@ public partial class App : Application
         int vit = Array.IndexOf(e.Args, "--vitrine");
         if (vit >= 0 && vit + 1 < e.Args.Length) _ = RunShowcaseAsync(e.Args[vit + 1]);
         int amb = Array.IndexOf(e.Args, "--ambiances");
-        if (amb >= 0 && amb + 1 < e.Args.Length) _ = RunAmbianceShotsAsync(e.Args[amb + 1]);
+        if (amb >= 0 && amb + 1 < e.Args.Length) _ = RunAmbianceShotsAsync(e.Args[amb + 1], e.Args.ElementAtOrDefault(amb + 2));
         int par = Array.IndexOf(e.Args, "--parametres");
         if (par >= 0 && par + 1 < e.Args.Length) _ = RunSettingsShotsAsync(e.Args[par + 1]);
     }

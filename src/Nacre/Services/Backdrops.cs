@@ -16,6 +16,9 @@ public static class Backdrops
     /// </summary>
     public static readonly IReadOnlyList<string> Ids = new[] { "aurora", "neon", "retro" };
 
+    /// <summary>Force du voile sombre du bureau : un fond clair garde son éclat, les autres le voile habituel.</summary>
+    public static double Shade(string id) => id == "retro" ? 0.3 : 1;
+
     private static readonly Dictionary<string, ImageSource> Thumbs = new();
 
     /// <summary>Petite image gardée en mémoire, pour les aperçus des Paramètres (vidée à leur fermeture).</summary>
@@ -132,21 +135,81 @@ public static class Backdrops
         dc.DrawRectangle(new SolidColorBrush(A(Mix(accent, Colors.White, 0.55), 0.9)), null, new Rect(0, hz - pen, w, pen * 2));
     }
 
-    // ------------------------------------------------------------ Rétro : l'écran d'un vieux terminal
+    // ------------------------------------------------------------ Rétro : les années 2000 (ciel, colline, bulles brillantes)
 
     private static void Retro(DrawingContext dc, Color accent, int w, int h)
     {
-        Color black = Color.FromRgb(0x05, 0x08, 0x06);
-        dc.DrawRectangle(new SolidColorBrush(Mix(black, accent, 0.05)), null, new Rect(0, 0, w, h));
-        dc.DrawEllipse(new RadialGradientBrush(A(accent, 0.15), A(accent, 0)), null, new Point(w / 2.0, h / 2.0), w * 0.62, h * 0.8);
-        // Un quadrillage discret et les lignes de balayage de l'écran
-        double cell = h / 18.0, pen = Math.Max(0.5, h / 1400.0);
-        var grid = new Pen(new SolidColorBrush(A(accent, 0.07)), pen);
-        for (double x = (w / 2.0) % cell; x < w; x += cell) dc.DrawLine(grid, new Point(x, 0), new Point(x, h));
-        for (double y = 0; y < h; y += cell) dc.DrawLine(grid, new Point(0, y), new Point(w, y));
-        double line = Math.Max(2, Math.Round(h / 270.0));
-        var scan = new SolidColorBrush(Color.FromArgb(0x38, 0, 0, 0));
-        for (double y = 0; y < h; y += line * 2) dc.DrawRectangle(scan, null, new Rect(0, y, w, line));
-        dc.DrawRectangle(new RadialGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0.6), new(Color.FromArgb(0x90, 0, 0, 0), 1) }) { RadiusX = 0.75, RadiusY = 0.75 }, null, new Rect(0, 0, w, h));
+        Color sky = Mix(Color.FromRgb(0x1C, 0x6F, 0xE0), accent, 0.35), aqua = Color.FromRgb(0x5F, 0xD0, 0xF5), lime = Color.FromRgb(0x9B, 0xD6, 0x2E), grass = Color.FromRgb(0x2F, 0x8A, 0x1E);
+        var rnd = new Random(2001); // toujours le même dessin
+        dc.DrawRectangle(Vertical((Mix(sky, Colors.Black, 0.28), 0), (sky, 0.30), (Mix(aqua, sky, 0.35), 0.58), (Mix(aqua, Colors.White, 0.60), 0.80)), null, new Rect(0, 0, w, h));
+        void Glow(double x, double y, double rx, double ry, Color c, double a) =>
+            dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection { new(A(c, a), 0), new(A(c, a * 0.40), 0.45), new(A(c, 0), 1) }), null, new Point(x, y), rx, ry);
+        Glow(w * 0.88, h * 0.06, h * 0.75, h * 0.75, Colors.White, 0.55); // le soleil, hors du cadre
+
+        // Les nuages : des bouffées rondes, plus denses au milieu et plates en dessous
+        void Cloud(double x, double y, double size, double a)
+        {
+            for (int i = 0; i < 46; i++)
+            {
+                double k = rnd.NextDouble() * 2 - 1, up = (1 - k * k) * rnd.NextDouble();
+                double r = size * (0.12 + 0.17 * (1 - Math.Abs(k)) * (0.5 + rnd.NextDouble() * 0.5));
+                Glow(x + k * size, y - up * size * 0.30, r * 1.35, r, Mix(Colors.White, sky, up < 0.15 ? 0.10 : 0), a);
+            }
+        }
+        Cloud(w * 0.17, h * 0.34, h * 0.26, 0.42);
+        Cloud(w * 0.34, h * 0.50, h * 0.17, 0.32);
+        Cloud(w * 0.73, h * 0.40, h * 0.30, 0.40);
+        Cloud(w * 0.94, h * 0.54, h * 0.18, 0.34);
+        Cloud(w * 0.53, h * 0.60, h * 0.14, 0.26);
+
+        // Les rubans de lumière
+        void Ribbon(double y, double amp, double phase, double thick, double a)
+        {
+            var g = new StreamGeometry();
+            using (var s = g.Open())
+            {
+                double Y(double x, double d) => (y + amp * Math.Sin(x * 3.4 + phase + d * 0.35) - d * thick * Math.Sin(x * Math.PI)) * h;
+                s.BeginFigure(new Point(0, Y(0, 0)), true, true);
+                for (int i = 1; i <= 90; i++) s.LineTo(new Point(i / 90.0 * w, Y(i / 90.0, 0)), false, true);
+                for (int i = 90; i >= 0; i--) s.LineTo(new Point(i / 90.0 * w, Y(i / 90.0, 1)), false, true);
+            }
+            dc.DrawGeometry(Vertical((A(Colors.White, a), 0), (A(Colors.White, 0.02), 1)), null, g);
+        }
+        Ribbon(0.50, 0.13, 0.6, 0.16, 0.30);
+        Ribbon(0.56, 0.10, 1.5, 0.10, 0.24);
+
+        // Deux collines, la plus proche éclairée par le soleil
+        Geometry Hill(double y, double amp, double phase)
+        {
+            var g = new StreamGeometry();
+            using (var s = g.Open())
+            {
+                s.BeginFigure(new Point(0, h), true, true);
+                for (int i = 0; i <= 120; i++) s.LineTo(new Point(i / 120.0 * w, (y - amp * Math.Sin(i / 120.0 * 3.5 + phase)) * h), false, true);
+                s.LineTo(new Point(w, h), false, true);
+            }
+            g.Freeze();
+            return g;
+        }
+        Brush Slope(double top, Color a, Color b, Color c) => new LinearGradientBrush(new GradientStopCollection { new(a, 0), new(b, 0.35), new(c, 1) })
+            { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, top * h), EndPoint = new Point(0, h) };
+        dc.DrawGeometry(Slope(0.70, Mix(lime, aqua, 0.35), Mix(grass, aqua, 0.22), grass), null, Hill(0.80, 0.07, 2.2));
+        var near = Hill(0.84, 0.10, -0.35);
+        dc.DrawGeometry(Slope(0.74, Mix(lime, Colors.White, 0.18), Mix(lime, grass, 0.45), Mix(grass, Colors.Black, 0.35)), null, near);
+        dc.PushClip(near);
+        for (int i = 0; i < 16; i++) // ombres et lumières douces dans l'herbe
+            Glow(rnd.NextDouble() * w, h * (0.80 + 0.2 * rnd.NextDouble()), w * (0.08 + 0.10 * rnd.NextDouble()), h * 0.035, i % 2 == 0 ? lime : Mix(grass, Colors.Black, 0.5), 0.28);
+        dc.Pop();
+
+        // Les bulles : bord clair, reflet en haut, lueur en bas
+        void Bubble(double x, double y, double r)
+        {
+            var c = new Point(x, y);
+            dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection { new(A(Colors.White, 0.02), 0), new(A(aqua, 0.10), 0.70), new(A(Colors.White, 0.55), 0.97), new(A(Colors.White, 0.25), 1) }), null, c, r, r);
+            dc.DrawEllipse(Vertical((A(Colors.White, 0.75), 0), (A(Colors.White, 0.05), 1)), null, new Point(x, y - r * 0.46), r * 0.66, r * 0.40);
+            Glow(x, y + r * 0.62, r * 0.55, r * 0.28, Mix(aqua, Colors.White, 0.5), 0.6);
+        }
+        foreach (var (x, y, r) in new[] { (0.065, 0.66, 0.060), (0.115, 0.52, 0.026), (0.035, 0.46, 0.016), (0.905, 0.71, 0.046), (0.955, 0.60, 0.022), (0.865, 0.60, 0.014), (0.30, 0.22, 0.013), (0.66, 0.20, 0.018) })
+            Bubble(x * w, y * h, r * h);
     }
 }

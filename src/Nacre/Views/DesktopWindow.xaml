@@ -167,7 +167,9 @@
                 <TextBlock x:Name="ClockText" FontSize="150" FontWeight="Light" HorizontalAlignment="Center">
                     <TextBlock.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="0" Opacity="0.45"/></TextBlock.Effect>
                 </TextBlock>
-                <TextBlock x:Name="DateText" FontSize="26" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,-14,0,0"/>
+                <TextBlock x:Name="DateText" FontSize="26" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,-14,0,0">
+                    <TextBlock.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Opacity="0.5"/></TextBlock.Effect>
+                </TextBlock>
                 <Border x:Name="EditBar" Visibility="Hidden" Margin="0,18,0,0" HorizontalAlignment="Center" CornerRadius="22"
                         Background="#59101218" BorderBrush="{StaticResource GlassBorder}" BorderThickness="1" Padding="18,7,7,7">
                     <StackPanel Orientation="Horizontal">

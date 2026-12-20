@@ -236,10 +236,10 @@ public partial class App
     }
 
     /// <summary>
-    /// <c>Nacre.exe --ambiances dossier</c> : photographie chaque ambiance en mode Dock et en mode Barre
+    /// <c>Nacre.exe --ambiances dossier [fond]</c> : photographie chaque ambiance en mode Dock et en mode Barre
     /// (bureau, île, notifications). Essais en mémoire seulement : rien n'est enregistré dans les réglages. Puis quitte.
     /// </summary>
-    private async Task RunAmbianceShotsAsync(string dir)
+    private async Task RunAmbianceShotsAsync(string dir, string? only = null)
     {
         Directory.CreateDirectory(dir);
         var minimized = new List<IntPtr>();
@@ -252,7 +252,7 @@ public partial class App
             await Task.Delay(7000);
             Services.NowPlaying.SetDemo("Lumière d'été", "Les Rêveurs");
             Services.Notifications.Demo = DemoNotifications();
-            foreach (var a in Services.Styles.Ambiances)
+            foreach (var a in Services.Styles.Ambiances.Where(x => only == null || x.Theme.Backdrop == only))
                 foreach (var mode in new[] { "dock", "bar" })
                 {
                     var t = Services.Styles.MergeTheme(a, before);

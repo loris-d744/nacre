@@ -332,7 +332,7 @@ public static class SelfTests
             if (json.Contains("KeepWallpaper") || json.Contains("optionperso") || json.Contains("Scope") || json.Contains("BackdropNow")) return "réglage de trop dans le fichier";
             var st = Styles.FromJson(json)!;
             var bad = Styles.FromJson("""{ "Theme": { "Backdrop": "C:\\\\fond.jpg", "Motion": "zigzag", "Roundness": 0 } }""")!;
-            return Eq(st.Theme.Backdrop, "retro", "fond") ?? Eq(st.Theme.Motion, "stepped", "mouvements") ?? Eq(st.Theme.RimAccent, true, "liseré") ?? Eq(st.Theme.Roundness, 0.1, "arrondi")
+            return Eq(st.Theme.Backdrop, "retro", "fond") ?? Eq(st.Theme.Motion, "sharp", "mouvements") ?? Eq(st.Theme.Surface, "gloss", "matière") ?? Eq(st.Theme.Roundness, 0.6, "arrondi")
                 ?? Eq(bad.Theme.Backdrop, "", "fond inconnu") ?? Eq(bad.Theme.Motion, "bouncy", "mouvements inconnus") ?? Eq(bad.Theme.Roundness, 0.1, "arrondi borné");
         });
         yield return Check("Backdrops_Draw", () =>

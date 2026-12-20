@@ -115,9 +115,9 @@ public static class Styles
         {
             Name = "Rétro", Scope = StyleScope.Look, Theme = new()
             {
-                Accent = "#3DDC84", Surface = "solid", Darkness = 0.5, ColorTint = 0.3, Rim = 0.3, RimAccent = true, Roundness = 0.1, Shadow = 0,
-                UiFont = "Consolas", ClockFont = "Consolas", ClockWeight = "Normal", ClockSize = 150, ClockColor = "accent",
-                Backdrop = "retro", Motion = "stepped",
+                Accent = "#2A86F3", Surface = "gloss", Blur = 24, Clarity = 0.7, Darkness = 0.2, ColorTint = 0.85, Rim = 1, Roundness = 0.6, Shadow = 0.6,
+                UiFont = "Tahoma", ClockFont = "Trebuchet MS", ClockWeight = "Normal", ClockSize = 150, ClockColor = "#FFFFFF",
+                Backdrop = "retro", Motion = "sharp",
             },
         },
     };
@@ -390,7 +390,7 @@ public static class Styles
         static string Pick(string? v, string def, params string[] allowed) => v != null && allowed.Contains(v) ? v : def;
 
         t.Accent = t.Accent == "windows" ? "windows" : t.Accent != null && Hex.IsMatch(t.Accent) ? t.Accent.ToUpperInvariant() : d.Accent;
-        t.Surface = Pick(t.Surface, d.Surface, "glass", "solid", "shaded");
+        t.Surface = Pick(t.Surface, d.Surface, "glass", "gloss", "solid", "shaded");
         t.Blur = N(t.Blur, 0, 60, d.Blur);
         t.Clarity = N(t.Clarity, 0, 1, d.Clarity);
         t.Darkness = N(t.Darkness, 0, 0.6, d.Darkness);
