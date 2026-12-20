@@ -21,11 +21,11 @@ public static class BarTypes
 {
     public const string Apps = "apps", Search = "search", Pinned = "pinned", Running = "running", Clock = "clock",
         Tray = "tray", Lang = "lang", Network = "network", Sound = "sound", Bell = "bell", Bin = "bin",
-        Power = "power", ShowDesktop = "showdesktop", Separator = "separator", Flex = "flex", Widget = "widget";
+        Power = "power", ShowDesktop = "showdesktop", Overview = "overview", Separator = "separator", Flex = "flex", Widget = "widget";
 
     public static readonly string[] All =
     {
-        Apps, Search, Pinned, Running, Clock, Tray, Lang, Network, Sound, Bell, Bin, Power, ShowDesktop, Separator, Flex, Widget
+        Apps, Search, Overview, Pinned, Running, Clock, Tray, Lang, Network, Sound, Bell, Bin, Power, ShowDesktop, Separator, Flex, Widget
     };
 
     /// <summary>Un seul exemplaire par barre, sauf séparateur, espace flexible et mini-widget.</summary>
@@ -52,12 +52,13 @@ public static class BarLayout
         return item;
     }
 
-    /// <summary>Gauche : météo. Centre : applis, recherche, épinglées, ouvertes. Droite : zone de notification, heure…</summary>
+    /// <summary>Gauche : météo. Centre : applis, recherche, vue d'ensemble, épinglées, ouvertes. Droite : zone de notification, heure…</summary>
     public static List<BarItem> Default() => new()
     {
         Make(BarTypes.Widget, "left", "weather"),
         Make(BarTypes.Apps, "center"),
         Make(BarTypes.Search, "center"),
+        Make(BarTypes.Overview, "center"),
         Make(BarTypes.Pinned, "center"),
         Make(BarTypes.Running, "center"),
         Make(BarTypes.Tray, "right"),

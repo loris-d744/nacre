@@ -31,7 +31,7 @@
 | N° | Tâche | Contenu | État |
 |---|---|---|---|
 | 1 | **La base : ambiances et animations** | Ambiances complètes (elles prolongent les styles existants), animations communes, détection « jeu en cours », emplacement des options avancées dans les Paramètres | Fait (19/12/2026, à essayer par l'utilisateur, pas encore publié) |
-| 2 | **Alt+Tab et vue d'ensemble** | Sélecteur de fenêtres avec aperçus en direct, vue de toutes les fenêtres ouvertes | À faire |
+| 2 | **Alt+Tab et vue d'ensemble** | Sélecteur de fenêtres avec aperçus en direct, vue de toutes les fenêtres ouvertes | Fait (20/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | À faire |
 | 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | À faire |
 | 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | À faire |
@@ -78,6 +78,29 @@ ambiances en haut, les dispositions (dock ou barre) en dessous.
   notifications) sans rien enregistrer. Copie de debug seulement : `NACRE_TEST_PLEIN_ECRAN=<fichier>` note chaque changement de plein
   écran, `NACRE_TEST_AVANCEES=1` montre la page des options avancées avec une option d'essai.
 - **À la prochaine version** : le `README.md` et `docs/captures/parametres-styles.png` décrivent encore l'onglet « Styles » de la v1.3.2.
+
+## Alt+Tab et vue d'ensemble (tâche 2) : comment s'en servir
+
+**Choix de l'utilisateur (20/12/2026) :** un carrousel (fenêtre choisie en grand au milieu) ; une entrée par fenêtre, pas par appli ; les
+fenêtres réduites à la fin, un peu estompées ; vue d'ensemble par Windows+Tab et par un bouton dans le dock et la barre (pas de coin
+d'écran) ; recherche en tapant directement ; fond = l'écran flouté ; les deux allumés par défaut ; **Nacre aussi pendant un jeu ou
+une vidéo en plein écran**, sauf en plein écran « exclusif », où rien ne peut s'afficher par-dessus : Windows garde alors Alt+Tab.
+
+- **Pour la tâche 3 (bureaux virtuels)**, dans `Views/OverviewWindow.cs` : la bande du haut `_header` (84 px, occupée seulement par la
+  recherche) leur est réservée ; `ListWindows` choisit les fenêtres montrées (y mettre celles du bureau regardé) ; `Sync` compare avec
+  ce qui est affiché et fait glisser les aperçus d'une liste à l'autre.
+- **Aperçus en direct** (`Views/LiveTile.cs`) : une petite fenêtre par aperçu, dessinée par Windows. Toujours les libérer (`Dispose`) dès que
+  rien n'est affiché. La souris les traverse, vers la fenêtre de Nacre dessous.
+- **Ordre et premier plan** (`Services/WindowOrder.cs`) : `Current()` donne les fenêtres de la plus récente à la plus ancienne, `Activate(fenêtre)`
+  passe une fenêtre devant malgré les limites de Windows. Ne pas refaire ça ailleurs.
+- **Clavier** (`Services/KeyHook.cs`, règles dans `KeyLogic.cs`) : un seul crochet pour tout Nacre, sur son propre fil. Un nouveau raccourci
+  s'ajoute dans `KeyLogic`, avec son test. Alt, Maj, Ctrl et Windows ne sont jamais retenus, donc jamais « coincés ».
+- **Places** (`Services/WindowLayout.cs`) : calcul pur du carrousel et de la grille, testé de 1280×720 à 3440×1440 et jusqu'à 60 fenêtres.
+- **Une barre déjà personnalisée** ne reçoit pas le bouton toute seule : il s'ajoute avec « Modifier la disposition… ».
+- **Mesuré** au repos : 0,5 à 0,6 s de processeur par minute, comme avant.
+- **Pas vérifié** : jeu en plein écran exclusif, fenêtre lancée en administrateur au premier plan, vrai clavier (essais faits avec des
+  touches simulées).
+- **À la prochaine version** : présenter ces nouveautés et l'onglet « Fenêtres » dans le `README.md`.
 
 ## Limites à garder en tête
 

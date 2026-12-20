@@ -1,0 +1,148 @@
+using System.Runtime.InteropServices;
+using System.Windows.Threading;
+
+namespace Nacre.Services;
+
+/// <summary>
+/// Le crochet clavier de Nacre : touche Windows seule (recherche), Alt+Tab (sélecteur), Windows+Tab (vue d'ensemble).
+/// Les autres touches et raccourcis ne font que passer. Les règles sont dans <see cref="KeyLogic"/>.
+/// <para>Il tourne sur son propre fil, qui ne fait rien d'autre : même si l'interface est occupée, le clavier ne ralentit
+/// pas. Si elle ne répond plus, l'Alt+Tab de Windows reprend la main ; si Nacre s'arrête, Windows retire le crochet.</para>
+/// </summary>
+public sealed class KeyHook : IDisposable
+{
+    private const int WH_KEYBOARD_LL = 13;
+    private const int WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104, WM_QUIT = 0x0012;
+    /// <summary>Touche « vide » (non attribuée).</summary>
+    private const byte VK_MASK = 0xE8;
+    private const int LLKHF_INJECTED = 0x10;
+    /// <summary>L'interface n'a pas répondu depuis ce temps (ms) : elle est bloquée, Windows s'occupe d'Alt+Tab.</summary>
+    private const int StuckMs = 700;
+
+    private readonly HookProc _proc; // gardé en vie : sinon le ramasse-miettes le libère et Windows plante le crochet
+    private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
+    private readonly KeyLogic _logic;
+    private readonly object _lock = new();
+    private Thread? _thread;
+    private uint _threadId;
+    private IntPtr _hook;
+    private long _waitingSince; // 0 = l'interface a tout traité
+
+#if DEBUG
+    /// <summary>Copie de debug : accepter les touches simulées, pour essayer Alt+Tab depuis un script.</summary>
+    private static readonly bool AcceptInjected = Environment.GetEnvironmentVariable("NACRE_TEST_TOUCHES") == "1";
+#else
+    private const bool AcceptInjected = false;
+#endif
+
+    /// <summary>Une commande du clavier. Toujours sur le fil de l'interface.</summary>
+    public event Action<KeyCommand>? Command;
+
+    public KeyHook()
+    {
+        _proc = Callback;
+        _logic = new KeyLogic(vk => (GetAsyncKeyState(vk) & 0x8000) != 0, LeaveToWindows);
+    }
+
+    /// <summary>Alt+Tab et Windows+Tab par Nacre, ou par Windows. S'applique tout de suite.</summary>
+    public void Configure(bool altTab, bool overview)
+    {
+        lock (_lock) (_logic.AltTab, _logic.Overview) = (altTab, overview);
+    }
+
+    /// <summary>Le choix d'une fenêtre est fini sans le clavier (clic).</summary>
+    public void StopChoosing()
+    {
+        lock (_lock) _logic.Stop();
+    }
+
+    public void Start()
+    {
+        if (_thread != null) return;
+        _thread = new Thread(Loop) { IsBackground = true, Name = "Clavier", Priority = ThreadPriority.AboveNormal };
+        _thread.Start();
+    }
+
+    private void Loop()
+    {
+        _threadId = GetCurrentThreadId();
+        _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(null), 0);
+        if (_hook == IntPtr.Zero) { App.Log(new InvalidOperationException("Crochet clavier refusé : " + Marshal.GetLastWin32Error())); return; }
+        while (GetMessage(out var m, IntPtr.Zero, 0, 0) > 0) DispatchMessage(ref m);
+        UnhookWindowsHookEx(_hook);
+        _hook = IntPtr.Zero;
+    }
+
+    private bool LeaveToWindows()
+    {
+        long since = Interlocked.Read(ref _waitingSince);
+        if (since != 0 && Environment.TickCount64 - since > StuckMs) return true;
+        // Plein écran « exclusif » : rien ne peut s'afficher par-dessus le jeu, on choisirait à l'aveugle
+        return FullScreen.Active && SHQueryUserNotificationState(out int state) == 0 && state == 3 /* QUNS_RUNNING_D3D_FULL_SCREEN */;
+    }
+
+    private IntPtr Callback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0)
+        {
+            var k = Marshal.PtrToStructure<KbdLlHookStruct>(lParam);
+            // Les touches simulées (par Nacre ou d'autres logiciels) ne comptent pas
+            if ((k.flags & LLKHF_INJECTED) == 0 || AcceptInjected && k.vkCode != VK_MASK)
+            {
+                KeyDecision d;
+                lock (_lock) d = _logic.Key(k.vkCode, (int)wParam is WM_KEYDOWN or WM_SYSKEYDOWN);
+                if (d.Mask) TapMask();
+                if (d.Command != KeyCommand.None) Send(d.Command);
+                if (d.Swallow) return 1;
+            }
+        }
+        return CallNextHookEx(_hook, nCode, wParam, lParam);
+    }
+
+    private void Send(KeyCommand command)
+    {
+        Interlocked.CompareExchange(ref _waitingSince, Environment.TickCount64, 0);
+        _ui.BeginInvoke(DispatcherPriority.Send, () =>
+        {
+            Interlocked.Exchange(ref _waitingSince, 0);
+            Command?.Invoke(command);
+        });
+    }
+
+    /// <summary>
+    /// Appuie sur la touche vide. Sert aussi juste avant de passer une fenêtre au premier plan : Windows ne l'accorde
+    /// qu'au programme qui a envoyé la dernière touche.
+    /// </summary>
+    public static void TapMask()
+    {
+        keybd_event(VK_MASK, 0, 0, UIntPtr.Zero);
+        keybd_event(VK_MASK, 0, 2, UIntPtr.Zero);
+    }
+
+    public void Dispose()
+    {
+        if (_thread == null) return;
+        if (_threadId != 0) PostThreadMessage(_threadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero);
+        _thread.Join(500);
+        _thread = null;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KbdLlHookStruct { public int vkCode, scanCode, flags, time; public IntPtr dwExtraInfo; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y, priv; }
+
+    private delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWindowsHookEx(int idHook, HookProc fn, IntPtr hMod, uint threadId);
+    [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(IntPtr hhk);
+    [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string? name);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern int GetMessage(out MSG m, IntPtr hwnd, uint min, uint max);
+    [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref MSG m);
+    [DllImport("user32.dll")] private static extern bool PostThreadMessage(uint thread, int msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vk);
+    [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
+}

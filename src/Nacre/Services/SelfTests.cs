@@ -415,6 +415,120 @@ public static class SelfTests
             }
             finally { Advanced.All.Clear(); Advanced.All.AddRange(before); }
         });
+        yield return Check("WindowOrder_RecentFirstMinimizedLast", () =>
+        {
+            SwitchWindow W(int h, bool min = false) => new(h, "f" + h, min);
+            string Ids(IEnumerable<SwitchWindow> l) => string.Join(",", l.Select(w => w.Handle));
+            var recent = new List<IntPtr>();
+            foreach (int h in new[] { 1, 2, 3, 2, 9 }) WindowOrder.Push(recent, h); // 9 : fermée depuis
+            var stacked = new[] { W(5), W(4, true), W(1), W(3, true), W(6), W(2) };
+            var l = WindowOrder.Sort(stacked, recent);
+            for (int i = 100; i < 300; i++) WindowOrder.Push(recent, i);
+            return Eq(Ids(l), "2,1,5,6,3,4", "ordre")
+                ?? Eq(WindowOrder.Start(l, 2, false), 1, "fenêtre devant : on commence par la précédente")
+                ?? Eq(WindowOrder.Start(l, 77, false), 0, "sur le bureau : la dernière utilisée")
+                ?? Eq(WindowOrder.Start(l, 2, true), 5, "Maj : la dernière de la liste")
+                ?? Eq(WindowOrder.Start(new[] { W(2) }, 2, false), 0, "une seule fenêtre")
+                ?? Eq(WindowOrder.Start(Array.Empty<SwitchWindow>(), 2, false), -1, "aucune fenêtre")
+                ?? (recent.Count > 64 ? "la mémoire grossit : " + recent.Count : null);
+        });
+        yield return Check("Keys_AltTab", () =>
+        {
+            var down = new HashSet<int>();
+            bool leave = false;
+            var k = new KeyLogic(down.Contains, () => leave) { AltTab = true, Overview = true };
+            string log = "";
+            // Comme Windows : l'état des touches change après le passage dans le crochet
+            void Press(int vk) { var d = k.Key(vk, true); Note(vk, d); if (!d.Swallow) down.Add(Generic(vk)); }
+            void Release(int vk) { var d = k.Key(vk, false); Note(vk, d); down.Remove(Generic(vk)); }
+            static int Generic(int vk) => vk switch { KeyLogic.LAlt or KeyLogic.RAlt => KeyLogic.Alt, KeyLogic.LShift => KeyLogic.Shift, KeyLogic.RCtrl => KeyLogic.Ctrl, _ => vk };
+            void Note(int vk, KeyDecision d)
+            {
+                if (d.Swallow && vk is KeyLogic.LAlt or KeyLogic.LShift or KeyLogic.RCtrl or KeyLogic.LWin) log += "COINCÉE ";
+                if (d.Command != KeyCommand.None) log += d.Command + " ";
+            }
+            Press(KeyLogic.LAlt); Press(KeyLogic.Tab); Press(KeyLogic.LShift); var shift = k.Key(KeyLogic.LShift, false); Release(KeyLogic.LShift);
+            if (!shift.Mask || shift.Swallow) return "Alt + Maj changerait la langue du clavier";
+            Release(KeyLogic.LAlt); Release(KeyLogic.Tab); log = "";
+            string Take() { var l = log.Trim(); log = ""; return l; }
+
+            Press(KeyLogic.LAlt); Press(KeyLogic.Tab); Release(KeyLogic.Tab); Release(KeyLogic.LAlt);
+            var err = Eq(Take(), "Begin Pick", "appui rapide");
+            Press(KeyLogic.LAlt); Press(KeyLogic.LShift); Press(KeyLogic.Tab); Press(KeyLogic.Tab); Release(KeyLogic.LShift); Press(KeyLogic.Right); Press(KeyLogic.Escape); Release(KeyLogic.LAlt);
+            err ??= Eq(Take(), "BeginBack Previous Next Cancel", "Maj, flèche, Échap");
+            Press(KeyLogic.LAlt); Press(KeyLogic.Tab); Press(KeyLogic.Enter); Release(KeyLogic.LAlt);
+            err ??= Eq(Take(), "Begin Pick", "Entrée ne choisit qu'une fois");
+            Press(KeyLogic.LAlt); Press(KeyLogic.Tab); down.Remove(KeyLogic.Alt); // Alt relâché sans que Nacre l'ait vu
+            err ??= Eq(k.Key(0x41, true).Swallow, false, "la lettre passe") ?? Eq(Take(), "Begin", "avant") ?? Eq(k.Choosing, false, "abandonné");
+            down.Clear();
+            Press(KeyLogic.RCtrl); Press(KeyLogic.LAlt); Press(KeyLogic.Tab); Release(KeyLogic.Tab); Release(KeyLogic.LAlt); Release(KeyLogic.RCtrl);
+            err ??= Eq(Take(), "", "Ctrl+Alt+Tab reste à Windows");
+            Press(KeyLogic.Tab); Release(KeyLogic.Tab);
+            err ??= Eq(Take(), "", "Tab seul");
+            Press(KeyLogic.LWin); Press(KeyLogic.Tab); Press(KeyLogic.Tab); Release(KeyLogic.Tab); Release(KeyLogic.LWin);
+            err ??= Eq(Take(), "Overview", "Windows+Tab, sans ouvrir la recherche");
+            Press(KeyLogic.LWin); Release(KeyLogic.LWin); Press(KeyLogic.LWin); Press(0x45); Release(0x45); Release(KeyLogic.LWin);
+            err ??= Eq(Take(), "WinAlone", "Windows seule, puis Windows+E");
+            leave = true;
+            Press(KeyLogic.LAlt); Press(KeyLogic.Tab); Release(KeyLogic.Tab); Release(KeyLogic.LAlt);
+            err ??= Eq(Take(), "", "laissé à Windows");
+            (leave, k.AltTab, k.Overview) = (false, false, false);
+            Press(KeyLogic.LAlt); err ??= Eq(k.Key(KeyLogic.Tab, true), default, "interrupteur coupé"); Release(KeyLogic.LAlt);
+            Press(KeyLogic.LWin); err ??= Eq(k.Key(KeyLogic.Tab, true), default, "vue d'ensemble coupée"); Release(KeyLogic.LWin);
+            return err ?? Eq(Take(), "", "coupés");
+        });
+        yield return Check("Carousel_NoOverlapInside", () =>
+        {
+            var rnd = new Random(7);
+            foreach (var (w, h) in new[] { (1100.0, 288.0), (1500.0, 432.0), (1850.0, 560.0) })
+                foreach (int n in new[] { 1, 2, 3, 7, 25 })
+                {
+                    var aspects = Enumerable.Range(0, n).Select(_ => 0.4 + rnd.NextDouble() * 2.6).ToList();
+                    double width = WindowLayout.CarouselWidth(aspects, new System.Windows.Size(w, h), 22);
+                    if (width > w + 0.01) return $"panneau trop large : {width} pour {w}";
+                    for (double at = 0; at <= n - 1; at += 0.25)
+                    {
+                        var p = WindowLayout.Carousel(aspects, at, new System.Windows.Size(w, h), 22);
+                        for (int i = 0; i < n; i++)
+                        {
+                            var r = p[i].Rect;
+                            if (p[i].Opacity > 0 && (r.Left < -0.6 || r.Right > w + 0.6 || r.Top < -0.6 || r.Bottom > h + 0.6)) return $"{n} fenêtres, position {at} : la {i} dépasse";
+                            if (i > 0 && p[i - 1].Rect.Right > r.Left) return $"{n} fenêtres, position {at} : {i - 1} et {i} se chevauchent";
+                        }
+                        if (at % 1 == 0 && (p[(int)at].Opacity < 1 || p[(int)at].Rect.Width < p.Max(x => x.Rect.Height * 0.3))) return $"la fenêtre choisie n'est pas nette ({p[(int)at].Opacity})";
+                    }
+                }
+            return null;
+        });
+        yield return Check("Overview_NoOverlapInside", () =>
+        {
+            var rnd = new Random(3);
+            foreach (var (sw, sh) in new[] { (1280.0, 720.0), (1920.0, 1080.0), (3440.0, 1440.0), (1080.0, 1920.0) })
+                for (int n = 1; n <= 60; n++)
+                {
+                    var area = new System.Windows.Rect(50, 84, sw - 100, sh - 118);
+                    var sizes = Enumerable.Range(0, n).Select(_ => new System.Windows.Size(150 + rnd.NextDouble() * sw, 100 + rnd.NextDouble() * sh)).ToList();
+                    double least = 150;
+                    var r = WindowLayout.Grid(sizes, area, 30, 34, ref least);
+                    if (r.Length != n) return $"{r.Length} places pour {n} fenêtres";
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (Math.Max(r[i].Width, r[i].Height) < 20) return $"{sw}x{sh}, {n} fenêtres : la {i} est invisible ({r[i]})";
+                        if (r[i].Left < area.Left - 0.5 || r[i].Right > area.Right + 0.5 || r[i].Top < area.Top - 0.5 || r[i].Bottom > area.Bottom + 0.5) return $"{sw}x{sh}, {n} fenêtres : la {i} dépasse ({r[i]})";
+                        if (r[i].Width > sizes[i].Width + 0.5 && r[i].Height > 40.5) return $"la {i} est grossie";
+                        for (int j = 0; j < i; j++) if (System.Windows.Rect.Intersect(r[i], r[j]) is { IsEmpty: false } x && x.Width > 0.1 && x.Height > 0.1) return $"{sw}x{sh}, {n} fenêtres : {j} et {i} se chevauchent";
+                    }
+                }
+            return null;
+        });
+        yield return Check("Overview_Arrows", () =>
+        {
+            // 3 en haut, 2 en bas
+            var r = new[] { (0, 0), (110, 0), (220, 0), (55, 100), (165, 100) }.Select(p => new System.Windows.Rect(p.Item1, p.Item2, 100, 60)).ToArray();
+            int N(int from, int dx, int dy) => WindowLayout.Neighbour(r, from, dx, dy);
+            return Eq(N(0, 1, 0), 1, "droite") ?? Eq(N(2, 1, 0), 3, "bout de ligne") ?? Eq(N(0, -1, 0), 0, "début") ?? Eq(N(2, 0, 1), 4, "bas") ?? Eq(N(3, 0, -1), 0, "haut")
+                ?? Eq(N(4, 0, 1), 4, "tout en bas") ?? Eq(N(-1, 1, 0), 0, "rien de choisi") ?? Eq(WindowLayout.Neighbour(Array.Empty<System.Windows.Rect>(), -1, 1, 0), -1, "aucune");
+        });
         yield return Check("Lang_SameKeys", () =>
         {
             Dictionary<string, string> Read(string code)

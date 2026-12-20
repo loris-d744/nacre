@@ -623,5 +623,22 @@
    "Options avancées" : "Advanced options",
    "Elles vont plus loin que Nacre seul : elles touchent à Windows ou aux autres applis. Lis le risque avant d'allumer." : "They go further than Nacre itself: they affect Windows or other apps. Read the risk before turning one on.",
    "Risque : {0}" : "Risk: {0}",
-   "Tout est éteint par défaut, et coupé tout seul pendant un jeu ou une vidéo en plein écran. Si quelque chose se passe mal, ferme Nacre : Windows redevient comme avant." : "Everything is off by default, and switched off on its own during a full-screen game or video. If something goes wrong, close Nacre: Windows goes back to how it was."
+   "Tout est éteint par défaut, et coupé tout seul pendant un jeu ou une vidéo en plein écran. Si quelque chose se passe mal, ferme Nacre : Windows redevient comme avant." : "Everything is off by default, and switched off on its own during a full-screen game or video. If something goes wrong, close Nacre: Windows goes back to how it was.",
+   "Alt + Tab" : "Alt + Tab",
+   "Aucune fenêtre ne correspond" : "No matching window",
+   "Aucune fenêtre ouverte" : "No open windows",
+   "Bouton dans le dock" : "Button in the dock",
+   "Carrousel de Nacre" : "Nacre carousel",
+   "Clique sur une fenêtre pour l'ouvrir, sur sa croix pour la fermer, ou tape son nom pour la trouver." : "Click a window to open it, click its cross to close it, or type its name to find it.",
+   "Dans la barre, il s'ajoute et se retire avec « Modifier la disposition… »." : "In the bar, add or remove it with “Edit the layout…”.",
+   "Éteint, Alt + Tab redevient celui de Windows." : "When off, Alt + Tab goes back to the Windows one.",
+   "Fenêtres" : "Windows",
+   "Garde Alt enfoncé : Tab, les flèches ou la molette font défiler, Maj + Tab revient en arrière. Relâche Alt pour ouvrir la fenêtre choisie. Échap annule, Suppr ferme la fenêtre." : "Hold Alt: Tab, the arrow keys or the mouse wheel move through the windows, Shift + Tab goes back. Release Alt to open the selected window. Esc cancels, Delete closes the window.",
+   "Nacre — choisir une fenêtre" : "Nacre — choose a window",
+   "Nacre — vue d'ensemble" : "Nacre — overview",
+   "Passer d'une fenêtre à l'autre." : "Switching from one window to another.",
+   "Vue d'ensemble" : "Overview",
+   "Vue d'ensemble de Nacre" : "Nacre overview",
+   "Vue d'ensemble des fenêtres" : "Window overview",
+   "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows." : "Windows + Tab spreads all your windows across the screen. When off, it opens the Windows Task View."
 }

@@ -144,6 +144,9 @@ internal sealed class BlurBehind : IDisposable
         void EnsureOnThread(uint threadId);
     }
 
+    /// <summary>Opacité du flou (1 = plein).</summary>
+    public double Opacity { set { if (_sprite != null) _sprite.Opacity = (float)Math.Clamp(value, 0, 1); } }
+
     private void InitComposition()
     {
         if (_compositor == null)

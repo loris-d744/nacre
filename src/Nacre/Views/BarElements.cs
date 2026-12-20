@@ -88,6 +88,7 @@ internal sealed class BarElements : IDisposable
             BarTypes.Power => MakePower(),
             BarTypes.Apps => MakeApps(),
             BarTypes.Search => MakeSearch(),
+            BarTypes.Overview => MakeOverview(),
             BarTypes.Clock => MakeClock(),
             BarTypes.ShowDesktop => MakeShowDesktop(),
             BarTypes.Separator => MakeSeparator(),
@@ -345,6 +346,14 @@ internal sealed class BarElements : IDisposable
         var b = MakeButton(Glyph("\uE721", 19), "Rechercher", square: true);
         b.Click += (_, _) => App.Current.ToggleSearch();
         return Register(b, null, (e, i, r) => SizeButton(e, i, r, true));
+    }
+
+    /// <summary>Toutes les fenêtres ouvertes d'un coup. Caché quand la vue d'ensemble est coupée dans les Paramètres.</summary>
+    private Button MakeOverview()
+    {
+        var b = MakeButton(Glyph("\uE7C4", 19), "Vue d'ensemble des fenêtres", square: true);
+        b.Click += (_, _) => App.Current.ToggleOverview();
+        return Register(b, e => e.Visibility = Theme.Current.Overview ? Visibility.Visible : Visibility.Collapsed, (e, i, r) => SizeButton(e, i, r, true));
     }
 
     private static string ClockPattern => Theme.Current.ClockFormat switch

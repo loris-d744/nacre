@@ -1,0 +1,115 @@
+namespace Nacre.Services;
+
+/// <summary>Ce que le clavier demande au sélecteur Alt+Tab, à la vue d'ensemble ou à la recherche.</summary>
+public enum KeyCommand
+{
+    None,
+    /// <summary>Alt+Tab (avec Maj : en arrière) : le choix d'une fenêtre commence.</summary>
+    Begin, BeginBack,
+    Next, Previous, First, Last,
+    /// <summary>Alt relâché, ou Entrée : on va à la fenêtre choisie.</summary>
+    Pick,
+    Cancel,
+    /// <summary>Suppr : ferme la fenêtre choisie.</summary>
+    CloseWindow,
+    /// <summary>Windows + Tab.</summary>
+    Overview,
+    /// <summary>La touche Windows appuyée puis relâchée seule.</summary>
+    WinAlone,
+}
+
+/// <summary>Ce qu'il faut faire d'une touche.</summary>
+/// <param name="Swallow">Windows et l'appli devant ne la reçoivent pas.</param>
+/// <param name="Mask">Glisser une touche « vide », pour que Windows voie un raccourci et pas Alt ou Windows seul.</param>
+public readonly record struct KeyDecision(bool Swallow, bool Mask, KeyCommand Command);
+
+/// <summary>
+/// Les règles du clavier, sans Windows (pour les tests). Règle d'or : Alt, Maj, Ctrl et Windows ne sont <b>jamais</b>
+/// retenus, donc aucun ne peut rester « coincé » ; seules les touches tapées pendant qu'on choisit une fenêtre le sont.
+/// </summary>
+/// <param name="isDown">La touche est-elle enfoncée en ce moment ? Windows le sait mieux que nous : une touche relâchée
+/// sur l'écran de verrouillage ou devant une fenêtre administrateur ne passe pas par ici.</param>
+/// <param name="leaveToWindows">Vrai quand l'Alt+Tab de Windows doit faire le travail (plein écran exclusif, Nacre bloqué).</param>
+public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
+{
+    public const int Tab = 0x09, Enter = 0x0D, Shift = 0x10, Ctrl = 0x11, Alt = 0x12, Escape = 0x1B, Space = 0x20, End = 0x23, Home = 0x24,
+        Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Delete = 0x2E, LWin = 0x5B, RWin = 0x5C,
+        LShift = 0xA0, RShift = 0xA1, RCtrl = 0xA3, LAlt = 0xA4, RAlt = 0xA5;
+
+    public bool AltTab { get; set; }
+    public bool Overview { get; set; }
+    /// <summary>Une fenêtre est en train d'être choisie (Alt enfoncé).</summary>
+    public bool Choosing { get; private set; }
+
+    private bool _winDown, _combo;
+    private readonly HashSet<int> _held = new(); // touches retenues : leur relâchement l'est aussi
+
+    private static bool IsAlt(int vk) => vk is Alt or LAlt or RAlt;
+    private static bool IsWin(int vk) => vk is LWin or RWin;
+    private static bool IsModifier(int vk) => IsWin(vk) || vk is Shift or Ctrl or (>= LShift and <= RCtrl);
+    private static bool IsMedia(int vk) => vk is >= 0xA6 and <= 0xB7; // volume, lecture…
+
+    /// <summary>Le choix est fini autrement que par le clavier (clic, autre fenêtre passée devant).</summary>
+    public void Stop() => Choosing = false;
+
+    public KeyDecision Key(int vk, bool down)
+    {
+        if (!down && _held.Remove(vk)) return new(true, false, KeyCommand.None);
+        if (IsWin(vk)) return WinKey(down);
+        if (down && _winDown) _combo = true; // Windows + une autre touche : un raccourci
+
+        if (Choosing)
+        {
+            if (IsAlt(vk))
+            {
+                if (down) return default;
+                Choosing = false;
+                return new(false, true, KeyCommand.Pick);
+            }
+            // Alt a été relâché sans passer par ici (écran de verrouillage, fenêtre administrateur) : on abandonne
+            if (!isDown(Alt)) { Choosing = false; return new(false, false, KeyCommand.Cancel); }
+            // Windows n'a pas vu Tab : sans touche vide, « Alt + Maj » relâchés changeraient la langue du clavier
+            if (!down && vk is (Shift or LShift or RShift)) return new(false, true, KeyCommand.None);
+            if (!down || IsModifier(vk) || IsMedia(vk)) return default;
+            _held.Add(vk);
+            var command = vk switch
+            {
+                Tab => isDown(Shift) ? KeyCommand.Previous : KeyCommand.Next,
+                Right or Down => KeyCommand.Next,
+                Left or Up => KeyCommand.Previous,
+                Home => KeyCommand.First,
+                End => KeyCommand.Last,
+                Delete => KeyCommand.CloseWindow,
+                Enter or Space => KeyCommand.Pick,
+                Escape => KeyCommand.Cancel,
+                _ => KeyCommand.None,
+            };
+            if (command is KeyCommand.Pick or KeyCommand.Cancel) Choosing = false;
+            return new(true, false, command);
+        }
+
+        if (vk != Tab || !down || isDown(Ctrl)) return default; // Ctrl+Alt+Tab et AltGr+Tab restent à Windows
+        bool alt = isDown(Alt), win = isDown(LWin) || isDown(RWin);
+        if (alt == win || !(alt ? AltTab : Overview)) return default;
+        if (win && _held.Contains(Tab)) return new(true, false, KeyCommand.None); // touche gardée enfoncée : on n'ouvre qu'une fois
+        if (leaveToWindows()) return default;
+        _held.Add(Tab);
+        if (win) return new(true, true, KeyCommand.Overview);
+        Choosing = true;
+        return new(true, true, isDown(Shift) ? KeyCommand.BeginBack : KeyCommand.Begin);
+    }
+
+    private KeyDecision WinKey(bool down)
+    {
+        if (down)
+        {
+            if (!_winDown) _combo = false;
+            _winDown = true;
+            return default;
+        }
+        if (!_winDown) return default;
+        _winDown = false;
+        // Une touche vide juste avant le relâchement : Windows croit à un raccourci et n'ouvre pas Démarrer
+        return _combo ? default : new(false, true, KeyCommand.WinAlone);
+    }
+}

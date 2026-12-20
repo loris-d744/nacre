@@ -13,7 +13,6 @@ public partial class App : Application
     public Library Library { get; private set; } = null!;
     public TaskbarService Taskbar { get; private set; } = null!;
     public TrayHost Tray { get; } = new();
-    private readonly Services.WinKeyHook _winKey = new();
     private SearchWindow? _search;
     private LibraryWatcher? _libWatcher;
 
@@ -129,10 +128,9 @@ public partial class App : Application
         if (Environment.GetEnvironmentVariable("NACRE_TEST_AVANCEES") == "1")
             Advanced.All.Add(new AdvancedOption("essai", "Option d'essai", "Ne fait rien : sert à regarder cette page.", "Aucun, elle n'existe que dans la copie de debug.", _ => { }));
 #endif
+        StartSwitching(); // avant FullScreen, qui prévient des changements de premier plan
         FullScreen.Start();
         Advanced.Start(id => Settings.AdvancedOn.Contains(id));
-        _winKey.Pressed += ToggleSearch;
-        _winKey.Start();
 
         _ = Library.LoadAsync();
         // Un jeu ou une appli installé(e) apparaît tout seul ; l'île et les notifications sortent des bords du haut
@@ -449,7 +447,7 @@ public partial class App : Application
     {
         if (_quitting) return;
         _quitting = true;
-        try { _winKey.Dispose(); } catch (Exception ex) { Log(ex); }
+        try { _keys.Dispose(); _switcher?.Stop(); } catch (Exception ex) { Log(ex); }
         try { _libWatcher?.Dispose(); _edges.Stop(); } catch (Exception ex) { Log(ex); }
         try { Advanced.Stop(); FullScreen.Stop(); } catch (Exception ex) { Log(ex); }
         try { Tray.Dispose(); } catch (Exception ex) { Log(ex); }

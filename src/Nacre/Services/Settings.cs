@@ -255,6 +255,14 @@ public sealed class ThemeSettings
     /// <summary>Aperçu des fenêtres ouvertes au survol d'une icône du dock.</summary>
     public bool DockPreviews { get; set; } = true;
 
+    // --- Fenêtres (Alt+Tab, vue d'ensemble) ---
+    /// <summary>Alt+Tab ouvre le carrousel de Nacre ; coupé, c'est celui de Windows.</summary>
+    public bool AltTab { get; set; } = true;
+    /// <summary>Windows+Tab ouvre la vue d'ensemble de Nacre ; coupée, c'est la vue des tâches de Windows.</summary>
+    public bool Overview { get; set; } = true;
+    /// <summary>Bouton de la vue d'ensemble dans le dock (dans la barre, il se place avec l'éditeur).</summary>
+    public bool OverviewButton { get; set; } = true;
+
     // --- Dynamic Island ---
     public bool IslandEnabled { get; set; } = true;
     public bool IslandMusic { get; set; } = true;

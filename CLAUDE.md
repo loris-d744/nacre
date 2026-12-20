@@ -33,9 +33,12 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - `Services/SelfTests.cs` : `Nacre.exe --tests <fichier>` écrit PASS / FAIL par test puis `TOTAL x/y` (logique de la grille et des styles, sans fenêtre).
   - `Views/DesktopWindow*` : le bureau (heure, widgets, panneau applis et jeux).
   - `Views/GameMenuWindow*` : le menu de jeux plein écran (manette et clavier).
-  - `Views/SettingsWindow.cs` : les paramètres, 7 onglets (Général, Ambiances, Apparence, Dock et barre, Bureau, Île et notifications,
+  - `Views/SettingsWindow.cs` : les paramètres, 8 onglets (Général, Ambiances, Apparence, Dock et barre, Bureau, Fenêtres, Île et notifications,
     Jeux, plus « Options avancées » quand il y en a ; `PageName` accepte encore les anciens noms). `SettingsWindow.Previews.cs` : cartes, interrupteurs et aperçus en direct
     (dock et verre, barre, horloge, île), redessinés à chaque réglage. `Views/Dialogs.cs` : `DarkWindow`, base des fenêtres.
+  - Alt+Tab et vue d'ensemble : `App.Switching.cs` (branchement), `Views/SwitcherWindow.cs` (carrousel), `Views/OverviewWindow.cs`,
+    `Views/LiveTile.cs` (aperçu en direct), `Services/KeyHook.cs` + `KeyLogic.cs` (clavier), `WindowOrder.cs`, `WindowLayout.cs`.
+    Mode d'emploi dans `docs/feuille-de-route.md`.
   - `Views/Glass.cs` + `BlurBehind.cs` : l'effet verre (flou réel de Windows sous les verres flottants).
   - `Views/SafeArea.cs` : adaptation à l'écran. `Side()` garde le contenu dans une zone 16:9 centrale
     (écrans ultra-larges) ; `Fit` réduit l'heure et le menu de jeux sur les petits écrans.
@@ -89,7 +92,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 37/37`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 42/42`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
@@ -146,6 +149,12 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - **Plein écran** : ne jamais se fier au seul message `ABN_FULLSCREENAPP` de Windows : en sortant d'une vidéo YouTube (Chrome), il
   n'arrive pas toujours comme prévu et la barre de la v1.3.2 restait derrière le bureau. `FullScreen` regarde la vraie fenêtre, et
   `BarWindow.KeepInFront` remet la barre devant si elle n'y est plus.
+
+### Alt+Tab (`Services/KeyLogic.cs`, `Views/SwitcherWindow.cs`)
+- Tab est retenu par Nacre : Windows ne voit alors que « Alt + Maj », et **change la langue du clavier** quand on les relâche.
+  D'où la touche vide (`Mask`) glissée juste avant le relâchement de Maj ou d'Alt pendant un choix.
+- Cliquer dans le carrousel pouvait lui donner la main, ce qui annulait le choix : il répond `MA_NOACTIVATE` et ignore sa propre fenêtre.
+- Essai par script : copie de debug avec `NACRE_TEST_TOUCHES=1` (accepte les touches simulées, ignorées sinon).
 
 ### Tests à l'écran
 - Les captures de l'outil de contrôle de l'ordinateur masquent par un rectangle gris les fenêtres non

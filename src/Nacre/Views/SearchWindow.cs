@@ -167,7 +167,7 @@ public sealed class SearchWindow : Window
 
     // ------------------------------------------------------------ résultats
 
-    private static int Score(string name, string q)
+    internal static int Score(string name, string q)
     {
         var ci = CultureInfo.CurrentCulture.CompareInfo;
         const CompareOptions opt = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;

@@ -31,6 +31,12 @@ public class Glass : Grid
     /// <summary>Intensité du voile blanc (1 = normal, plus haut = verre plus dépoli).</summary>
     public double Tint { get => (double)GetValue(TintProperty); set => SetValue(TintProperty, value); }
 
+    public static readonly DependencyProperty BlurOpacityProperty = DependencyProperty.Register(
+        nameof(BlurOpacity), typeof(double), typeof(Glass), new FrameworkPropertyMetadata(1.0, (d, _) => { var g = (Glass)d; if (g._real != null) g._real.Opacity = g.BlurOpacity; }));
+
+    /// <summary>Opacité du flou de Windows sous un verre flottant, pour l'ouvrir ou le fermer en fondu.</summary>
+    public double BlurOpacity { get => (double)GetValue(BlurOpacityProperty); set => SetValue(BlurOpacityProperty, value); }
+
     // --- Apparence propre à ce verre (la barre) : les autres verres gardent les valeurs par défaut ---
     private double _fade = 1, _extraTint;
     private string _rimStyle = "thin";
@@ -334,7 +340,7 @@ public class Glass : Grid
         {
             if (_real == null)
             {
-                _real = new BlurBehind();
+                _real = new BlurBehind { Opacity = BlurOpacity };
                 _back.Visibility = Visibility.Collapsed; // plus besoin de l'image du bureau floutée
                 _back.Effect = null;
                 _brush.Visual = null;

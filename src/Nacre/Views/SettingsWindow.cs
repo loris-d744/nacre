@@ -719,7 +719,7 @@ public static partial class SettingsWindow
     };
 
     /// <summary>
-    /// Les onglets « Apparence », « Dock et barre », « Bureau » et « Île et notifications ». Chaque réglage s'applique tout
+    /// Les onglets « Apparence », « Dock et barre », « Bureau » « Fenêtres » et « Île et notifications ». Chaque réglage s'applique tout
     /// de suite à tout le bureau et aux aperçus (aperçu en direct). <paramref name="rebuild"/> reconstruit les onglets
     /// (après « Par défaut », une nouvelle police…).
     /// </summary>
@@ -1039,6 +1039,15 @@ public static partial class SettingsWindow
             TextChips("format", new[] { ("14:05", "24"), ("14:05:32", "24s"), ("2:05 PM", "12") }, t.ClockFormat, v => { t.ClockFormat = v; Preview(); }),
             SwitchRow("Date sous l'heure", null, t.ClockDate, v => { t.ClockDate = v; Preview(); })));
 
+        // =========================================================== Fenêtres
+        Page("Fenêtres", "\uE737", "Passer d'une fenêtre à l'autre.");
+        panel.Children.Add(Card("Alt + Tab", null,
+            SwitchRow("Carrousel de Nacre", "Éteint, Alt + Tab redevient celui de Windows.", t.AltTab, v => { t.AltTab = v; Preview(); }),
+            Hint("Garde Alt enfoncé : Tab, les flèches ou la molette font défiler, Maj + Tab revient en arrière. Relâche Alt pour ouvrir la fenêtre choisie. Échap annule, Suppr ferme la fenêtre.")));
+        panel.Children.Add(Card("Vue d'ensemble", null,
+            SwitchRow("Vue d'ensemble de Nacre", "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows.", t.Overview, v => { t.Overview = v; Preview(); }),
+            SwitchRow("Bouton dans le dock", "Dans la barre, il s'ajoute et se retire avec « Modifier la disposition… ».", t.OverviewButton, v => { t.OverviewButton = v; Preview(); }),
+            Hint("Clique sur une fenêtre pour l'ouvrir, sur sa croix pour la fermer, ou tape son nom pour la trouver.")));
         // =========================================================== Île et notifications
         Page("Île et notifications", "", "La Dynamic Island en haut de l'écran et les bulles de notification.");
         panel.Children.Add(LiveHolder(() => IslandScene(t, getWallpaper()), refresh));
@@ -1057,6 +1066,7 @@ public static partial class SettingsWindow
 
         // ------------------------------------------------------------ petits éléments
 
+        TextBlock Hint(string text) => new() { Text = T(text), FontSize = 12, Foreground = dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         Button OtherFontButton() => new()
         {
             Style = (Style)Application.Current.Resources["Flat"], Margin = new Thickness(0, 0, 6, 6),

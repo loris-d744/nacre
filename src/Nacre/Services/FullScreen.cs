@@ -22,6 +22,9 @@ public static class FullScreen
     /// <summary>L'état a changé. Toujours sur le fil de l'interface.</summary>
     public static event Action? Changed;
 
+    /// <summary>Une autre fenêtre vient de passer au premier plan (fil de l'interface).</summary>
+    public static event Action<IntPtr>? Foreground;
+
     /// <summary>Ce qu'il faut savoir d'une fenêtre pour décider (séparé de Windows, pour les tests).</summary>
     internal readonly record struct Facts(RECT Window, RECT Monitor, bool Visible, bool Zoomed, long Style, long ExStyle, string Class);
 
@@ -56,7 +59,7 @@ public static class FullScreen
     public static void Start()
     {
         if (_hook != IntPtr.Zero) return;
-        _proc = (_, _, _, _, _, _, _) => Check();
+        _proc = (_, _, h, _, _, _, _) => { try { Foreground?.Invoke(h); } catch (Exception ex) { App.Log(ex); } Check(); };
         _hook = SetWinEventHook(3, 3 /* EVENT_SYSTEM_FOREGROUND */, IntPtr.Zero, _proc, 0, 0, 0);
         Check();
     }

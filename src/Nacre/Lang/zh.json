@@ -623,5 +623,22 @@
    "Options avancées" : "高级选项",
    "Elles vont plus loin que Nacre seul : elles touchent à Windows ou aux autres applis. Lis le risque avant d'allumer." : "这些选项超出 Nacre 本身：它们会影响 Windows 或其他应用。开启前请先阅读风险说明。",
    "Risque : {0}" : "风险：{0}",
-   "Tout est éteint par défaut, et coupé tout seul pendant un jeu ou une vidéo en plein écran. Si quelque chose se passe mal, ferme Nacre : Windows redevient comme avant." : "默认全部关闭，在全屏游戏或视频期间会自动停用。如果出现问题，关闭 Nacre 即可：Windows 会恢复原样。"
+   "Tout est éteint par défaut, et coupé tout seul pendant un jeu ou une vidéo en plein écran. Si quelque chose se passe mal, ferme Nacre : Windows redevient comme avant." : "默认全部关闭，在全屏游戏或视频期间会自动停用。如果出现问题，关闭 Nacre 即可：Windows 会恢复原样。",
+   "Alt + Tab" : "Alt + Tab",
+   "Aucune fenêtre ne correspond" : "没有匹配的窗口",
+   "Aucune fenêtre ouverte" : "没有打开的窗口",
+   "Bouton dans le dock" : "程序坞中的按钮",
+   "Carrousel de Nacre" : "Nacre 轮播切换",
+   "Clique sur une fenêtre pour l'ouvrir, sur sa croix pour la fermer, ou tape son nom pour la trouver." : "点击窗口即可打开，点击叉号可关闭，也可以输入名称来查找。",
+   "Dans la barre, il s'ajoute et se retire avec « Modifier la disposition… »." : "在任务栏中，可通过“编辑布局…”添加或移除。",
+   "Éteint, Alt + Tab redevient celui de Windows." : "关闭后，Alt + Tab 恢复为 Windows 自带的切换。",
+   "Fenêtres" : "窗口",
+   "Garde Alt enfoncé : Tab, les flèches ou la molette font défiler, Maj + Tab revient en arrière. Relâche Alt pour ouvrir la fenêtre choisie. Échap annule, Suppr ferme la fenêtre." : "按住 Alt：用 Tab、方向键或滚轮切换，Shift + Tab 向后。松开 Alt 打开所选窗口。Esc 取消，Delete 关闭窗口。",
+   "Nacre — choisir une fenêtre" : "Nacre — 选择窗口",
+   "Nacre — vue d'ensemble" : "Nacre — 窗口总览",
+   "Passer d'une fenêtre à l'autre." : "在窗口之间切换。",
+   "Vue d'ensemble" : "窗口总览",
+   "Vue d'ensemble de Nacre" : "Nacre 窗口总览",
+   "Vue d'ensemble des fenêtres" : "窗口总览",
+   "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows." : "Windows + Tab 会把所有窗口铺开显示。关闭后则打开 Windows 的任务视图。"
 }

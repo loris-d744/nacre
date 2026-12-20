@@ -1,0 +1,59 @@
+using System.Windows.Media;
+using Nacre.Services;
+using Nacre.Views;
+
+namespace Nacre;
+
+/// <summary>Passer d'une fenêtre à l'autre : le clavier, le sélecteur Alt+Tab et la vue d'ensemble.</summary>
+public partial class App
+{
+    private readonly KeyHook _keys = new();
+    private SwitcherWindow? _switcher;
+
+    private void StartSwitching()
+    {
+        FullScreen.Foreground += h =>
+        {
+            WindowOrder.Touch(h);
+            _switcher?.ForegroundChanged(h);
+        };
+        WindowOrder.Touch(Native.NativeMethods.GetForegroundWindow());
+        _keys.Command += OnKeyCommand;
+        Theme.Changed += ApplySwitching;
+        ApplySwitching();
+        _keys.Start();
+    }
+
+    /// <summary>Les interrupteurs des Paramètres : coupés, Windows reprend Alt+Tab et Windows+Tab tout de suite.</summary>
+    private void ApplySwitching()
+    {
+        var t = Theme.Current;
+        _keys.Configure(t.AltTab, t.Overview);
+        if (!t.AltTab) _switcher?.Stop();
+        if (!t.Overview) OverviewWindow.Dismiss();
+    }
+
+    private void OnKeyCommand(KeyCommand command)
+    {
+        if (_quitting) return;
+        switch (command)
+        {
+            case KeyCommand.WinAlone: ToggleSearch(); return;
+            case KeyCommand.Overview: ToggleOverview(); return;
+            case KeyCommand.Begin or KeyCommand.BeginBack: OverviewWindow.Dismiss(); break;
+        }
+        (_switcher ??= new SwitcherWindow(_keys.StopChoosing)).Run(command);
+    }
+
+    /// <summary>Ouvre ou referme la vue d'ensemble (Windows+Tab, bouton du dock ou de la barre).</summary>
+    public void ToggleOverview()
+    {
+        if (!Theme.Current.Overview) return;
+        if (_desktop?.IsExpanded == true) _desktop.Collapse();
+        OverviewWindow.Toggle();
+    }
+
+    /// <summary>Le nom et l'icône de l'appli d'une fenêtre, comme dans le dock.</summary>
+    internal (string name, ImageSource? icon) FaceOf(IntPtr hwnd, string title) =>
+        _bar?.FaceOf(hwnd) ?? (title, WindowTracker.GetIcon(hwnd));
+}

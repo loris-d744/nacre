@@ -105,6 +105,7 @@ public partial class BarWindow : Window
         Resources["DockSlotSize"] = DockSlot;
         Resources["DockButtonHeight"] = IconSize + 26;
         Shell.Height = DockHeight;
+        OverviewButton.Visibility = ShowOverviewButton ? Visibility.Visible : Visibility.Collapsed;
         ShellShadow.CornerRadius = new CornerRadius(30 * Glass.Roundness);
         ApplyCornerTheme();
         // Dock ou barre : l'un ou l'autre s'affiche (les réglages des deux restent gardés)
@@ -303,10 +304,13 @@ public partial class BarWindow : Window
     private readonly HashSet<DockEntry> _removing = new();
     private double _targetWidth;
 
+    /// <summary>Le bouton de la vue d'ensemble, à côté de la flèche des applis.</summary>
+    private static bool ShowOverviewButton => Theme.Current is { Overview: true, OverviewButton: true };
+
     private double TargetWidth()
     {
         int running = _running.Count(r => !_removing.Contains(r));
-        double w = 24 + _pinned.Count * DockSlot + (running > 0 ? 17 + running * DockSlot : 0) + 17 + DockSlot;
+        double w = 24 + _pinned.Count * DockSlot + (running > 0 ? 17 + running * DockSlot : 0) + 17 + DockSlot + (ShowOverviewButton ? DockSlot : 0);
         return w;
     }
 
@@ -502,6 +506,16 @@ public partial class BarWindow : Window
 
     private void Expand_Click(object sender, RoutedEventArgs e) => App.Current.ExpandPanel(focusSearch: false);
 
+    private void Overview_Click(object sender, RoutedEventArgs e)
+    {
+        _preview?.Close_();
+        App.Current.ToggleOverview();
+    }
+
+    /// <summary>Le nom et l'icône de l'appli d'une fenêtre, tels que le dock les montre (null : pas encore dans le dock).</summary>
+    internal (string name, ImageSource? icon)? FaceOf(IntPtr hwnd) =>
+        _pinned.Concat(_running).FirstOrDefault(d => d.Windows.Contains(hwnd)) is { } d ? (d.Name, d.Icon) : null;
+
     /// <summary>Rectangle du dock à l'écran, en pixels. En mode Barre : la place d'où part le panneau des applis (au-dessus de la barre).</summary>
     public Rect DockScreenRect()
     {
@@ -534,10 +548,11 @@ public partial class BarWindow : Window
         }
         Entry("Afficher le bureau", WindowTracker.MinimizeAll);
         Entry("Menu jeux", () => App.Current.OpenGameMenu());
+        var all = Entry("Vue d'ensemble des fenêtres", () => App.Current.ToggleOverview());
         menu.Items.Add(new Separator());
         // Seulement en mode Barre (le dock n'a pas de disposition à modifier)
         var edit = Entry("Modifier la barre", () => BarEditor.Open(this));
-        menu.Opened += (_, _) => edit.Visibility = IsBarMode && !BarEditor.IsOpen ? Visibility.Visible : Visibility.Collapsed;
+        menu.Opened += (_, _) => { edit.Visibility = IsBarMode && !BarEditor.IsOpen ? Visibility.Visible : Visibility.Collapsed; all.Visibility = Theme.Current.Overview ? Visibility.Visible : Visibility.Collapsed; };
         Entry("Paramètres de Nacre", () => App.Current.OpenSettings());
         Entry("Actualiser les applis et les jeux", () => _ = App.Current.Library.LoadAsync());
         Entry("Gestionnaire des tâches", () => Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }));

@@ -623,5 +623,22 @@
    "Options avancées" : "Дополнительные параметры",
    "Elles vont plus loin que Nacre seul : elles touchent à Windows ou aux autres applis. Lis le risque avant d'allumer." : "Они выходят за рамки самого Nacre: затрагивают Windows или другие приложения. Прочитай о риске, прежде чем включать.",
    "Risque : {0}" : "Риск: {0}",
-   "Tout est éteint par défaut, et coupé tout seul pendant un jeu ou une vidéo en plein écran. Si quelque chose se passe mal, ferme Nacre : Windows redevient comme avant." : "По умолчанию всё выключено и само отключается во время игры или видео на весь экран. Если что-то пошло не так, закрой Nacre: Windows станет как раньше."
+   "Tout est éteint par défaut, et coupé tout seul pendant un jeu ou une vidéo en plein écran. Si quelque chose se passe mal, ferme Nacre : Windows redevient comme avant." : "По умолчанию всё выключено и само отключается во время игры или видео на весь экран. Если что-то пошло не так, закрой Nacre: Windows станет как раньше.",
+   "Alt + Tab" : "Alt + Tab",
+   "Aucune fenêtre ne correspond" : "Нет подходящих окон",
+   "Aucune fenêtre ouverte" : "Нет открытых окон",
+   "Bouton dans le dock" : "Кнопка в доке",
+   "Carrousel de Nacre" : "Карусель Nacre",
+   "Clique sur une fenêtre pour l'ouvrir, sur sa croix pour la fermer, ou tape son nom pour la trouver." : "Щёлкните окно, чтобы открыть его, крестик — чтобы закрыть, или введите название для поиска.",
+   "Dans la barre, il s'ajoute et se retire avec « Modifier la disposition… »." : "На панели он добавляется и убирается через «Изменить расположение…».",
+   "Éteint, Alt + Tab redevient celui de Windows." : "Если выключено, Alt + Tab снова работает как в Windows.",
+   "Fenêtres" : "Окна",
+   "Garde Alt enfoncé : Tab, les flèches ou la molette font défiler, Maj + Tab revient en arrière. Relâche Alt pour ouvrir la fenêtre choisie. Échap annule, Suppr ferme la fenêtre." : "Удерживайте Alt: Tab, стрелки или колёсико листают окна, Shift + Tab — назад. Отпустите Alt, чтобы открыть выбранное окно. Esc — отмена, Delete закрывает окно.",
+   "Nacre — choisir une fenêtre" : "Nacre — выбор окна",
+   "Nacre — vue d'ensemble" : "Nacre — обзор окон",
+   "Passer d'une fenêtre à l'autre." : "Переключение между окнами.",
+   "Vue d'ensemble" : "Обзор окон",
+   "Vue d'ensemble de Nacre" : "Обзор окон Nacre",
+   "Vue d'ensemble des fenêtres" : "Обзор всех окон",
+   "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows." : "Windows + Tab раскладывает все окна на экране. Если выключено, открывается представление задач Windows."
 }
