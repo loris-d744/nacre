@@ -42,6 +42,11 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
     public bool Choosing { get; private set; }
 
     private bool _winDown, _combo;
+    /// <summary>
+    /// Nacre a vu Alt s'enfoncer. Sinon, Alt a été pressé devant une fenêtre administrateur (Windows ne nous montre pas
+    /// ses touches) : c'est l'Alt+Tab de Windows qui est ouvert, Nacre ne doit pas ouvrir le sien par-dessous.
+    /// </summary>
+    private bool _altSeen;
     private readonly HashSet<int> _held = new(); // touches retenues : leur relâchement l'est aussi
 
     private static bool IsAlt(int vk) => vk is Alt or LAlt or RAlt;
@@ -54,6 +59,7 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
 
     public KeyDecision Key(int vk, bool down)
     {
+        if (IsAlt(vk)) _altSeen = down;
         if (!down && _held.Remove(vk)) return new(true, false, KeyCommand.None);
         if (IsWin(vk)) return WinKey(down);
         if (down && _winDown) _combo = true; // Windows + une autre touche : un raccourci
@@ -90,7 +96,7 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
 
         if (vk != Tab || !down || isDown(Ctrl)) return default; // Ctrl+Alt+Tab et AltGr+Tab restent à Windows
         bool alt = isDown(Alt), win = isDown(LWin) || isDown(RWin);
-        if (alt == win || !(alt ? AltTab : Overview)) return default;
+        if (alt == win || !(alt ? AltTab : Overview) || alt && !_altSeen) return default;
         if (win && _held.Contains(Tab)) return new(true, false, KeyCommand.None); // touche gardée enfoncée : on n'ouvre qu'une fois
         if (leaveToWindows()) return default;
         _held.Add(Tab);

@@ -77,8 +77,34 @@ public sealed class KeyHook : IDisposable
     {
         long since = Interlocked.Read(ref _waitingSince);
         if (since != 0 && Environment.TickCount64 - since > StuckMs) return true;
+        // L'Alt+Tab ou la vue des tâches de Windows est déjà ouvert, ou une fenêtre administrateur est devant
+        // (Windows cache ses touches à Nacre : on ne pourrait ni choisir ni annuler)
+        var fg = GetForegroundWindow();
+        if (IsWindowsSwitcher(fg) || IsElevated(fg)) return true;
         // Plein écran « exclusif » : rien ne peut s'afficher par-dessus le jeu, on choisirait à l'aveugle
         return FullScreen.Active && SHQueryUserNotificationState(out int state) == 0 && state == 3 /* QUNS_RUNNING_D3D_FULL_SCREEN */;
+    }
+
+    internal static bool IsWindowsSwitcher(IntPtr h)
+    {
+        var name = new System.Text.StringBuilder(64);
+        GetClassName(h, name, name.Capacity);
+        return name.ToString() is "XamlExplorerHostIslandWindow" or "MultitaskingViewFrame" or "TaskSwitcherWnd";
+    }
+
+    /// <summary>La fenêtre appartient à un programme lancé en administrateur (ou trop protégé pour qu'on le sache).</summary>
+    internal static bool IsElevated(IntPtr h)
+    {
+        if (h == IntPtr.Zero || GetWindowThreadProcessId(h, out uint pid) == 0 || pid == (uint)Environment.ProcessId) return false;
+        var process = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
+        if (process == IntPtr.Zero) return true;
+        try
+        {
+            if (!OpenProcessToken(process, 0x8 /* TOKEN_QUERY */, out var token)) return true;
+            try { return GetTokenInformation(token, 20 /* TokenElevation */, out int elevated, 4, out _) && elevated != 0; }
+            finally { CloseHandle(token); }
+        }
+        finally { CloseHandle(process); }
     }
 
     private IntPtr Callback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -144,5 +170,12 @@ public sealed class KeyHook : IDisposable
     [DllImport("user32.dll")] private static extern bool PostThreadMessage(uint thread, int msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vk);
     [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, System.Text.StringBuilder name, int max);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("advapi32.dll")] private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+    [DllImport("advapi32.dll")] private static extern bool GetTokenInformation(IntPtr token, int cls, out int value, int size, out int needed);
+    [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
     [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
 }

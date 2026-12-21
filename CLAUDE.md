@@ -92,7 +92,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 42/42`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 43/43`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
@@ -154,6 +154,9 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - Tab est retenu par Nacre : Windows ne voit alors que « Alt + Maj », et **change la langue du clavier** quand on les relâche.
   D'où la touche vide (`Mask`) glissée juste avant le relâchement de Maj ou d'Alt pendant un choix.
 - Cliquer dans le carrousel pouvait lui donner la main, ce qui annulait le choix : il répond `MA_NOACTIVATE` et ignore sa propre fenêtre.
+- Fenêtre administrateur devant : Windows cache ses touches à Nacre. Le 1er Tab ouvrait l'Alt+Tab de Windows, puis Nacre (qui revoit
+  les touches dès que l'Alt+Tab de Windows est devant) ouvrait le sien par-dessous. Nacre laisse donc faire Windows si Alt a été
+  pressé sans qu'il le voie, si la fenêtre devant est administrateur, ou si l'Alt+Tab de Windows est déjà ouvert.
 - Essai par script : copie de debug avec `NACRE_TEST_TOUCHES=1` (accepte les touches simulées, ignorées sinon).
 
 ### Tests à l'écran

@@ -469,6 +469,8 @@ public static class SelfTests
             err ??= Eq(Take(), "Overview", "Windows+Tab, sans ouvrir la recherche");
             Press(KeyLogic.LWin); Release(KeyLogic.LWin); Press(KeyLogic.LWin); Press(0x45); Release(0x45); Release(KeyLogic.LWin);
             err ??= Eq(Take(), "WinAlone", "Windows seule, puis Windows+E");
+            down.Add(KeyLogic.Alt); Press(KeyLogic.Tab); Release(KeyLogic.Tab); Press(KeyLogic.Tab); Release(KeyLogic.Tab); down.Remove(KeyLogic.Alt);
+            err ??= Eq(Take(), "", "Alt pressé devant une fenêtre administrateur : Windows garde la main");
             leave = true;
             Press(KeyLogic.LAlt); Press(KeyLogic.Tab); Release(KeyLogic.Tab); Release(KeyLogic.LAlt);
             err ??= Eq(Take(), "", "laissé à Windows");
@@ -477,6 +479,9 @@ public static class SelfTests
             Press(KeyLogic.LWin); err ??= Eq(k.Key(KeyLogic.Tab, true), default, "vue d'ensemble coupée"); Release(KeyLogic.LWin);
             return err ?? Eq(Take(), "", "coupés");
         });
+        yield return Check("Keys_NormalWindowNotElevated", () =>
+            Eq(KeyHook.IsElevated(GetShellWindow()), false, "le bureau de Windows passe pour administrateur")
+            ?? Eq(KeyHook.IsWindowsSwitcher(GetShellWindow()), false, "le bureau passe pour l'Alt+Tab de Windows"));
         yield return Check("Carousel_NoOverlapInside", () =>
         {
             var rnd = new Random(7);
@@ -554,4 +559,5 @@ public static class SelfTests
         try { return body(path); }
         finally { try { File.Delete(path); } catch { } }
     }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
 }

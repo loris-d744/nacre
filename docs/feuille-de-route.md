@@ -98,7 +98,7 @@ une vidéo en plein écran**, sauf en plein écran « exclusif », où rien ne p
 - **Places** (`Services/WindowLayout.cs`) : calcul pur du carrousel et de la grille, testé de 1280×720 à 3440×1440 et jusqu'à 60 fenêtres.
 - **Une barre déjà personnalisée** ne reçoit pas le bouton toute seule : il s'ajoute avec « Modifier la disposition… ».
 - **Mesuré** au repos : 0,5 à 0,6 s de processeur par minute, comme avant.
-- **Pas vérifié** : jeu en plein écran exclusif, fenêtre lancée en administrateur au premier plan, vrai clavier (essais faits avec des
+- **Pas vérifié** : jeu en plein écran exclusif, vrai clavier ; fenêtre administrateur corrigée le 21/12/2026 (l'Alt+Tab de Windows prend le relais), à revérifier par l'utilisateur (essais faits avec des
   touches simulées).
 - **À la prochaine version** : présenter ces nouveautés et l'onglet « Fenêtres » dans le `README.md`.
 
