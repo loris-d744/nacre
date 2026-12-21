@@ -1,4 +1,4 @@
-namespace Nacre.Services;
+﻿namespace Nacre.Services;
 
 /// <summary>Petites vérifications de la logique pure, lancées par <c>Nacre.exe --tests fichier</c>.</summary>
 public static class SelfTests
@@ -783,6 +783,111 @@ public static class SelfTests
             down.Clear(); down.Add(KeyLogic.Ctrl); down.Add(KeyLogic.LWin);
             return Eq(k.Key(KeyLogic.F4, true).Command, KeyCommand.DeskClose, "Ctrl+Windows+F4");
         });
+        yield return Check("Keys_Tools", () =>
+        {
+            var down = new HashSet<int>();
+            bool full = false;
+            var k = new KeyLogic(down.Contains, () => false, () => full) { Volume = true, Brightness = true, Capture = true, Clipboard = true, Snap = true, Desktops = true };
+            string? Is(int vk, KeyCommand want, bool mask, string what)
+            {
+                var d = k.Key(vk, true);
+                return d.Command == want && d.Swallow && d.Mask == mask ? null : $"{what} : {d}";
+            }
+            // Volume : gardée enfoncée, la touche se répète ; son relâchement est aussi retenu
+            var err = Is(KeyLogic.VolumeUpKey, KeyCommand.VolumeUp, false, "volume +") ?? Is(KeyLogic.VolumeUpKey, KeyCommand.VolumeUp, false, "volume + répété");
+            if (err != null) return err;
+            if (!k.Key(KeyLogic.VolumeUpKey, false).Swallow) return "relâchement du volume laissé passer";
+            err = Is(KeyLogic.VolumeMuteKey, KeyCommand.VolumeMute, false, "sourdine");
+            k.Key(KeyLogic.VolumeMuteKey, false);
+            // Impr écran : une seule capture même gardée enfoncée
+            err ??= Is(KeyLogic.PrintScreen, KeyCommand.Capture, false, "Impr écran");
+            if (err != null) return err;
+            if (k.Key(KeyLogic.PrintScreen, true).Command != KeyCommand.None) return "Impr écran répétée";
+            k.Key(KeyLogic.PrintScreen, false);
+            down.Add(KeyLogic.Alt);
+            if (k.Key(KeyLogic.PrintScreen, true).Swallow) return "Alt + Impr écran retenue (c'est Windows)";
+            k.Key(KeyLogic.PrintScreen, false);
+            down.Clear(); down.Add(KeyLogic.LWin); down.Add(KeyLogic.Shift);
+            err = Is(KeyLogic.S, KeyCommand.Capture, true, "Windows + Maj + S");
+            k.Key(KeyLogic.S, false);
+            down.Remove(KeyLogic.Shift);
+            if (k.Key(KeyLogic.S, true).Swallow) return "Windows + S retenue (recherche de Windows)";
+            k.Key(KeyLogic.S, false);
+            err ??= Is(KeyLogic.V, KeyCommand.Clipboard, true, "Windows + V");
+            k.Key(KeyLogic.V, false);
+            down.Add(KeyLogic.Ctrl);
+            err ??= Is(KeyLogic.Up, KeyCommand.BrightUp, true, "Ctrl + Windows + ↑") ?? Is(KeyLogic.Down, KeyCommand.BrightDown, true, "Ctrl + Windows + ↓");
+            k.Key(KeyLogic.Up, false); k.Key(KeyLogic.Down, false);
+            down.Remove(KeyLogic.Ctrl);
+            err ??= Eq(k.Key(KeyLogic.Up, true).Command, KeyCommand.SnapUp, "Windows + ↑ reste au rangement");
+            k.Key(KeyLogic.Up, false);
+            if (err != null) return err;
+            // Jeu ou vidéo en plein écran : tout reste à Windows
+            full = true; down.Clear();
+            if (k.Key(KeyLogic.VolumeDownKey, true).Swallow || k.Key(KeyLogic.PrintScreen, true).Swallow) return "plein écran : touches retenues";
+            k.Key(KeyLogic.VolumeDownKey, false); k.Key(KeyLogic.PrintScreen, false);
+            // Interrupteurs coupés : Windows
+            full = false; k.Volume = k.Capture = k.Clipboard = k.Brightness = false;
+            if (k.Key(KeyLogic.VolumeDownKey, true).Swallow || k.Key(KeyLogic.PrintScreen, true).Swallow) return "coupé : touches retenues";
+            down.Add(KeyLogic.LWin);
+            return k.Key(KeyLogic.V, true).Swallow ? "coupé : Windows + V retenue" : null;
+        });
+        yield return Check("Levels_Steps", () =>
+            Eq(LevelMath.VolumeStep(0.50f, true), 0.52f, "50 % +") ?? Eq(LevelMath.VolumeStep(0.51f, true), 0.52f, "51 % +")
+            ?? Eq(LevelMath.VolumeStep(0.51f, false), 0.50f, "51 % -") ?? Eq(LevelMath.VolumeStep(0.50f, false), 0.48f, "50 % -")
+            ?? Eq(LevelMath.VolumeStep(0f, false), 0f, "0 % -") ?? Eq(LevelMath.VolumeStep(1f, true), 1f, "100 % +")
+            ?? Eq(LevelMath.VolumeStep(0.99f, true), 1f, "99 % +")
+            ?? Eq(LevelMath.BrightStep(47, true), 50, "47 +") ?? Eq(LevelMath.BrightStep(47, false), 40, "47 -")
+            ?? Eq(LevelMath.BrightStep(50, true), 60, "50 +") ?? Eq(LevelMath.BrightStep(0, false), 0, "0 -")
+            ?? Eq(LevelMath.BrightStep(100, true), 100, "100 +") ?? Eq(LevelMath.BrightStep(-5, true), 10, "hors bornes"));
+        yield return Check("Capture_Zones", () =>
+        {
+            var screen = new PixRect(0, 0, 3440, 1440);
+            var wins = new List<PixRect> { new(100, 100, 800, 600), new(0, 0, 3440, 1400) };
+            return Eq(CaptureMath.FromDrag(500, 400, 100, 50, screen), new PixRect(100, 50, 400, 350), "glisser à l'envers")
+                ?? Eq(CaptureMath.FromDrag(3000, 1000, 4000, 2000, screen), new PixRect(3000, 1000, 440, 440), "coupé à l'écran")
+                ?? Eq(CaptureMath.FromDrag(-50, -50, -10, -10, screen).IsEmpty, true, "hors de l'écran")
+                ?? Eq(CaptureMath.WindowAt(wins, 200, 200, screen), wins[0], "fenêtre du dessus")
+                ?? Eq(CaptureMath.WindowAt(wins, 2000, 200, screen), wins[1], "fenêtre du dessous")
+                ?? Eq(CaptureMath.WindowAt(wins, 2000, 1420, screen), screen, "aucune fenêtre : l'écran")
+                ?? Eq(CaptureMath.WindowAt(new List<PixRect> { new(-8, -8, 3456, 1456) }, 5, 5, screen), screen, "fenêtre agrandie coupée")
+                ?? Eq(CaptureMath.IsClick(10, 10, 13, 12), true, "petit glisser = clic") ?? Eq(CaptureMath.IsClick(10, 10, 20, 10), false, "vrai glisser")
+                ?? Eq(CaptureMath.FileName("Capture", new DateTime(2026, 12, 21, 15, 30, 12), _ => false), "Capture 2026-12-21 153012.png", "nom")
+                ?? Eq(CaptureMath.FileName("Capture", new DateTime(2026, 12, 21, 15, 30, 12), f => !f.Contains("(3)")), "Capture 2026-12-21 153012 (3).png", "nom déjà pris");
+        });
+        yield return Check("Clip_History", () =>
+        {
+            var list = new ClipList();
+            ClipItem Text(string t) => new() { Kind = ClipKind.Text, Key = "t:" + t, Text = t };
+            var first = list.Add(Text("a"));
+            list.Add(Text("b"));
+            list.Add(Text("a")); // même contenu : remonte, pas de double
+            if (list.Items.Count != 2 || list.Items[0] != first) return "doublon ou ordre faux";
+            list.Pin(first, true);
+            for (int i = 0; i < 40; i++) list.Add(Text("x" + i));
+            if (list.Items.Count(x => !x.Pinned) != ClipList.Max) return $"{list.Items.Count(x => !x.Pinned)} éléments non épinglés";
+            if (!list.Items.Contains(first)) return "l'épingle a été retirée";
+            if (list.Items[0].Text != "x39") return "le plus récent n'est pas en haut";
+            if (list.Search("X3").Count != 10) return $"recherche : {list.Search("X3").Count}";
+            list.Add(Text("Éléphant rose"));
+            if (list.Search("elephant ROSE").Count != 1) return "recherche sans accents";
+            list.ClearUnpinned();
+            if (list.Items.Count != 1 || !list.Items[0].Pinned) return "effacer garde les épingles";
+            list.Restore(new[] { Text("a"), Text("p") });
+            if (list.Items.Count != 2 || !list.Items.All(x => x.Pinned)) return "épingles relues";
+            for (int i = 0; i < 60; i++) list.Pin(list.Add(Text("pin" + i)), true);
+            return list.Items.Count(x => x.Pinned) == ClipList.MaxPinned ? null : $"{list.Items.Count(x => x.Pinned)} épingles";
+        });
+        yield return Check("Clip_Rules", () =>
+            Eq(ClipRules.Keep(false, false, null), true, "texte normal") ?? Eq(ClipRules.Keep(true, false, null), false, "marqué à exclure")
+            ?? Eq(ClipRules.Keep(false, true, null), false, "Clipboard Viewer Ignore") ?? Eq(ClipRules.Keep(false, false, 0), false, "CanIncludeInClipboardHistory = 0")
+            ?? Eq(ClipRules.Keep(false, false, 1), true, "CanIncludeInClipboardHistory = 1")
+            ?? Eq(ClipRules.KeepText("   "), false, "blanc") ?? Eq(ClipRules.KeepText(new string('a', ClipRules.MaxTextChars + 1)), false, "trop long")
+            ?? Eq(ClipRules.KeepImage(3440, 1440), true, "capture") ?? Eq(ClipRules.KeepImage(10000, 10000), false, "image géante")
+            ?? Eq(ClipRules.Preview("  un   deux\r\n\r\n  trois "), "un deux\ntrois", "aperçu")
+            ?? Eq(ClipRules.Preview(new string('a', 300), 10), "aaaaaaaaaa…", "aperçu coupé")
+            ?? Eq(ClipRules.Age(new DateTime(2026, 12, 21, 10, 0, 0), new DateTime(2026, 12, 21, 10, 5, 30)), ("Il y a {0} min", 5), "âge")
+            ?? Eq(ClipRules.Age(new DateTime(2026, 12, 20, 23, 0, 0), new DateTime(2026, 12, 21, 10, 0, 0)).text, "Hier", "hier"));
         yield return Check("Lang_SameKeys", () =>
         {
             Dictionary<string, string> Read(string code)

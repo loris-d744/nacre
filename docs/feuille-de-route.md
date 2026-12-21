@@ -40,7 +40,7 @@
 | 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait et optimisé (21/12/2026, pas encore publié) |
-| 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | À faire |
+| 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | À faire |
 | 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | À faire |
 | 9 | **Assemblage final** | Premier lancement « nouveau PC », cohérence de l'ensemble, légèreté, vérification de tous les interrupteurs | À faire |
@@ -281,6 +281,39 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
   de photo à temps) ; la vignette n'a ni l'ombre ni les coins arrondis de Windows pendant l'animation ; les applis qui se dessinent
   elles-mêmes en transparence sont laissées telles quelles.
 - **À la prochaine version** : présenter les animations des fenêtres dans le `README.md`.
+
+## Volume, luminosité, capture et presse-papiers (tâche 6) : comment s'en servir
+
+- **Choix de l'utilisateur** : indicateur dans l'île (en haut au milieu) ; luminosité par curseur dans les réglages rapides et
+  Ctrl+Windows+↑/↓ ; capture complète (Impr. écran et Windows+Maj+S : zone, fenêtre, écran entier ; copiée et enregistrée dans
+  Images › Captures d'écran ; vignette → annoter : stylo, surligneur, flèche, cadre, recadrer) ; Windows+V : 30 éléments, texte,
+  images et fichiers, recherche, épingles gardées (chiffrées), le reste effacé quand Nacre s'arrête.
+- **Touches** : `KeyLogic.Tools` (logique pure, testée) ; `KeyHook.ConfigureTools` allume chaque outil selon les interrupteurs
+  (onglet « Outils » des Paramètres). Interrupteur coupé, Nacre fermé ou planté : Windows reprend la touche. En plein écran et devant
+  une fenêtre administrateur, les touches restent à Windows. Commandes reçues dans `App.Tools.cs` (`OnToolKey`).
+- **Niveaux** : `LevelMath` (pas de 2 % pour le son, 10 % pour la luminosité). `IslandWindow.ShowLevel` montre la jauge 1,6 s.
+- **Luminosité** : `Services/Brightness.cs`, fil à part : DDC/CI (écran externe, une écriture ≈ 50 ms, seule la dernière valeur
+  demandée est envoyée), sinon WMI (portables, pas essayé faute de portable), sinon le curseur n'apparaît pas.
+- **Capture** : `ScreenGrab` (photo figée de l'écran par BitBlt, liste des fenêtres, dossier Captures d'écran),
+  `Views/CaptureWindow.cs` (fenêtre opaque avec la photo en fond : jamais `AllowsTransparency` sur tout l'écran),
+  `CaptureResult` + `CaptureThumb` (vignette 6 s), `Views/CaptureEditor.cs` (annotations, Ctrl+Z, Ctrl+C, Ctrl+S).
+- **Presse-papiers** : `Services/ClipboardHistory.cs` (`AddClipboardFormatListener`), `ClipList` + `ClipRules` (logique pure,
+  testée), `Views/ClipboardWindow.cs` (↑ ↓ Entrée colle dans l'appli d'avant, Échap, Suppr). **Vie privée** : rien ne quitte le PC ;
+  les formats marqués par les gestionnaires de mots de passe (`ExcludeClipboardContentFromMonitorProcessing`,
+  `CanIncludeInClipboardHistory` = 0, `Clipboard Viewer Ignore`) ne sont jamais gardés ; épingles dans
+  `%APPDATA%\Nacre\presse-papiers.bin` chiffrées par Windows (DPAPI, lisibles seulement par cette session) ; les journaux ne notent
+  jamais le contenu.
+- **Fenêtres de Nacre qui doivent recevoir le clavier** (volet, capture, éditeur) : `WindowOrder.Activate`, pas `Activate()` seul
+  (Windows refuse souvent, Échap n'arrivait pas).
+- **Essai** : copie de debug avec `NACRE_TEST_TOUCHES=1` et `NACRE_TEST_OUTILS=<fichier>` (note ce que deviennent les touches des
+  outils, jamais le contenu copié).
+- **Vérifié à l'écran** (copie de debug, 3440×1440, ambiance Nacre, mode Dock) : son +/−/muet dans l'île sans l'indicateur de
+  Windows ; luminosité réelle de l'écran (80 → 90 → 80 %) ; Windows+V (s'ouvre, se ferme, Échap, ↓ + Entrée colle dans une
+  fenêtre d'essai), mot de passe marqué non gardé ; Impr. écran : zone glissée (700×450) et écran entier, copiés et enregistrés,
+  vignette, éditeur (trait au stylo, Enregistrer). `--tests` : 61/61.
+- **Pas vérifié** : 1280×720, ambiances Aurore et Rétro, mode Barre, capture d'une fenêtre par clic, Windows+Maj+S, recadrage, épingles
+  après redémarrage, curseur des réglages rapides et onglet « Outils » à l'écran, vrai jeu en plein écran, fichiers et images dans
+  l'historique, portable (WMI).
 
 ## Limites à garder en tête
 

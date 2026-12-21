@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -62,6 +62,8 @@ public static class Styles
         nameof(ThemeSettings.WindowBorder), nameof(ThemeSettings.WindowCorners),
         nameof(ThemeSettings.WindowAnimations), nameof(ThemeSettings.WindowOpenStyle), nameof(ThemeSettings.WindowMinimizeStyle),
         nameof(ThemeSettings.WindowPlaceAnimation),
+        nameof(ThemeSettings.VolumeOsd), nameof(ThemeSettings.BrightnessKeys), nameof(ThemeSettings.CaptureTool),
+        nameof(ThemeSettings.ClipboardHistory),
     };
 
     /// <summary>

@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows;
+using Nacre.Services;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -39,6 +40,9 @@ internal sealed class QuickSettings
         root.Children.Add(q._tiles);
         root.Children.Add(new Border { Height = 6 });
         root.Children.Add(live(sound));
+        // Luminosité de l'écran (câble DDC/CI ou écran de portable) ; cachée si l'écran ne se règle pas
+        if (Brightness.Available != false) root.Children.Add(BrightRow());
+        Brightness.Refresh();
         root.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)), Margin = new Thickness(-20, 12, -20, 10) });
 
         var bottom = new DockPanel { LastChildFill = false };
@@ -57,6 +61,46 @@ internal sealed class QuickSettings
     }
 
     private void Open(string uri) { _close(); ShellUi.Open(uri); }
+
+    /// <summary>Le curseur de luminosité : relu à l'ouverture (les boutons de l'écran ont pu la changer).</summary>
+    private static FrameworkElement BrightRow()
+    {
+        var glyph = new TextBlock { Text = LevelMath.BrightGlyph(Math.Max(0, Brightness.Level)), FontFamily = Icons, FontSize = 16, Width = 42, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var pct = new TextBlock { FontSize = 13, Width = 48, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.8 };
+        var slider = new Slider { Style = (Style)Application.Current.Resources["ThemeSlider"], Minimum = 0, Maximum = 100, Margin = new Thickness(12, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = T("Luminosité de l'écran") };
+        bool quiet = false;
+        void Show(int level)
+        {
+            quiet = true;
+            slider.IsEnabled = level >= 0;
+            slider.Value = Math.Max(0, level);
+            pct.Text = level >= 0 ? $"{level} %" : "…";
+            glyph.Text = LevelMath.BrightGlyph(Math.Max(0, level));
+            quiet = false;
+        }
+        Show(Brightness.Level);
+        slider.ValueChanged += (_, e) =>
+        {
+            if (quiet) return;
+            int v = (int)Math.Round(e.NewValue);
+            Brightness.Set(v);
+            pct.Text = $"{v} %";
+            glyph.Text = LevelMath.BrightGlyph(v);
+        };
+        Action<int> changed = l => { if (!slider.IsMouseCaptureWithin) Show(l); };
+        var row = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition());
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(slider, 1);
+        Grid.SetColumn(pct, 2);
+        row.Children.Add(glyph);
+        row.Children.Add(slider);
+        row.Children.Add(pct);
+        row.Loaded += (_, _) => Brightness.Changed += changed;
+        row.Unloaded += (_, _) => Brightness.Changed -= changed;
+        return row;
+    }
 
     /// <summary>
     /// Sur les Windows récents, l'éclairage nocturne passe par la page des Paramètres (cachée) : elle prend la main

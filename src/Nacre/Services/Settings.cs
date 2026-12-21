@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Nacre.Services;
@@ -284,6 +284,16 @@ public sealed class ThemeSettings
     public string WindowMinimizeStyle { get; set; } = "fly";
     /// <summary>Une fenêtre rangée ou agrandie glisse jusqu'à sa place.</summary>
     public bool WindowPlaceAnimation { get; set; } = true;
+
+    // --- Outils du quotidien (tâche 6) ---
+    /// <summary>Touches de volume : Nacre change le volume et montre son indicateur dans l'île (à la place de celui de Windows).</summary>
+    public bool VolumeOsd { get; set; } = true;
+    /// <summary>Ctrl + Windows + ↑ / ↓ règlent la luminosité de l'écran, avec l'indicateur.</summary>
+    public bool BrightnessKeys { get; set; } = true;
+    /// <summary>Impr écran et Windows + Maj + S ouvrent l'outil de capture de Nacre.</summary>
+    public bool CaptureTool { get; set; } = true;
+    /// <summary>Windows + V ouvre l'historique du presse-papiers de Nacre.</summary>
+    public bool ClipboardHistory { get; set; } = true;
 
     // --- Dynamic Island ---
     public bool IslandEnabled { get; set; } = true;

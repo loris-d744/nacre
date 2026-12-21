@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -110,6 +110,7 @@ public sealed class IslandWindow : Window
     public void Open()
     {
         if (_open) { _leftAt = DateTime.MaxValue; return; }
+        if (_level) { _level = false; _levelLife.Stop(); } // la souris passe avant l'indicateur de volume
         _open = true;
         _leftAt = DateTime.MaxValue;
         double sw = SystemParameters.PrimaryScreenWidth;
@@ -148,7 +149,86 @@ public sealed class IslandWindow : Window
         {
             if (_open) return;
             var leave = Motion.Exit with { Ms = 180 };
-            Motion.Run(_drop, TranslateTransform.YProperty, leave, -60, then: () => { if (!_open) { Hide(); _content.Content = null; } });
+            Motion.Run(_drop, TranslateTransform.YProperty, leave, -60, then: () => { if (!_open && !_level) { Hide(); _content.Content = null; } });
+            Motion.Run(_shell, OpacityProperty, Motion.FadeFast with { Ms = 180 }, 0);
+            Motion.Follow(leave);
+        });
+        Motion.Follow(Motion.Exit);
+    }
+
+    // ------------------------------------------------------------ indicateur de volume et de luminosité
+
+    private const double LevelW = 300, LevelH = 46, TrackW = 172;
+    private readonly DispatcherTimer _levelLife = new() { Interval = TimeSpan.FromMilliseconds(1600) };
+    private bool _level;
+    private TextBlock? _levelGlyph, _levelPct;
+    private Border? _levelFill;
+
+    /// <summary>
+    /// L'indicateur des touches de volume et de luminosité : la pilule tombe du haut, s'étire, montre le niveau, puis
+    /// repart toute seule. Rien si l'île est déjà dépliée par la souris.
+    /// </summary>
+    public void ShowLevel(string glyph, double value, string text)
+    {
+        if (_open) return;
+        if (!_level)
+        {
+            if (!_levelHooked) { _levelLife.Tick += (_, _) => HideLevel(); _levelHooked = true; }
+            _level = true;
+            BuildLevel();
+            Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
+            Top = 0;
+            bool shown = IsVisible && _shell.Opacity > 0.5;
+            if (!shown)
+            {
+                _shell.Width = PillW;
+                _shell.Height = PillH;
+                _content.Opacity = 0;
+                Show();
+                Motion.Run(_drop, TranslateTransform.YProperty, Motion.Enter, 0, from: -60);
+                Motion.Run(_shell, OpacityProperty, Motion.FadeFast, 1, from: 0);
+            }
+            else Motion.Run(_drop, TranslateTransform.YProperty, Motion.Enter, 0);
+            Motion.Run(_shell, WidthProperty, Motion.Grow, LevelW);
+            Motion.Run(_shell, HeightProperty, Motion.Grow, LevelH);
+            Motion.Run(_content, OpacityProperty, Motion.Fade, 1, delay: shown ? 0 : 90);
+            Motion.Follow(Motion.Grow);
+        }
+        _levelGlyph!.Text = glyph;
+        _levelPct!.Text = text;
+        Motion.Run(_levelFill!, WidthProperty, Motion.Settle, Math.Clamp(value, 0, 1) * TrackW);
+        _levelLife.Stop();
+        _levelLife.Start();
+    }
+
+    private bool _levelHooked;
+
+    private void BuildLevel()
+    {
+        _levelGlyph = Glyph("", 17);
+        _levelGlyph.Width = 24;
+        var track = new Grid { Width = TrackW, Height = 6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
+        track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromArgb(0x33, 255, 255, 255)) });
+        _levelFill = new Border { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+        _levelFill.SetResourceReference(Border.BackgroundProperty, "Accent");
+        track.Children.Add(_levelFill);
+        _levelPct = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Width = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { _levelGlyph, track, _levelPct } };
+        _content.Content = row;
+    }
+
+    private void HideLevel()
+    {
+        _levelLife.Stop();
+        if (!_level || _open) return;
+        _level = false;
+        Motion.Run(_content, OpacityProperty, Motion.FadeFast, 0);
+        Motion.Run(_shell, WidthProperty, Motion.Exit, PillW);
+        Motion.Run(_shell, HeightProperty, Motion.Exit, PillH, then: () =>
+        {
+            if (_open || _level) return;
+            var leave = Motion.Exit with { Ms = 180 };
+            Motion.Run(_drop, TranslateTransform.YProperty, leave, -60, then: () => { if (!_open && !_level) { Hide(); _content.Content = null; } });
             Motion.Run(_shell, OpacityProperty, Motion.FadeFast with { Ms = 180 }, 0);
             Motion.Follow(leave);
         });

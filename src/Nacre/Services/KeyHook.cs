@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows.Threading;
 
 namespace Nacre.Services;
@@ -50,6 +50,12 @@ public sealed class KeyHook : IDisposable
     public void Configure(bool altTab, bool overview, bool desktops, bool snap)
     {
         lock (_lock) (_logic.AltTab, _logic.Overview, _logic.Desktops, _logic.Snap) = (altTab, overview, desktops, snap);
+    }
+
+    /// <summary>Touches de volume, luminosité, capture et presse-papiers par Nacre, ou par Windows. S'applique tout de suite.</summary>
+    public void ConfigureTools(bool volume, bool brightness, bool capture, bool clipboard)
+    {
+        lock (_lock) (_logic.Volume, _logic.Brightness, _logic.Capture, _logic.Clipboard) = (volume, brightness, capture, clipboard);
     }
 
     /// <summary>Le choix d'une fenêtre est fini sans le clavier (clic).</summary>
@@ -120,6 +126,7 @@ public sealed class KeyHook : IDisposable
             {
                 KeyDecision d;
                 lock (_lock) d = _logic.Key(vk, (int)wParam is WM_KEYDOWN or WM_SYSKEYDOWN);
+                TraceTool(vk, (int)wParam, d);
                 if (d.Mask) TapMask();
                 if (d.Command == KeyCommand.CloseKey) CloseKey?.Invoke(); // tout de suite : la fenêtre se ferme juste après
                 else if (d.Command != KeyCommand.None) Send(d.Command);
@@ -127,6 +134,15 @@ public sealed class KeyHook : IDisposable
             }
         }
         return CallNextHookEx(_hook, nCode, wParam, lParam);
+    }
+
+    /// <summary>Copie de debug : <c>NACRE_TEST_OUTILS=fichier</c> note ce que deviennent les touches des outils (jamais rien de copié).</summary>
+    [System.Diagnostics.Conditional("DEBUG")]
+    private static void TraceTool(int vk, int msg, KeyDecision d)
+    {
+        if (Environment.GetEnvironmentVariable("NACRE_TEST_OUTILS") is not { Length: > 0 } file) return;
+        if (vk is not (0x2C or 0x53 or 0x56 or 0x26 or 0x28 or 0xAD or 0xAE or 0xAF or 0x5B)) return;
+        try { File.AppendAllText(file, $"{DateTime.Now:HH:mm:ss.fff} vk={vk:X2} msg={msg:X} fg={GetForegroundWindow()} -> {d}\n"); } catch { }
     }
 
     private void Send(KeyCommand command)

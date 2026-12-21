@@ -151,6 +151,7 @@ public partial class App : Application
             "Aucun pour les applis : seule une image de la fenêtre bouge. Éteint, la fermeture choisie dans « Fenêtres » revient.",
             WindowAnimations.SetTilt));
         StartSwitching(); // avant FullScreen, qui prévient des changements de premier plan
+        StartTools();
         FullScreen.Start();
         Advanced.Start(id => Settings.AdvancedOn.Contains(id));
         WindowAnimations.Refresh();
@@ -477,7 +478,7 @@ public partial class App : Application
         if (_quitting) return;
         _quitting = true;
         try { WindowAnimations.Stop(); } catch (Exception ex) { Log(ex); } // d'abord : aucune fenêtre ne doit rester cachée
-        try { _keys.Dispose(); _switcher?.Stop(); VirtualDesktops.Stop(); WindowSnap.Stop(); WindowFrames.Stop(); } catch (Exception ex) { Log(ex); }
+        try { _keys.Dispose(); _switcher?.Stop(); VirtualDesktops.Stop(); WindowSnap.Stop(); WindowFrames.Stop(); ClipboardHistory.Stop(); } catch (Exception ex) { Log(ex); }
         try { _libWatcher?.Dispose(); _edges.Stop(); } catch (Exception ex) { Log(ex); }
         try { Advanced.Stop(); FullScreen.Stop(); } catch (Exception ex) { Log(ex); }
         try { Tray.Dispose(); } catch (Exception ex) { Log(ex); }

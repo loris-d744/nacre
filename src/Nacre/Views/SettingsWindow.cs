@@ -1077,6 +1077,21 @@ public static partial class SettingsWindow
             TextChips("winmin", WindowFxMath.MinimizeStyles.Select(o => (o.Id == "fly" && Advanced.IsRunning("anim.genie") ? T("Vole vers l'icône (génie)") : T(o.Name), o.Id)).ToArray(), t.WindowMinimizeStyle, v => { t.WindowMinimizeStyle = v; motionFocus = "min"; Preview(); }),
             SwitchRow("Rangement et agrandissement en douceur", "La fenêtre glisse jusqu'à sa place : zones avec Maj, Windows + flèches, bouton Agrandir.", t.WindowPlaceAnimation, v => { t.WindowPlaceAnimation = v; Preview(); }),
             Hint("Effet génie, sortie de l'icône et bascule en fermant : dans « Options avancées ». Le réglage « Animations » (normales, réduites, aucune) compte aussi.")));
+        // =========================================================== Outils
+        Page("Outils", "\uE90F", "Volume, luminosité, capture d'écran et presse-papiers.");
+        panel.Children.Add(Card("Volume et luminosité", "Le niveau s'affiche dans l'île, en haut de l'écran, à la place de l'indicateur de Windows.",
+            SwitchRow("Touches de volume par Nacre", "Éteint, c'est l'indicateur de Windows. Pendant un jeu ou une vidéo en plein écran, Windows garde ces touches.", t.VolumeOsd, v => { t.VolumeOsd = v; Preview(); }),
+            SwitchRow("Luminosité au clavier", "Ctrl + Windows + ↑ ou ↓ montent ou baissent la luminosité de l'écran, par crans de 10 %.", t.BrightnessKeys, v => { t.BrightnessKeys = v; Preview(); }),
+            Hint(Brightness.Available == false
+                ? "Cet écran ne se règle pas depuis l'ordinateur : utilise ses propres boutons."
+                : "Un curseur de luminosité est aussi dans les réglages rapides. Un écran de PC fixe se règle par son câble : certains écrans ne l'acceptent pas.")));
+        panel.Children.Add(Card("Capture d'écran", null,
+            SwitchRow("Outil de capture de Nacre", "Impr écran ou Windows + Maj + S : choisis une zone, une fenêtre ou tout l'écran. Éteint, c'est l'outil de Windows.", t.CaptureTool, v => { t.CaptureTool = v; Preview(); }),
+            Hint("La capture est copiée et enregistrée dans Images › Captures d'écran. Clique sur la vignette pour l'annoter : stylo, surligneur, flèche, cadre, recadrer.")));
+        panel.Children.Add(Card("Presse-papiers", null,
+            SwitchRow("Historique de Nacre", "Windows + V : les 30 derniers textes, images et fichiers copiés, avec une recherche. Éteint, c'est celui de Windows.", t.ClipboardHistory, v => { t.ClipboardHistory = v; Preview(); }),
+            Hint("Tout reste sur ce PC. Les épingles sont gardées (chiffrées pour ton compte Windows), le reste s'efface quand Nacre s'arrête. Ce qu'un gestionnaire de mots de passe copie n'est jamais gardé.")));
+
         // =========================================================== Île et notifications
         Page("Île et notifications", "", "La Dynamic Island en haut de l'écran et les bulles de notification.");
         panel.Children.Add(LiveHolder(() => IslandScene(t, getWallpaper()), refresh));

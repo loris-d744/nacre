@@ -1,4 +1,4 @@
-using System.Windows.Media;
+﻿using System.Windows.Media;
 using Nacre.Services;
 using Nacre.Views;
 
@@ -55,6 +55,7 @@ public partial class App
             case KeyCommand.DeskRight: Desks.Go(+1); return;
             case KeyCommand.DeskNew: Desks.New(go: true); return;
             case KeyCommand.DeskClose: Desks.Close(Desks.CurrentIndex); return;
+            case >= KeyCommand.VolumeUp and <= KeyCommand.Clipboard: OnToolKey(command); return;
             case KeyCommand.Begin or KeyCommand.BeginBack: OverviewWindow.Dismiss(); break;
         }
         (_switcher ??= new SwitcherWindow(_keys.StopChoosing)).Run(command);

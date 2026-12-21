@@ -35,7 +35,10 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - `Services/SelfTests.cs` : `Nacre.exe --tests <fichier>` écrit PASS / FAIL par test puis `TOTAL x/y` (logique de la grille et des styles, sans fenêtre).
   - `Views/DesktopWindow*` : le bureau (heure, widgets, panneau applis et jeux).
   - `Views/GameMenuWindow*` : le menu de jeux plein écran (manette et clavier).
-  - `Views/SettingsWindow.cs` : les paramètres, 8 onglets (Général, Ambiances, Apparence, Dock et barre, Bureau, Fenêtres, Île et notifications,
+  - Volume, luminosité, capture, presse-papiers : `App.Tools.cs`, `Services/ToolsMath.cs` (calculs purs, testés), `Brightness.cs`,
+    `ScreenGrab.cs`, `ClipboardHistory.cs`, `Views/CaptureWindow.cs`, `CaptureEditor.cs`, `ClipboardWindow.cs`. Mode d'emploi dans
+    `docs/feuille-de-route.md`. L'historique du presse-papiers ne quitte jamais le PC et n'est jamais écrit dans un journal.
+  - `Views/SettingsWindow.cs` : les paramètres, 9 onglets (Général, Ambiances, Apparence, Dock et barre, Bureau, Fenêtres, Outils, Île et notifications,
     Jeux, plus « Options avancées » quand il y en a ; `PageName` accepte encore les anciens noms). `SettingsWindow.Previews.cs` : cartes, interrupteurs et aperçus en direct
     (dock et verre, barre, horloge, île), redessinés à chaque réglage. `Views/Dialogs.cs` : `DarkWindow`, base des fenêtres.
   - Alt+Tab et vue d'ensemble : `App.Switching.cs` (branchement), `Views/SwitcherWindow.cs` (carrousel), `Views/OverviewWindow.cs`,
@@ -102,7 +105,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 56/56`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 61/61`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`

@@ -1,4 +1,4 @@
-namespace Nacre.Services;
+﻿namespace Nacre.Services;
 
 /// <summary>Ce que le clavier demande au sélecteur Alt+Tab, à la vue d'ensemble ou à la recherche.</summary>
 public enum KeyCommand
@@ -24,6 +24,14 @@ public enum KeyCommand
     SnapLeft, SnapRight, SnapUp, SnapDown,
     /// <summary>Alt + F4 : la fenêtre devant va se fermer (laissée à Windows ; Nacre la photographie pour l'animer).</summary>
     CloseKey,
+    /// <summary>Touches de volume du clavier : Nacre change le volume et montre son indicateur.</summary>
+    VolumeUp, VolumeDown, VolumeMute,
+    /// <summary>Ctrl + Windows + ↑ / ↓ : luminosité de l'écran.</summary>
+    BrightUp, BrightDown,
+    /// <summary>Impr écran ou Windows + Maj + S : l'outil de capture de Nacre.</summary>
+    Capture,
+    /// <summary>Windows + V : l'historique du presse-papiers de Nacre.</summary>
+    Clipboard,
 }
 
 /// <summary>Ce qu'il faut faire d'une touche.</summary>
@@ -38,11 +46,12 @@ public readonly record struct KeyDecision(bool Swallow, bool Mask, KeyCommand Co
 /// <param name="isDown">La touche est-elle enfoncée en ce moment ? Windows le sait mieux que nous : une touche relâchée
 /// sur l'écran de verrouillage ou devant une fenêtre administrateur ne passe pas par ici.</param>
 /// <param name="leaveToWindows">Vrai quand l'Alt+Tab de Windows doit faire le travail (plein écran exclusif, Nacre bloqué).</param>
-/// <param name="snapToWindows">Vrai quand Windows doit garder Windows + flèches (jeu ou vidéo en plein écran).</param>
+/// <param name="snapToWindows">Vrai quand Windows doit garder Windows + flèches et les touches des outils (jeu ou vidéo en plein écran).</param>
 public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, Func<bool>? snapToWindows = null)
 {
     public const int Tab = 0x09, Enter = 0x0D, Shift = 0x10, Ctrl = 0x11, Alt = 0x12, Escape = 0x1B, Space = 0x20, End = 0x23, Home = 0x24,
-        Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Delete = 0x2E, D = 0x44, F4 = 0x73, LWin = 0x5B, RWin = 0x5C,
+        Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Delete = 0x2E, D = 0x44, S = 0x53, V = 0x56, F4 = 0x73,
+        PrintScreen = 0x2C, VolumeMuteKey = 0xAD, VolumeDownKey = 0xAE, VolumeUpKey = 0xAF, LWin = 0x5B, RWin = 0x5C,
         LShift = 0xA0, RShift = 0xA1, RCtrl = 0xA3, LAlt = 0xA4, RAlt = 0xA5;
 
     public bool AltTab { get; set; }
@@ -51,6 +60,14 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, 
     public bool Desktops { get; set; }
     /// <summary>Windows + flèches rangent la fenêtre dans les places de Nacre.</summary>
     public bool Snap { get; set; }
+    /// <summary>Touches de volume par Nacre (son indicateur à la place de celui de Windows).</summary>
+    public bool Volume { get; set; }
+    /// <summary>Ctrl + Windows + ↑ / ↓ règlent la luminosité de l'écran.</summary>
+    public bool Brightness { get; set; }
+    /// <summary>Impr écran et Windows + Maj + S ouvrent l'outil de capture de Nacre.</summary>
+    public bool Capture { get; set; }
+    /// <summary>Windows + V ouvre l'historique du presse-papiers de Nacre.</summary>
+    public bool Clipboard { get; set; }
     /// <summary>Une fenêtre est en train d'être choisie (Alt enfoncé).</summary>
     public bool Choosing { get; private set; }
 
@@ -124,6 +141,17 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, 
             return new(true, true, snap); // touche vide : Windows voit un raccourci, pas « Windows seule »
         }
 
+        if (down && Tools(vk) is var tool && tool.Command != KeyCommand.None)
+        {
+            // Touche gardée enfoncée : le volume et la luminosité se répètent, la capture et l'historique ne s'ouvrent qu'une fois
+            bool repeat = tool.Command is >= KeyCommand.VolumeUp and <= KeyCommand.BrightDown;
+            if (_held.Contains(vk) && !repeat) return new(true, false, KeyCommand.None);
+            // Jeu ou vidéo en plein écran, fenêtre administrateur, Nacre bloqué : Windows garde ces touches
+            if (leaveToWindows() || snapToWindows?.Invoke() == true) return default;
+            _held.Add(vk);
+            return tool;
+        }
+
         // Alt + F4 : Windows ferme la fenêtre, Nacre est seulement prévenu (jamais retenu)
         if (down && vk == F4 && isDown(Alt) && !isDown(Ctrl) && !isDown(LWin) && !isDown(RWin)) return new(false, false, KeyCommand.CloseKey);
 
@@ -136,6 +164,26 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, 
         if (win) return new(true, true, KeyCommand.Overview);
         Choosing = true;
         return new(true, true, isDown(Shift) ? KeyCommand.BeginBack : KeyCommand.Begin);
+    }
+
+    /// <summary>Les touches des outils (volume, luminosité, capture, presse-papiers), modificateurs vérifiés.</summary>
+    private KeyDecision Tools(int vk)
+    {
+        if (vk is not (VolumeUpKey or VolumeDownKey or VolumeMuteKey or Up or Down or PrintScreen or S or V)) return default;
+        bool ctrl = isDown(Ctrl), alt = isDown(Alt), shift = isDown(Shift), win = isDown(LWin) || isDown(RWin);
+        return vk switch
+        {
+            VolumeUpKey when Volume => new(true, false, KeyCommand.VolumeUp),
+            VolumeDownKey when Volume => new(true, false, KeyCommand.VolumeDown),
+            VolumeMuteKey when Volume => new(true, false, KeyCommand.VolumeMute),
+            Up when Brightness && ctrl && win && !alt && !shift => new(true, true, KeyCommand.BrightUp),
+            Down when Brightness && ctrl && win && !alt && !shift => new(true, true, KeyCommand.BrightDown),
+            // Impr écran seule (Alt + Impr écran : la fenêtre active dans le presse-papiers, c'est Windows)
+            PrintScreen when Capture && !ctrl && !alt && !win => new(true, false, KeyCommand.Capture),
+            S when Capture && win && shift && !ctrl && !alt => new(true, true, KeyCommand.Capture),
+            V when Clipboard && win && !shift && !ctrl && !alt => new(true, true, KeyCommand.Clipboard),
+            _ => default,
+        };
     }
 
     private static KeyCommand DeskKey(int vk) => vk switch
