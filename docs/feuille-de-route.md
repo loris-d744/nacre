@@ -124,7 +124,11 @@ envoyer (ou clic droit « Déplacer vers »). Pas de fond d'écran différent pa
   `Go(±1)`, `GoTo(i)`, `New(go)`, `Close(i)`, `Move(fenêtre, bureau)`, `WindowsByDesk()`. `Desks.Enabled` = interrupteur allumé **et**
   Windows compris. Les calculs purs (voisin, bureau de repli, nom « Bureau 2 », largeur des points) sont dans `DeskMath`, testés.
 - **Glissement** (`Views/DesktopSlide.cs`) : photo de l'écran, image posée par-dessus, changement de bureau dessous, photo du nouveau
-  bureau **à travers** l'image (elle est exclue des captures avec `SetWindowDisplayAffinity`), puis les deux pages glissent
+  bureau **à travers** l'image (elle est exclue des captures avec `SetWindowDisplayAffinity`), puis les deux pages glissent.
+  Chaque page est une fenêtre dessinée une seule fois que Windows déplace, depuis un fil à part calé sur l'écran (`DwmFlush` puis
+  `SetWindowPos` asynchrone, la nouvelle page d'abord) : redessiner tout l'écran dans WPF à chaque image laissait des trous de
+  20 à 40 ms (mesuré à 3440×1440, 165 Hz) ; maintenant 126 images en 0,76 s, aucun trou. `DeferWindowPos` refuse les fenêtres
+  d'un autre fil (erreur 1405). Plusieurs écrans : repli dans une seule fenêtre (les pages déborderaient sur l'écran voisin)
   (`Motion.Slide`, 0,76 s : départ et arrivée en douceur, sans rebond ; un ressort faisait presque tout le trajet en 0,1 s et ne se voyait pas). Le dock, la barre et les autres fenêtres de Nacre (présentes sur tous les bureaux car « fenêtres outils ») restent
   immobiles au-dessus. Animations « aucune » : changement immédiat.
 - **Fenêtres de Nacre** : une fenêtre `WS_EX_TOOLWINDOW` est visible sur tous les bureaux. Une nouvelle fenêtre de Nacre qui doit rester
