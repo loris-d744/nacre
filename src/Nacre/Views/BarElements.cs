@@ -35,7 +35,7 @@ internal sealed class BarElements : IDisposable
     private readonly BarWindow _owner;
     private readonly List<WeakReference<FrameworkElement>> _refs = new();
     private readonly ConditionalWeakTable<FrameworkElement, Live> _state = new();
-    private readonly Action _onTheme, _onNotifications;
+    private readonly Action _onTheme, _onNotifications, _onDesks;
     private SoundWidget? _sound;
     private NetworkWidget? _network;
     private long _binCount;
@@ -49,6 +49,8 @@ internal sealed class BarElements : IDisposable
         // Une notification arrive : seule la cloche change
         _onNotifications = () => _owner.Dispatcher.BeginInvoke(() => RefreshType(BarTypes.Bell));
         Notifications.Changed += _onNotifications;
+        _onDesks = () => RefreshType(BarTypes.Desktops);
+        Desks.Changed += _onDesks;
         Theme.Changed += _onTheme;
     }
 
@@ -57,6 +59,7 @@ internal sealed class BarElements : IDisposable
         if (_disposed) return;
         _disposed = true;
         Notifications.Changed -= _onNotifications;
+        Desks.Changed -= _onDesks;
         Theme.Changed -= _onTheme;
         ReleaseAll();
     }
@@ -89,6 +92,7 @@ internal sealed class BarElements : IDisposable
             BarTypes.Apps => MakeApps(),
             BarTypes.Search => MakeSearch(),
             BarTypes.Overview => MakeOverview(),
+            BarTypes.Desktops => MakeDesktops(),
             BarTypes.Clock => MakeClock(),
             BarTypes.ShowDesktop => MakeShowDesktop(),
             BarTypes.Separator => MakeSeparator(),
@@ -355,6 +359,83 @@ internal sealed class BarElements : IDisposable
         b.Click += (_, _) => App.Current.ToggleOverview();
         return Register(b, e => e.Visibility = Theme.Current.Overview ? Visibility.Visible : Visibility.Collapsed, (e, i, r) => SizeButton(e, i, r, true));
     }
+
+    /// <summary>
+    /// Les bureaux virtuels : un point par bureau, une pastille de couleur pour celui affiché (au-delà de
+    /// <see cref="DeskMath.MaxDots"/> : « 3 / 9 »). Clic sur un point : y aller ; molette : bureau voisin ; clic droit : menu.
+    /// Caché quand les bureaux de Nacre sont coupés.
+    /// </summary>
+    private Button MakeDesktops()
+    {
+        var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var text = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var b = MakeButton(new Grid { Children = { dots, text } }, "Bureaux virtuels");
+        int clicked = -1;
+        // Le point visé (chaque point garde son numéro dans Tag) ; ailleurs : la vue d'ensemble
+        b.PreviewMouseLeftButtonDown += (_, e) => clicked = e.OriginalSource is FrameworkElement { Tag: int i } ? i : -1;
+        b.Click += (_, _) =>
+        {
+            if (clicked >= 0) Desks.GoTo(clicked);
+            else App.Current.ToggleOverview();
+        };
+        b.MouseWheel += (_, e) => { Desks.Go(e.Delta > 0 ? -1 : 1); e.Handled = true; };
+        b.ContextMenu = new ContextMenu { Placement = PlacementMode.Top };
+        b.ContextMenuOpening += (_, _) =>
+        {
+            var m = b.ContextMenu!;
+            m.Placement = BarWindow.TipPlacement;
+            m.Items.Clear();
+            m.Items.Add(_owner.MenuEntry(L.T("Nouveau bureau"), "\uE710", () => Desks.New(go: true)));
+            m.Items.Add(_owner.MenuEntry(L.T("Fermer ce bureau"), "\uE711", () => Desks.Close(Desks.CurrentIndex), Desks.All.Count > 1));
+            m.Items.Add(new Separator());
+            m.Items.Add(_owner.MenuEntry(L.T("Vue d'ensemble des fenêtres"), "\uE7C4", () => App.Current.ToggleOverview(), Theme.Current.Overview));
+        };
+        string shownKey = "";
+        return Register(b, e =>
+        {
+            e.Visibility = Desks.Enabled ? Visibility.Visible : Visibility.Collapsed;
+            int n = Desks.All.Count, cur = Desks.CurrentIndex;
+            if (n == 0) return;
+            e.ToolTip = L.T("Bureau {0} sur {1}", cur + 1, n) + (string.IsNullOrWhiteSpace(Desks.All[Math.Max(0, cur)].Name) ? "" : " — " + Desks.NameOf(cur))
+                + "\n" + L.T("Molette : bureau voisin. Clic droit : nouveau bureau.");
+            var key = n + ":" + cur;
+            if (key == shownKey) return;
+            bool grow = shownKey.StartsWith(n + ":"); // même nombre : la pastille glisse d'un point à l'autre
+            shownKey = key;
+            bool asText = n > DeskMath.MaxDots;
+            text.Visibility = asText ? Visibility.Visible : Visibility.Collapsed;
+            dots.Visibility = asText ? Visibility.Collapsed : Visibility.Visible;
+            text.Text = $"{cur + 1} / {n}";
+            if (asText) return;
+            if (dots.Children.Count != n)
+            {
+                dots.Children.Clear();
+                for (int i = 0; i < n; i++)
+                {
+                    var dot = new Border { Height = 7, Width = 7, CornerRadius = new CornerRadius(3.5), IsHitTestVisible = false };
+                    // Une zone de clic plus large que le point
+                    dots.Children.Add(new Border { Tag = i, Background = Brushes.Transparent, Padding = new Thickness(3, 10, 3, 10), Child = dot });
+                }
+            }
+            for (int i = 0; i < n; i++)
+            {
+                var dot = (Border)((Border)dots.Children[i]).Child;
+                bool on = i == cur;
+                if (on) dot.SetResourceReference(Border.BackgroundProperty, "Accent");
+                else dot.Background = new SolidColorBrush(Color.FromArgb(0x90, 255, 255, 255));
+                if (grow) Motion.Run(dot, FrameworkElement.WidthProperty, Motion.Settle, on ? 14 : 7);
+                else { dot.BeginAnimation(FrameworkElement.WidthProperty, null); dot.Width = on ? 14 : 7; }
+            }
+        }, (e, i, r) =>
+        {
+            // Largeur libre : elle suit le nombre de bureaux (voir DesksWidth)
+            (e.Width, e.MinWidth, e.Height) = (double.NaN, i + 18, i + 26);
+            if (e.Content is Border hover) { (hover.Width, hover.MinWidth, hover.Height) = (double.NaN, i, i); hover.CornerRadius = new CornerRadius(16 * r); hover.Padding = new Thickness(8, 0, 8, 0); }
+        });
+    }
+
+    /// <summary>Largeur de l'indicateur des bureaux dans le dock (pour la largeur du dock, avant même qu'il soit dessiné).</summary>
+    internal static double DesksWidth(double icon) => Math.Max(icon + 18, DeskMath.DotsWidth(Desks.All.Count) + 16);
 
     private static string ClockPattern => Theme.Current.ClockFormat switch
     {

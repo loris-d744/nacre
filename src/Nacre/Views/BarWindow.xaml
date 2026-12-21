@@ -136,6 +136,7 @@
                 <Border x:Name="RunningSep" Width="1" Height="50" Background="#40FFFFFF" Margin="8,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                 <ItemsControl x:Name="RunningList" ItemTemplate="{StaticResource DockIcon}" ItemsPanel="{StaticResource Row}" VerticalAlignment="Center"/>
                 <Border Width="1" Height="50" Background="#40FFFFFF" Margin="8,0" VerticalAlignment="Center"/>
+                <ContentControl x:Name="DesksHost" VerticalAlignment="Center" Focusable="False"/>
                 <Button x:Name="OverviewButton" Style="{StaticResource Flat}" Width="{DynamicResource DockSlotSize}" Height="{DynamicResource DockButtonHeight}" VerticalAlignment="Center"
                         Click="Overview_Click" ToolTip="Vue d'ensemble des fenêtres" ToolTipService.Placement="Top">
                     <Border Width="{DynamicResource DockIconSize}" Height="{DynamicResource DockIconSize}" CornerRadius="16" Background="#26FFFFFF" BorderBrush="#40FFFFFF" BorderThickness="1">

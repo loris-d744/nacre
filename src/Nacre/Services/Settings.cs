@@ -262,6 +262,10 @@ public sealed class ThemeSettings
     public bool Overview { get; set; } = true;
     /// <summary>Bouton de la vue d'ensemble dans le dock (dans la barre, il se place avec l'éditeur).</summary>
     public bool OverviewButton { get; set; } = true;
+    /// <summary>Bureaux virtuels par Nacre (glissement, indicateur, raccourcis) ; coupés, c'est Windows.</summary>
+    public bool Desktops { get; set; } = true;
+    /// <summary>Indicateur des bureaux dans le dock (dans la barre, il se place avec l'éditeur).</summary>
+    public bool DesktopsButton { get; set; } = true;
 
     // --- Dynamic Island ---
     public bool IslandEnabled { get; set; } = true;

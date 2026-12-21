@@ -640,5 +640,19 @@
    "Vue d'ensemble" : "窗口总览",
    "Vue d'ensemble de Nacre" : "Nacre 窗口总览",
    "Vue d'ensemble des fenêtres" : "窗口总览",
-   "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows." : "Windows + Tab 会把所有窗口铺开显示。关闭后则打开 Windows 的任务视图。"
+   "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows." : "Windows + Tab 会把所有窗口铺开显示。关闭后则打开 Windows 的任务视图。",
+   "Bureau {0}" : "桌面 {0}",
+   "Bureau {0} sur {1}" : "桌面 {0}/{1}",
+   "Nouveau bureau" : "新建桌面",
+   "Fermer ce bureau" : "关闭此桌面",
+   "Aucune fenêtre" : "没有窗口",
+   "Déplacer vers" : "移动到",
+   "Bureaux virtuels" : "虚拟桌面",
+   "Bureaux virtuels de Nacre" : "Nacre 虚拟桌面",
+   "Le bureau glisse quand tu changes, des points montrent où tu es. Éteints, Windows reprend ses bureaux et ses raccourcis." : "切换时画面会滑动，圆点显示你所在的位置。关闭后，由 Windows 接管其桌面和快捷键。",
+   "Points dans le dock" : "程序坞中的圆点",
+   "Dans la barre, ils s'ajoutent et se retirent avec « Modifier la disposition… »." : "在任务栏中，通过“修改布局…”添加或移除。",
+   "Ctrl + Windows + ← ou → : bureau voisin. Ctrl + Windows + D : nouveau bureau. Ctrl + Windows + F4 : fermer le bureau. Dans la vue d'ensemble, glisse une fenêtre sur un bureau pour l'y envoyer." : "Ctrl + Windows + ← 或 →：相邻桌面。Ctrl + Windows + D：新建桌面。Ctrl + Windows + F4：关闭桌面。在概览中，把窗口拖到某个桌面即可移过去。",
+   "Cette version de Windows n'est pas reconnue : Windows garde ses bureaux virtuels." : "无法识别此 Windows 版本：虚拟桌面仍由 Windows 管理。",
+   "Molette : bureau voisin. Clic droit : nouveau bureau." : "滚轮：相邻桌面。右键：新建桌面。"
 }

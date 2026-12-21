@@ -37,7 +37,7 @@
 |---|---|---|---|
 | 1 | **La base : ambiances et animations** | Ambiances complètes (elles prolongent les styles existants), animations communes, détection « jeu en cours », emplacement des options avancées dans les Paramètres | Fait (19/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 2 | **Alt+Tab et vue d'ensemble** | Sélecteur de fenêtres avec aperçus en direct, vue de toutes les fenêtres ouvertes | Fait (20/12/2026, à essayer par l'utilisateur, pas encore publié) |
-| 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | À faire |
+| 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | À faire |
 | 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | À faire |
 | 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | À faire |
@@ -106,6 +106,44 @@ une vidéo en plein écran**, sauf en plein écran « exclusif », où rien ne p
 - **Pas vérifié** : jeu en plein écran exclusif, vrai clavier ; fenêtre administrateur corrigée le 21/12/2026 (l'Alt+Tab de Windows prend le relais), à revérifier par l'utilisateur (essais faits avec des
   touches simulées).
 - **À la prochaine version** : présenter ces nouveautés et l'onglet « Fenêtres » dans le `README.md`.
+
+## Bureaux virtuels (tâche 3) : comment s'en servir
+
+**Choix de l'utilisateur (21/12/2026) :** indicateur en petits points (la pastille de couleur = le bureau affiché) ; passage par
+**glissement** (l'écran glisse comme une page) ; les raccourcis de Windows gardés (Ctrl+Win+←/→, Ctrl+Win+D, Ctrl+Win+F4) ; dans la
+vue d'ensemble, une bande de vignettes en haut, « + » pour un nouveau bureau, et on **glisse** une fenêtre sur un bureau pour l'y
+envoyer (ou clic droit « Déplacer vers »). Pas de fond d'écran différent par bureau (non demandé). Allumé par défaut.
+
+- **Fonctions cachées de Windows** (`Services/VirtualDesktops.cs`) : le **seul** fichier qui parle à `IVirtualDesktopManagerInternal`,
+  `IVirtualDesktop`, `IApplicationViewCollection` et aux avis de Windows. Forme de Windows 11 24H2 et suivants (26100, Insider 26300).
+  Au premier usage, il vérifie que les réponses ont du sens ; sinon `Available` est faux et **Windows garde tout** (bureaux, raccourcis,
+  vue des tâches). Si l'Explorateur redémarre, il se reconnecte une fois. Seule `DesktopOf` passe par la fonction officielle. Quand une
+  nouvelle version de Windows change les numéros (GUID) ou l'ordre des fonctions, c'est ce fichier seul qu'il faut adapter
+  (repère : le projet libre « VirtualDesktop » de MScholtes suit ces changements).
+- **Vue de Nacre** (`Services/Desks.cs`) : `Desks.All`, `CurrentIndex`, l'évènement `Changed` (fil de l'interface), et les actions
+  `Go(±1)`, `GoTo(i)`, `New(go)`, `Close(i)`, `Move(fenêtre, bureau)`, `WindowsByDesk()`. `Desks.Enabled` = interrupteur allumé **et**
+  Windows compris. Les calculs purs (voisin, bureau de repli, nom « Bureau 2 », largeur des points) sont dans `DeskMath`, testés.
+- **Glissement** (`Views/DesktopSlide.cs`) : photo de l'écran, image posée par-dessus, changement de bureau dessous, photo du nouveau
+  bureau **à travers** l'image (elle est exclue des captures avec `SetWindowDisplayAffinity`), puis les deux pages glissent
+  (`Motion.Arrive`). Le dock, la barre et les autres fenêtres de Nacre (présentes sur tous les bureaux car « fenêtres outils ») restent
+  immobiles au-dessus. Animations « aucune » : changement immédiat.
+- **Fenêtres de Nacre** : une fenêtre `WS_EX_TOOLWINDOW` est visible sur tous les bureaux. Une nouvelle fenêtre de Nacre qui doit rester
+  à l'écran en changeant de bureau doit l'être aussi.
+- **Fenêtres listées** : `WindowTracker.Enumerate()` ne donne que le bureau affiché (Windows « cache » les autres) ;
+  `Enumerate(allDesktops: true)` donne aussi celles des autres bureaux.
+- **Indicateur** : élément `BarTypes.Desktops` de `BarElements` (dans le dock à côté du bouton de la vue d'ensemble, dans la barre par
+  l'éditeur ; une barre déjà personnalisée ne le reçoit pas toute seule). Clic sur un point : y aller ; molette : voisin ; clic droit :
+  nouveau, fermer, vue d'ensemble. Plus de 7 bureaux : « 3 / 9 ».
+- **Réglages** : `Desktops` et `DesktopsButton` (onglet « Fenêtres »), dans `Styles.NotStyle`.
+- **Pour vérifier** : `Nacre.exe --diagnostic` liste les bureaux (sans titres de fenêtres). Copie de debug : `NACRE_TEST_BUREAUX=<fichier>`
+  note chaque action (touche, glissement, photos) ; avec `NACRE_TEST_TOUCHES=1`, les raccourcis simulés marchent.
+- **Mesuré** au repos (copie de debug, 3 bureaux) : 0,67 s de processeur par minute, 96 Mo.
+- **Vérifié à l'écran** (3440×1440, Insider 26300) : Ctrl+Win+D/←/→/F4, glissement, clic sur un point de la barre, vue d'ensemble
+  (vignettes, clic, glisser une fenêtre, fermer un bureau), points dans les 3 ambiances en Dock et en Barre.
+- **Pas vérifié** : autres versions de Windows (repli prévu, non essayé), petits écrans, vrai clavier (touches simulées), molette et
+  menu clic droit de l'indicateur, menu « Déplacer vers » (seul le glisser a été essayé), fenêtre administrateur.
+- **Limite connue** : Windows affiche sa petite étiquette « Bureau 2 » en bas de l'écran à chaque changement ; elle vient de Windows.
+- **À la prochaine version** : présenter les bureaux virtuels dans le `README.md`.
 
 ## Limites à garder en tête
 

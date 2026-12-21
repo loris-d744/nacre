@@ -21,11 +21,11 @@ public static class BarTypes
 {
     public const string Apps = "apps", Search = "search", Pinned = "pinned", Running = "running", Clock = "clock",
         Tray = "tray", Lang = "lang", Network = "network", Sound = "sound", Bell = "bell", Bin = "bin",
-        Power = "power", ShowDesktop = "showdesktop", Overview = "overview", Separator = "separator", Flex = "flex", Widget = "widget";
+        Power = "power", ShowDesktop = "showdesktop", Overview = "overview", Desktops = "desktops", Separator = "separator", Flex = "flex", Widget = "widget";
 
     public static readonly string[] All =
     {
-        Apps, Search, Overview, Pinned, Running, Clock, Tray, Lang, Network, Sound, Bell, Bin, Power, ShowDesktop, Separator, Flex, Widget
+        Apps, Search, Overview, Desktops, Pinned, Running, Clock, Tray, Lang, Network, Sound, Bell, Bin, Power, ShowDesktop, Separator, Flex, Widget
     };
 
     /// <summary>Un seul exemplaire par barre, sauf séparateur, espace flexible et mini-widget.</summary>
@@ -35,6 +35,7 @@ public static class BarTypes
     public static int DefaultSpan(string type) => type switch
     {
         Separator => 1,
+        Desktops => 3,
         Clock => 4,
         Widget => 5,
         Flex or Pinned or Running => 0,
@@ -59,6 +60,7 @@ public static class BarLayout
         Make(BarTypes.Apps, "center"),
         Make(BarTypes.Search, "center"),
         Make(BarTypes.Overview, "center"),
+        Make(BarTypes.Desktops, "center"),
         Make(BarTypes.Pinned, "center"),
         Make(BarTypes.Running, "center"),
         Make(BarTypes.Tray, "right"),

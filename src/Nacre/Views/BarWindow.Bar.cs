@@ -293,6 +293,15 @@ public partial class BarWindow
                 double k = el.DesiredSize.Height > h - 2 ? (h - 2) / el.DesiredSize.Height : 1;
                 if (k < 1) el.LayoutTransform = new ScaleTransform(k, k);
                 break;
+            case BarTypes.Desktops:
+                // Largeur libre (elle suit le nombre de bureaux), au moins celle choisie dans l'éditeur
+                (el.Width, el.MinWidth, el.Height) = (double.NaN, Math.Max(1, p.Item.Span) * cell, h);
+                if (el is Button { Content: Border dh })
+                {
+                    (dh.Width, dh.MinWidth, dh.Height) = (double.NaN, Math.Max(1, p.Item.Span * cell - 4), h - 4);
+                    dh.CornerRadius = new CornerRadius(6 * Glass.Roundness);
+                }
+                break;
             case BarTypes.Separator:
                 el.Width = Math.Max(1, p.Item.Span) * cell;
                 el.Height = h;
@@ -378,6 +387,10 @@ public partial class BarWindow
                 el.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 _clockKey = key;
                 return _clockSpan = Math.Max(i.Span, (int)Math.Ceiling((el.DesiredSize.Width + 4) / Cell));
+            case BarTypes.Desktops:
+                // Les bureaux coupés : pas de place (sauf en mode disposition, pour qu'on puisse le retirer)
+                if (!Desks.Enabled) return Editing ? Math.Max(1, i.Span) : 0;
+                return Math.Max(Math.Max(1, i.Span), (int)Math.Ceiling((DeskMath.DotsWidth(Desks.All.Count) + 20) / Cell));
             default:
                 // Un bouton masqué (la cloche quand elle est désactivée) ne prend pas de place
                 var own = _barParts.FirstOrDefault(p => p.Item == i)?.Element;

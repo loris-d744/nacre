@@ -298,6 +298,7 @@ internal sealed class BarEditor
         (BarTypes.Apps, "Applis et jeux", ""),
         (BarTypes.Search, "Recherche", ""),
         (BarTypes.Overview, "Vue d'ensemble", "\uE7C4"),
+        (BarTypes.Desktops, "Bureaux virtuels", "\uE8A9"),
         (BarTypes.Pinned, "Applis épinglées", ""),
         (BarTypes.Running, "Fenêtres ouvertes", ""),
         (BarTypes.Clock, "Heure et date", ""),

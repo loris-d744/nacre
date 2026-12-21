@@ -57,6 +57,7 @@ public static class Styles
         nameof(ThemeSettings.AutoHideCorners), nameof(ThemeSettings.DockPreviews), nameof(ThemeSettings.DockReveal),
         nameof(ThemeSettings.BarAutoHide), nameof(ThemeSettings.KeepWallpaper),
         nameof(ThemeSettings.AltTab), nameof(ThemeSettings.Overview), nameof(ThemeSettings.OverviewButton),
+        nameof(ThemeSettings.Desktops), nameof(ThemeSettings.DesktopsButton),
     };
 
     /// <summary>
@@ -183,7 +184,7 @@ public static class Styles
             BarItems = new()
             {
                 Item(BarTypes.Widget, "left", span: 5, kind: "system"), Item(BarTypes.Widget, "left", 1, 6, "music"),
-                Item(BarTypes.Apps, "center"), Item(BarTypes.Search, "center"), Item(BarTypes.Overview, "center"), Item(BarTypes.Pinned, "center"), Item(BarTypes.Running, "center"),
+                Item(BarTypes.Apps, "center"), Item(BarTypes.Search, "center"), Item(BarTypes.Overview, "center"), Item(BarTypes.Desktops, "center"), Item(BarTypes.Pinned, "center"), Item(BarTypes.Running, "center"),
                 Item(BarTypes.Tray, "right"), Item(BarTypes.Network, "right"), Item(BarTypes.Sound, "right"),
                 Item(BarTypes.Clock, "right"), Item(BarTypes.Bell, "right"),
             },
@@ -201,7 +202,7 @@ public static class Styles
             BarItems = new()
             {
                 Item(BarTypes.Widget, "left", span: 4, kind: "weather"), Item(BarTypes.Widget, "left", 1, 5, "worldclock"),
-                Item(BarTypes.Apps, "center"), Item(BarTypes.Search, "center"), Item(BarTypes.Overview, "center"), Item(BarTypes.Pinned, "center"), Item(BarTypes.Running, "center"),
+                Item(BarTypes.Apps, "center"), Item(BarTypes.Search, "center"), Item(BarTypes.Overview, "center"), Item(BarTypes.Desktops, "center"), Item(BarTypes.Pinned, "center"), Item(BarTypes.Running, "center"),
                 Item(BarTypes.Widget, "right", span: 4, kind: "timer"), Item(BarTypes.Widget, "right", 1, 4, "note"),
                 Item(BarTypes.Separator, "right", 1), Item(BarTypes.Tray, "right"), Item(BarTypes.Network, "right"), Item(BarTypes.Sound, "right"),
                 Item(BarTypes.Clock, "right"), Item(BarTypes.Bell, "right"), Item(BarTypes.ShowDesktop, "right"),

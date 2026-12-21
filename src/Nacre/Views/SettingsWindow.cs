@@ -1048,6 +1048,12 @@ public static partial class SettingsWindow
             SwitchRow("Vue d'ensemble de Nacre", "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows.", t.Overview, v => { t.Overview = v; Preview(); }),
             SwitchRow("Bouton dans le dock", "Dans la barre, il s'ajoute et se retire avec « Modifier la disposition… ».", t.OverviewButton, v => { t.OverviewButton = v; Preview(); }),
             Hint("Clique sur une fenêtre pour l'ouvrir, sur sa croix pour la fermer, ou tape son nom pour la trouver.")));
+        panel.Children.Add(Card("Bureaux virtuels", null,
+            SwitchRow("Bureaux virtuels de Nacre", "Le bureau glisse quand tu changes, des points montrent où tu es. Éteints, Windows reprend ses bureaux et ses raccourcis.", t.Desktops, v => { t.Desktops = v; Preview(); }),
+            SwitchRow("Points dans le dock", "Dans la barre, ils s'ajoutent et se retirent avec « Modifier la disposition… ».", t.DesktopsButton, v => { t.DesktopsButton = v; Preview(); }),
+            Hint(VirtualDesktops.Available
+                ? "Ctrl + Windows + ← ou → : bureau voisin. Ctrl + Windows + D : nouveau bureau. Ctrl + Windows + F4 : fermer le bureau. Dans la vue d'ensemble, glisse une fenêtre sur un bureau pour l'y envoyer."
+                : "Cette version de Windows n'est pas reconnue : Windows garde ses bureaux virtuels.")));
         // =========================================================== Île et notifications
         Page("Île et notifications", "", "La Dynamic Island en haut de l'écran et les bulles de notification.");
         panel.Children.Add(LiveHolder(() => IslandScene(t, getWallpaper()), refresh));

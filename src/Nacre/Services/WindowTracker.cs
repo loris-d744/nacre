@@ -32,7 +32,8 @@ public static class WindowTracker
         else Ignored.TryRemove(hwnd, out _);
     }
 
-    public static List<(IntPtr hwnd, string title)> Enumerate()
+    /// <param name="allDesktops">Aussi les fenêtres des autres bureaux virtuels (cachées par Windows tant qu'on n'y est pas).</param>
+    public static List<(IntPtr hwnd, string title)> Enumerate(bool allDesktops = false)
     {
         var list = new List<(IntPtr, string)>();
         EnumWindows((h, _) =>
@@ -41,7 +42,8 @@ public static class WindowTracker
             if (GetWindow(h, GW_OWNER) != IntPtr.Zero) return true;
             long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
             if ((ex & WS_EX_TOOLWINDOW) != 0 && (ex & WS_EX_APPWINDOW) == 0) return true;
-            if (DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return true;
+            // Cachée par Windows : 2 = « par l'interface », c'est le cas des fenêtres d'un autre bureau virtuel
+            if (DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0 && !(allDesktops && cloaked == 2)) return true;
             GetWindowThreadProcessId(h, out uint pid);
             if (pid == OwnPid) return true;
             int len = GetWindowTextLength(h);

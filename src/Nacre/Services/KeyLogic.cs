@@ -16,6 +16,10 @@ public enum KeyCommand
     Overview,
     /// <summary>La touche Windows appuyée puis relâchée seule.</summary>
     WinAlone,
+    /// <summary>Ctrl + Windows + ← / → : bureau virtuel voisin.</summary>
+    DeskLeft, DeskRight,
+    /// <summary>Ctrl + Windows + D : nouveau bureau ; Ctrl + Windows + F4 : fermer celui-ci.</summary>
+    DeskNew, DeskClose,
 }
 
 /// <summary>Ce qu'il faut faire d'une touche.</summary>
@@ -33,11 +37,13 @@ public readonly record struct KeyDecision(bool Swallow, bool Mask, KeyCommand Co
 public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
 {
     public const int Tab = 0x09, Enter = 0x0D, Shift = 0x10, Ctrl = 0x11, Alt = 0x12, Escape = 0x1B, Space = 0x20, End = 0x23, Home = 0x24,
-        Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Delete = 0x2E, LWin = 0x5B, RWin = 0x5C,
+        Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Delete = 0x2E, D = 0x44, F4 = 0x73, LWin = 0x5B, RWin = 0x5C,
         LShift = 0xA0, RShift = 0xA1, RCtrl = 0xA3, LAlt = 0xA4, RAlt = 0xA5;
 
     public bool AltTab { get; set; }
     public bool Overview { get; set; }
+    /// <summary>Raccourcis des bureaux virtuels (Ctrl + Windows + ← → D F4) par Nacre.</summary>
+    public bool Desktops { get; set; }
     /// <summary>Une fenêtre est en train d'être choisie (Alt enfoncé).</summary>
     public bool Choosing { get; private set; }
 
@@ -94,6 +100,14 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
             return new(true, false, command);
         }
 
+        if (down && Desktops && DeskKey(vk) is var desk && desk != KeyCommand.None && isDown(Ctrl) && (isDown(LWin) || isDown(RWin)) && !isDown(Alt) && !isDown(Shift))
+        {
+            if (_held.Contains(vk)) return new(true, false, KeyCommand.None); // touche gardée enfoncée : une seule fois
+            if (leaveToWindows()) return default;
+            _held.Add(vk);
+            return new(true, true, desk); // touche vide : Windows voit un raccourci, pas « Windows seule »
+        }
+
         if (vk != Tab || !down || isDown(Ctrl)) return default; // Ctrl+Alt+Tab et AltGr+Tab restent à Windows
         bool alt = isDown(Alt), win = isDown(LWin) || isDown(RWin);
         if (alt == win || !(alt ? AltTab : Overview) || alt && !_altSeen) return default;
@@ -104,6 +118,15 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
         Choosing = true;
         return new(true, true, isDown(Shift) ? KeyCommand.BeginBack : KeyCommand.Begin);
     }
+
+    private static KeyCommand DeskKey(int vk) => vk switch
+    {
+        Left => KeyCommand.DeskLeft,
+        Right => KeyCommand.DeskRight,
+        D => KeyCommand.DeskNew,
+        F4 => KeyCommand.DeskClose,
+        _ => KeyCommand.None,
+    };
 
     private KeyDecision WinKey(bool down)
     {

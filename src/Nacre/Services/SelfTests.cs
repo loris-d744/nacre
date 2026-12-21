@@ -479,6 +479,48 @@ public static class SelfTests
             Press(KeyLogic.LWin); err ??= Eq(k.Key(KeyLogic.Tab, true), default, "vue d'ensemble coupée"); Release(KeyLogic.LWin);
             return err ?? Eq(Take(), "", "coupés");
         });
+        yield return Check("Keys_Desktops", () =>
+        {
+            var down = new HashSet<int>();
+            bool leave = false;
+            var k = new KeyLogic(down.Contains, () => leave) { AltTab = true, Overview = true, Desktops = true };
+            string log = "";
+            void Press(int vk) { var d = k.Key(vk, true); Note(vk, d); if (!d.Swallow) down.Add(Generic(vk)); }
+            void Release(int vk) { var d = k.Key(vk, false); Note(vk, d); down.Remove(Generic(vk)); }
+            static int Generic(int vk) => vk switch { KeyLogic.LAlt => KeyLogic.Alt, KeyLogic.LShift => KeyLogic.Shift, KeyLogic.RCtrl => KeyLogic.Ctrl, _ => vk };
+            void Note(int vk, KeyDecision d)
+            {
+                if (d.Swallow && vk is KeyLogic.LShift or KeyLogic.RCtrl or KeyLogic.LWin or KeyLogic.LAlt) log += "COINCÉE ";
+                if (d.Command != KeyCommand.None) log += d.Command + (d.Mask ? "+vide " : " ");
+            }
+            string Take() { var l = log.Trim(); log = ""; return l; }
+
+            Press(KeyLogic.RCtrl); Press(KeyLogic.LWin); Press(KeyLogic.Right); Release(KeyLogic.Right); Press(KeyLogic.Left); Release(KeyLogic.Left); Release(KeyLogic.LWin); Release(KeyLogic.RCtrl);
+            var err = Eq(Take(), "DeskRight+vide DeskLeft+vide", "Ctrl + Windows + flèches");
+            Press(KeyLogic.LWin); Press(KeyLogic.RCtrl); Press(KeyLogic.D); Press(KeyLogic.D); Release(KeyLogic.D); Press(KeyLogic.F4); Release(KeyLogic.F4); Release(KeyLogic.RCtrl); Release(KeyLogic.LWin);
+            err ??= Eq(Take(), "DeskNew+vide DeskClose+vide", "D gardée enfoncée : un seul bureau ; puis F4");
+            Press(KeyLogic.LWin); Press(KeyLogic.Right); Release(KeyLogic.Right); Release(KeyLogic.LWin);
+            err ??= Eq(Take(), "", "Windows + → (sans Ctrl) reste à Windows");
+            Press(KeyLogic.RCtrl); Press(KeyLogic.Right); Release(KeyLogic.Right); Release(KeyLogic.RCtrl);
+            err ??= Eq(Take(), "", "Ctrl + → reste à l'appli");
+            Press(KeyLogic.RCtrl); Press(KeyLogic.LWin); Press(KeyLogic.LShift); Press(KeyLogic.Right); Release(KeyLogic.Right); Release(KeyLogic.LShift); Release(KeyLogic.LWin); Release(KeyLogic.RCtrl);
+            err ??= Eq(Take(), "", "avec Maj : Windows");
+            leave = true;
+            Press(KeyLogic.RCtrl); Press(KeyLogic.LWin); Press(KeyLogic.Right); Release(KeyLogic.Right); Release(KeyLogic.LWin); Release(KeyLogic.RCtrl);
+            err ??= Eq(Take(), "", "laissé à Windows (fenêtre administrateur, jeu exclusif)");
+            (leave, k.Desktops) = (false, false);
+            Press(KeyLogic.RCtrl); Press(KeyLogic.LWin); err ??= Eq(k.Key(KeyLogic.Right, true), default, "interrupteur coupé"); Release(KeyLogic.LWin); Release(KeyLogic.RCtrl);
+            return err ?? Eq(Take(), "", "coupé") ?? (down.Count > 0 ? "touches restées enfoncées : " + string.Join(",", down) : null);
+        });
+        yield return Check("Desks_Math", () =>
+            Eq(DeskMath.Step(0, 3, 1), 1, "suivant") ?? Eq(DeskMath.Step(2, 3, 1), -1, "au bout à droite") ?? Eq(DeskMath.Step(0, 3, -1), -1, "au bout à gauche")
+            ?? Eq(DeskMath.Step(-1, 3, 1), -1, "bureau inconnu") ?? Eq(DeskMath.Step(1, 3, -1), 0, "précédent")
+            ?? Eq(DeskMath.Fallback(0, 3), 1, "fermer le premier : ses fenêtres vont à droite") ?? Eq(DeskMath.Fallback(2, 3), 1, "sinon à gauche")
+            ?? Eq(DeskMath.Fallback(0, 1), -1, "le dernier bureau reste") ?? Eq(DeskMath.Fallback(5, 3), -1, "hors liste")
+            ?? Eq(DeskMath.Direction(2, 0), -1, "sens gauche") ?? Eq(DeskMath.Direction(0, 2), 1, "sens droite") ?? Eq(DeskMath.Direction(1, 1), 0, "sur place")
+            ?? Eq(DeskMath.Name("  Travail ", 0), "Travail", "nom donné") ?? (DeskMath.Name("", 1).Contains('2') ? null : "nom par défaut sans numéro : " + DeskMath.Name("", 1))
+            ?? Eq(DeskMath.DotsWidth(1), 20.0, "un point") ?? Eq(DeskMath.DotsWidth(3), 46.0, "trois points")
+            ?? (DeskMath.DotsWidth(DeskMath.MaxDots + 5) > DeskMath.DotsWidth(DeskMath.MaxDots) ? "trop de bureaux : l'indicateur s'élargit au lieu d'écrire le nombre" : null));
         yield return Check("Keys_NormalWindowNotElevated", () =>
             Eq(KeyHook.IsElevated(GetShellWindow()), false, "le bureau de Windows passe pour administrateur")
             ?? Eq(KeyHook.IsWindowsSwitcher(GetShellWindow()), false, "le bureau passe pour l'Alt+Tab de Windows"));

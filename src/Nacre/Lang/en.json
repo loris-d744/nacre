@@ -640,5 +640,19 @@
    "Vue d'ensemble" : "Overview",
    "Vue d'ensemble de Nacre" : "Nacre overview",
    "Vue d'ensemble des fenêtres" : "Window overview",
-   "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows." : "Windows + Tab spreads all your windows across the screen. When off, it opens the Windows Task View."
+   "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows." : "Windows + Tab spreads all your windows across the screen. When off, it opens the Windows Task View.",
+   "Bureau {0}" : "Desktop {0}",
+   "Bureau {0} sur {1}" : "Desktop {0} of {1}",
+   "Nouveau bureau" : "New desktop",
+   "Fermer ce bureau" : "Close this desktop",
+   "Aucune fenêtre" : "No windows",
+   "Déplacer vers" : "Move to",
+   "Bureaux virtuels" : "Virtual desktops",
+   "Bureaux virtuels de Nacre" : "Nacre virtual desktops",
+   "Le bureau glisse quand tu changes, des points montrent où tu es. Éteints, Windows reprend ses bureaux et ses raccourcis." : "The screen slides when you switch, and dots show where you are. When off, Windows takes back its desktops and shortcuts.",
+   "Points dans le dock" : "Dots in the dock",
+   "Dans la barre, ils s'ajoutent et se retirent avec « Modifier la disposition… »." : "In the bar, add or remove them with “Edit layout…”.",
+   "Ctrl + Windows + ← ou → : bureau voisin. Ctrl + Windows + D : nouveau bureau. Ctrl + Windows + F4 : fermer le bureau. Dans la vue d'ensemble, glisse une fenêtre sur un bureau pour l'y envoyer." : "Ctrl + Windows + ← or →: next desktop. Ctrl + Windows + D: new desktop. Ctrl + Windows + F4: close the desktop. In the overview, drag a window onto a desktop to send it there.",
+   "Cette version de Windows n'est pas reconnue : Windows garde ses bureaux virtuels." : "This version of Windows is not recognized: Windows keeps its virtual desktops.",
+   "Molette : bureau voisin. Clic droit : nouveau bureau." : "Scroll: next desktop. Right-click: new desktop."
 }

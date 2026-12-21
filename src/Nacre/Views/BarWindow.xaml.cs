@@ -64,6 +64,8 @@ public partial class BarWindow : Window
         SourceInitialized += OnSourceInitialized;
         foreach (var s in new[] { LeftShadow, RightShadow, ShellShadow, BarShadow }) Glass.HollowShadow(s);
         BuildCorners();
+        DesksHost.Content = _elements.Create(BarTypes.Desktops, IconSize);
+        Desks.Changed += () => { DesksHost.Visibility = ShowDesksButton ? Visibility.Visible : Visibility.Collapsed; if (!IsBarMode) ResizeShell(); };
         InitAutoHide();
         ApplyTheme();
         Theme.Changed += ApplyTheme;
@@ -106,6 +108,7 @@ public partial class BarWindow : Window
         Resources["DockButtonHeight"] = IconSize + 26;
         Shell.Height = DockHeight;
         OverviewButton.Visibility = ShowOverviewButton ? Visibility.Visible : Visibility.Collapsed;
+        DesksHost.Visibility = ShowDesksButton ? Visibility.Visible : Visibility.Collapsed;
         ShellShadow.CornerRadius = new CornerRadius(30 * Glass.Roundness);
         ApplyCornerTheme();
         // Dock ou barre : l'un ou l'autre s'affiche (les réglages des deux restent gardés)
@@ -306,11 +309,13 @@ public partial class BarWindow : Window
 
     /// <summary>Le bouton de la vue d'ensemble, à côté de la flèche des applis.</summary>
     private static bool ShowOverviewButton => Theme.Current is { Overview: true, OverviewButton: true };
+    /// <summary>Les points des bureaux virtuels, juste avant ce bouton.</summary>
+    private static bool ShowDesksButton => Theme.Current.DesktopsButton && Desks.Enabled;
 
     private double TargetWidth()
     {
         int running = _running.Count(r => !_removing.Contains(r));
-        double w = 24 + _pinned.Count * DockSlot + (running > 0 ? 17 + running * DockSlot : 0) + 17 + DockSlot + (ShowOverviewButton ? DockSlot : 0);
+        double w = 24 + _pinned.Count * DockSlot + (running > 0 ? 17 + running * DockSlot : 0) + 17 + DockSlot + (ShowOverviewButton ? DockSlot : 0) + (ShowDesksButton ? BarElements.DesksWidth(IconSize) : 0);
         return w;
     }
 

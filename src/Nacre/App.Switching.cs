@@ -19,27 +19,33 @@ public partial class App
         };
         WindowOrder.Touch(Native.NativeMethods.GetForegroundWindow());
         _keys.Command += OnKeyCommand;
+        Desks.Start();
         Theme.Changed += ApplySwitching;
         ApplySwitching();
         _keys.Start();
     }
 
-    /// <summary>Les interrupteurs des Paramètres : coupés, Windows reprend Alt+Tab et Windows+Tab tout de suite.</summary>
+    /// <summary>Les interrupteurs des Paramètres : coupés, Windows reprend Alt+Tab, Windows+Tab et ses bureaux tout de suite.</summary>
     private void ApplySwitching()
     {
         var t = Theme.Current;
-        _keys.Configure(t.AltTab, t.Overview);
+        _keys.Configure(t.AltTab, t.Overview, Desks.Enabled);
         if (!t.AltTab) _switcher?.Stop();
         if (!t.Overview) OverviewWindow.Dismiss();
     }
 
     private void OnKeyCommand(KeyCommand command)
     {
+        if (command is >= KeyCommand.DeskLeft) Desks.Trace("Clavier : " + command);
         if (_quitting) return;
         switch (command)
         {
             case KeyCommand.WinAlone: ToggleSearch(); return;
             case KeyCommand.Overview: ToggleOverview(); return;
+            case KeyCommand.DeskLeft: Desks.Go(-1); return;
+            case KeyCommand.DeskRight: Desks.Go(+1); return;
+            case KeyCommand.DeskNew: Desks.New(go: true); return;
+            case KeyCommand.DeskClose: Desks.Close(Desks.CurrentIndex); return;
             case KeyCommand.Begin or KeyCommand.BeginBack: OverviewWindow.Dismiss(); break;
         }
         (_switcher ??= new SwitcherWindow(_keys.StopChoosing)).Run(command);

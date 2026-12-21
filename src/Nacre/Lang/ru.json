@@ -640,5 +640,19 @@
    "Vue d'ensemble" : "Обзор окон",
    "Vue d'ensemble de Nacre" : "Обзор окон Nacre",
    "Vue d'ensemble des fenêtres" : "Обзор всех окон",
-   "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows." : "Windows + Tab раскладывает все окна на экране. Если выключено, открывается представление задач Windows."
+   "Windows + Tab étale toutes tes fenêtres à l'écran. Éteinte, c'est la vue des tâches de Windows." : "Windows + Tab раскладывает все окна на экране. Если выключено, открывается представление задач Windows.",
+   "Bureau {0}" : "Рабочий стол {0}",
+   "Bureau {0} sur {1}" : "Рабочий стол {0} из {1}",
+   "Nouveau bureau" : "Новый рабочий стол",
+   "Fermer ce bureau" : "Закрыть этот рабочий стол",
+   "Aucune fenêtre" : "Нет окон",
+   "Déplacer vers" : "Переместить на",
+   "Bureaux virtuels" : "Виртуальные рабочие столы",
+   "Bureaux virtuels de Nacre" : "Виртуальные рабочие столы Nacre",
+   "Le bureau glisse quand tu changes, des points montrent où tu es. Éteints, Windows reprend ses bureaux et ses raccourcis." : "При переключении экран сдвигается, а точки показывают, где вы. Если выключено, Windows снова управляет рабочими столами и сочетаниями клавиш.",
+   "Points dans le dock" : "Точки в доке",
+   "Dans la barre, ils s'ajoutent et se retirent avec « Modifier la disposition… »." : "На панели их можно добавить или убрать через «Изменить расположение…».",
+   "Ctrl + Windows + ← ou → : bureau voisin. Ctrl + Windows + D : nouveau bureau. Ctrl + Windows + F4 : fermer le bureau. Dans la vue d'ensemble, glisse une fenêtre sur un bureau pour l'y envoyer." : "Ctrl + Windows + ← или →: соседний рабочий стол. Ctrl + Windows + D: новый рабочий стол. Ctrl + Windows + F4: закрыть рабочий стол. В обзоре перетащите окно на рабочий стол, чтобы перенести его туда.",
+   "Cette version de Windows n'est pas reconnue : Windows garde ses bureaux virtuels." : "Эта версия Windows не распознана: Windows сохраняет свои виртуальные рабочие столы.",
+   "Molette : bureau voisin. Clic droit : nouveau bureau." : "Колесо: соседний рабочий стол. Правый клик: новый рабочий стол."
 }

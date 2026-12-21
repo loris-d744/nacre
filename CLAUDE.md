@@ -41,6 +41,9 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - Alt+Tab et vue d'ensemble : `App.Switching.cs` (branchement), `Views/SwitcherWindow.cs` (carrousel), `Views/OverviewWindow.cs`,
     `Views/LiveTile.cs` (aperçu en direct), `Services/KeyHook.cs` + `KeyLogic.cs` (clavier), `WindowOrder.cs`, `WindowLayout.cs`.
     Mode d'emploi dans `docs/feuille-de-route.md`.
+  - Bureaux virtuels : `Services/VirtualDesktops.cs` (**seul** fichier avec les fonctions cachées de Windows, repli si la version
+    n'est pas comprise), `Services/Desks.cs` (liste, actions, `DeskMath`), `Views/DesktopSlide.cs` (glissement). Mode d'emploi dans
+    `docs/feuille-de-route.md`.
   - `Views/Glass.cs` + `BlurBehind.cs` : l'effet verre (flou réel de Windows sous les verres flottants).
   - `Views/SafeArea.cs` : adaptation à l'écran. `Side()` garde le contenu dans une zone 16:9 centrale
     (écrans ultra-larges) ; `Fit` réduit l'heure et le menu de jeux sur les petits écrans.
@@ -94,7 +97,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 43/43`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 45/45`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
@@ -160,6 +163,13 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   les touches dès que l'Alt+Tab de Windows est devant) ouvrait le sien par-dessous. Nacre laisse donc faire Windows si Alt a été
   pressé sans qu'il le voie, si la fenêtre devant est administrateur, ou si l'Alt+Tab de Windows est déjà ouvert.
 - Essai par script : copie de debug avec `NACRE_TEST_TOUCHES=1` (accepte les touches simulées, ignorées sinon).
+
+### Bureaux virtuels (`Services/VirtualDesktops.cs`, `Views/DesktopSlide.cs`)
+- Les fenêtres « outils » de Nacre sont sur tous les bureaux ; les autres (Paramètres…) restent sur le bureau où elles ont été ouvertes.
+- La fenêtre du glissement est exclue des captures pendant les deux photos (sinon la 2e photo la contiendrait) : un outil de capture
+  d'écran ne la voit qu'une fois le glissement commencé. Ne pas en conclure qu'il n'y a pas d'animation : regarder `NACRE_TEST_BUREAUX`.
+- Après un changement de bureau, Windows donne la main à une fenêtre du nouveau : la vue d'ensemble ignore cette perte de main un instant
+  (`_holdUntil`) puis la reprend.
 
 ### Tests à l'écran
 - Les captures de l'outil de contrôle de l'ordinateur masquent par un rectangle gris les fenêtres non

@@ -408,6 +408,12 @@ public partial class App : Application
                 var aumid = WindowTracker.AppUserModelId(h);
                 sb.AppendLine($"{title} | exe={exe} | aumid={aumid} | appli={Library.FindApp(exe, aumid)?.Name ?? "(aucune)"}");
             }
+            sb.AppendLine();
+            sb.AppendLine($"=== BUREAUX VIRTUELS (version de Windows comprise : {VirtualDesktops.Available})");
+            var shown = VirtualDesktops.Current();
+            var all = WindowTracker.Enumerate(allDesktops: true).Select(w => VirtualDesktops.DesktopOf(w.hwnd)).ToList();
+            foreach (var d in VirtualDesktops.List())
+                sb.AppendLine($"{d.Index + 1}. {DeskMath.Name(d.Name, d.Index)}{(d.Id == shown ? " (affiché)" : "")} | fenêtres={all.Count(id => id == d.Id)}");
         }
         catch (Exception ex) { sb.AppendLine("ERREUR : " + ex); }
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(reportPath))!);
@@ -445,7 +451,7 @@ public partial class App : Application
     {
         if (_quitting) return;
         _quitting = true;
-        try { _keys.Dispose(); _switcher?.Stop(); } catch (Exception ex) { Log(ex); }
+        try { _keys.Dispose(); _switcher?.Stop(); VirtualDesktops.Stop(); } catch (Exception ex) { Log(ex); }
         try { _libWatcher?.Dispose(); _edges.Stop(); } catch (Exception ex) { Log(ex); }
         try { Advanced.Stop(); FullScreen.Stop(); } catch (Exception ex) { Log(ex); }
         try { Tray.Dispose(); } catch (Exception ex) { Log(ex); }
