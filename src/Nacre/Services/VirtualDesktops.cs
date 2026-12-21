@@ -62,6 +62,9 @@ internal static class VirtualDesktops
         return obj!;
     }
 
+    /// <summary>Windows prévient Nacre des changements (sinon Nacre regarde à chaque changement de fenêtre au premier plan).</summary>
+    public static bool Listening => _cookie != 0;
+
     /// <summary>Être prévenu par Windows. Facultatif : si ça échoue, Nacre regarde à chaque changement de fenêtre au premier plan.</summary>
     private static void Listen(IServiceProvider10 shell)
     {

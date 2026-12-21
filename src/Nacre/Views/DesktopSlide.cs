@@ -165,6 +165,7 @@ internal sealed class DesktopSlide : Window
         var clock = System.Diagnostics.Stopwatch.StartNew();
         int frames = 0;
         double worst = 0, last = 0;
+        int previous = 0;
         while (!_done)
         {
             DwmFlush();
@@ -173,6 +174,8 @@ internal sealed class DesktopSlide : Window
             last = now;
             frames++;
             int shift = (int)Math.Round(curve(t) * distance) * -_dir;
+            if (shift == previous && t < 1) continue; // au départ et à l'arrivée, plusieurs images au même pixel
+            previous = shift;
             // La nouvelle page d'abord : entre les deux appels, elles se chevauchent un instant au lieu de laisser voir un trou
             const uint flags = 0x1 | 0x4 | 0x10 | 0x200 | 0x4000; // NOSIZE, NOZORDER, NOACTIVATE, NOOWNERZORDER, ASYNCWINDOWPOS (ne pas attendre)
             SetWindowPos(pages.next, IntPtr.Zero, start + shift, 0, 0, 0, flags);

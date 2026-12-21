@@ -142,6 +142,13 @@ envoyer (ou clic droit « Déplacer vers »). Pas de fond d'écran différent pa
 - **Pour vérifier** : `Nacre.exe --diagnostic` liste les bureaux (sans titres de fenêtres). Copie de debug : `NACRE_TEST_BUREAUX=<fichier>`
   note chaque action (touche, glissement, photos) ; avec `NACRE_TEST_TOUCHES=1`, les raccourcis simulés marchent.
 - **Mesuré** au repos (copie de debug, 3 bureaux) : 0,67 s de processeur par minute, 96 Mo.
+- **Passe d'optimisation** (21/12/2026, version normale, 2 bureaux, 3440×1440 à 165 Hz) : au repos, rien de mesurable
+  (0,67 s/min avec les bureaux, 0,84 sans : le bruit d'une mesure à l'autre va de 0,67 à 0,91) et 3 Mo. Avant → après :
+  10 changements de bureau 0,38 → 0,52 s de processeur (bruit ; surtout les deux photos de l'écran), mémoire privée ~310 Mo
+  sans hausse ; vue d'ensemble ouverte 0,08 → 0,09 s en 15 s. Retiré : relecture des bureaux à chaque fenêtre mise au premier
+  plan quand Windows prévient déjà (`VirtualDesktops.Listening`), question « quel bureau ? » posée à Windows pour chaque fenêtre
+  toutes les 1,2 s dans la vue d'ensemble (`Desks._deskOf`, vidé par les avis de Windows), déplacements de page au même pixel,
+  textes de `Desks.Trace` préparés dans la version normale (`[Conditional("DEBUG")]`).
 - **Vérifié à l'écran** (3440×1440, Insider 26300) : Ctrl+Win+D/←/→/F4, glissement, clic sur un point de la barre, vue d'ensemble
   (vignettes, clic, glisser une fenêtre, fermer un bureau), points dans les 3 ambiances en Dock et en Barre.
 - **Pas vérifié** : autres versions de Windows (repli prévu, non essayé), petits écrans, vrai clavier (touches simulées), molette et

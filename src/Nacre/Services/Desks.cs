@@ -55,6 +55,7 @@ public static class Desks
         if (TraceFile is { Length: > 0 }) try { File.AppendAllText(TraceFile, $"{DateTime.Now:HH:mm:ss.fff} {what}\n"); } catch { }
     }
 #else
+    [System.Diagnostics.Conditional("DEBUG")] // le texte n'est même pas préparé dans la version normale
     internal static void Trace(string what) { }
 #endif
 
@@ -62,9 +63,9 @@ public static class Desks
 
     public static void Start()
     {
-        VirtualDesktops.Changed += Refresh;
+        VirtualDesktops.Changed += () => { _deskOf.Clear(); Refresh(); }; // une fenêtre a pu changer de bureau
         // Si les avis de Windows ne marchent pas : un changement de bureau change aussi la fenêtre au premier plan
-        FullScreen.Foreground += _ => Refresh();
+        FullScreen.Foreground += _ => { if (!VirtualDesktops.Listening) Refresh(); };
         Theme.Changed += Refresh;
         Refresh();
     }
@@ -145,6 +146,7 @@ public static class Desks
     {
         if (!Enabled || id == Guid.Empty) return false;
         bool ok = VirtualDesktops.Move(hwnd, id);
+        _deskOf.Remove(hwnd);
         Refresh();
         return ok;
     }
@@ -154,8 +156,19 @@ public static class Desks
     {
         var map = All.ToDictionary(d => d.Id, _ => new List<IntPtr>());
         if (!Enabled) return map;
+        // On ne demande à Windows que pour les nouvelles fenêtres : il prévient quand une fenêtre change de bureau (voir Start)
+        bool remember = VirtualDesktops.Listening;
+        var seen = new Dictionary<IntPtr, Guid>();
         foreach (var (h, _) in WindowTracker.Enumerate(allDesktops: true))
-            if (map.TryGetValue(VirtualDesktops.DesktopOf(h), out var l)) l.Add(h);
+        {
+            if (!remember || !_deskOf.TryGetValue(h, out var id)) id = VirtualDesktops.DesktopOf(h);
+            seen[h] = id;
+            if (map.TryGetValue(id, out var l)) l.Add(h);
+        }
+        _deskOf = seen; // les fenêtres fermées sont oubliées
         return map;
     }
+
+    /// <summary>Le bureau de chaque fenêtre, déjà demandé à Windows.</summary>
+    private static Dictionary<IntPtr, Guid> _deskOf = new();
 }
