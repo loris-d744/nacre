@@ -50,6 +50,22 @@ public static class Motion
     /// <summary>Tout l'écran se déplace (changement de bureau) : démarre doucement, accélère, ralentit avant de se poser.</summary>
     public static readonly MotionStep Slide = new(760, Curve.InOut);
 
+    // --- Fenêtres des autres applis (Services/WindowAnimations.cs) ---
+    /// <summary>Une fenêtre s'ouvre : elle grandit avec un tout petit rebond.</summary>
+    public static readonly MotionStep WindowOpen = new(420, Curve.Spring, 9, 12);
+    /// <summary>Une fenêtre se ferme : plus court que l'ouverture, sans rebond.</summary>
+    public static readonly MotionStep WindowClose = new(200, Curve.In);
+    /// <summary>Une fenêtre se réduit vers son icône.</summary>
+    public static readonly MotionStep WindowMinimize = new(380, Curve.InOut);
+    /// <summary>Une fenêtre ressort de son icône.</summary>
+    public static readonly MotionStep WindowRestore = new(360, Curve.Out);
+    /// <summary>Une fenêtre glisse vers sa nouvelle place (rangement, agrandir).</summary>
+    public static readonly MotionStep WindowPlace = new(300, Curve.Out);
+    /// <summary>Effet génie (plus long : la fenêtre s'aspire puis glisse dans l'icône).</summary>
+    public static readonly MotionStep WindowGenie = new(560, Curve.InOut);
+    /// <summary>Bascule en fermant.</summary>
+    public static readonly MotionStep WindowTilt = new(340, Curve.InOut);
+
     // --- Fondus ---
     public static readonly MotionStep FadeFast = new(130, Curve.Linear);
     public static readonly MotionStep Fade = new(200, Curve.Linear);

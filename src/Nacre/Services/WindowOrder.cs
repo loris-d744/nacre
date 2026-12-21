@@ -67,7 +67,7 @@ public static class WindowOrder
     public static void Activate(IntPtr hwnd)
     {
         if (!IsWindow(hwnd)) return;
-        if (IsIconic(hwnd)) ShowWindowAsync(hwnd, SW_RESTORE);
+        if (IsIconic(hwnd)) { WindowAnimations.Restoring(hwnd); ShowWindowAsync(hwnd, SW_RESTORE); }
         var popup = GetLastActivePopup(hwnd); // une question ouverte par l'appli passe avant sa fenêtre
         var target = popup != IntPtr.Zero && IsWindowVisible(popup) ? popup : hwnd;
 

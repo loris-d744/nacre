@@ -693,7 +693,7 @@ public partial class BarWindow
     private void Activate(DockEntry d)
     {
         if (d.Windows.Count == 0) { LaunchNew(d); return; }
-        foreach (var hw in d.Windows.Where(WindowTracker.IsMinimized)) ShowWindow(hw, SW_RESTORE);
+        foreach (var hw in d.Windows.Where(WindowTracker.IsMinimized)) { WindowAnimations.Restoring(hw); ShowWindow(hw, SW_RESTORE); }
         SetForegroundWindow(d.Windows[^1]);
         _lastForeground = d.Windows[^1];
     }

@@ -142,10 +142,15 @@ internal static class WindowSnap
         switch (command)
         {
             case KeyCommand.SnapUp:
-                if (!zoomed && resizable) { Remember(h); ShowWindow(h, SW_MAXIMIZE); Flash(work, IntPtr.Zero); }
+                if (!zoomed && resizable)
+                {
+                    Remember(h);
+                    WindowAnimations.Move(h, () => { ShowWindow(h, SW_MAXIMIZE); return true; });
+                    Flash(work, IntPtr.Zero);
+                }
                 return;
             case KeyCommand.SnapDown:
-                if (zoomed) { ShowWindow(h, SW_RESTORE); return; }
+                if (zoomed) { WindowAnimations.Move(h, () => { ShowWindow(h, SW_RESTORE); return true; }); return; }
                 if (VisibleRect(h, out var vis) && (SnapZones.SpotOf(vis, work) != SnapSpot.None || _before.ContainsKey(h))) GiveBack(h, work);
                 else ShowWindow(h, SW_MINIMIZE);
                 return;
@@ -168,12 +173,12 @@ internal static class WindowSnap
     }
 
     /// <summary>Rend à la fenêtre sa place d'avant, ou une place au milieu de l'écran.</summary>
-    private static void GiveBack(IntPtr h, RECT work)
+    private static void GiveBack(IntPtr h, RECT work) => WindowAnimations.Move(h, () =>
     {
         if (IsZoomed(h)) ShowWindow(h, SW_RESTORE);
-        if (_before.Remove(h, out var r)) SetWindowPos(h, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-        else Place(h, SnapZones.Centered(work));
-    }
+        if (_before.Remove(h, out var r)) return SetWindowPos(h, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        return Place(h, SnapZones.Centered(work));
+    });
 
     private static void Remember(IntPtr h, RECT? rect = null)
     {
@@ -187,8 +192,13 @@ internal static class WindowSnap
     {
         if (!IsWindow(h)) return;
         Remember(h, before);
-        if (IsZoomed(h)) ShowWindow(h, SW_RESTORE);
-        if (!Place(h, target)) _before.Remove(h); // refusé (administrateur) : rien n'a bougé
+        // Animé : la fenêtre glisse jusqu'à sa place (le déplacement lui-même se fait sur le fil des animations)
+        bool placed = WindowAnimations.Move(h, () =>
+        {
+            if (IsZoomed(h)) ShowWindow(h, SW_RESTORE);
+            return Place(h, target);
+        });
+        if (!placed) _before.Remove(h); // refusé (administrateur) : rien n'a bougé
     }
 
     private static bool Place(IntPtr h, RECT target)
@@ -243,7 +253,8 @@ internal static class WindowSnap
         "MultitaskingViewFrame", "ForegroundStaging", "TaskSwitcherWnd", "LockScreenControllerProxyWindow", "TopLevelWindowForOverflowXamlIsland",
     };
 
-    private static readonly StringBuilder _cls = new(64); // toujours sur le fil de l'interface
+    [ThreadStatic] private static StringBuilder? _clsBuffer; // une par fil (interface et animations des fenêtres)
+    private static StringBuilder _cls => _clsBuffer ??= new StringBuilder(64);
 
     /// <summary>Une vraie fenêtre d'appli : visible, avec un cadre, pas une fenêtre de Windows ni de Nacre.</summary>
     internal static bool IsAppWindow(IntPtr h)

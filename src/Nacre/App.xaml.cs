@@ -106,6 +106,7 @@ public partial class App : Application
         {
             Log(ev.ExceptionObject as Exception);
             try { Taskbar.Restore(); } catch { }
+            try { WindowAnimations.Emergency(); } catch { } // fenêtres cachées le temps d'une animation : rendues visibles
             try { WindowFrames.Stop(); WindowSnap.SetReplace(false); } catch { } // les fenêtres et l'accrochage de Windows comme avant
         };
         SessionEnding += (_, _) => Quit();
@@ -128,7 +129,7 @@ public partial class App : Application
             Advanced.All.Add(new AdvancedOption("essai", "Option d'essai", "Ne fait rien : sert à regarder cette page.", "Aucun, elle n'existe que dans la copie de debug.", _ => { }));
 #endif
         // Un plantage a laissé des fenêtres habillées ou l'accrochage de Windows coupé : on remet tout comme avant
-        try { WindowFrames.RecoverAfterCrash(); WindowSnap.RecoverAfterCrash(); } catch (Exception ex) { Log(ex); }
+        try { WindowFrames.RecoverAfterCrash(); WindowSnap.RecoverAfterCrash(); WindowAnimations.RecoverAfterCrash(); } catch (Exception ex) { Log(ex); }
         Advanced.All.Add(new AdvancedOption("snap.replace", "Remplacer l'accrochage de Windows",
             "Les zones de Nacre s'affichent dès que tu glisses une fenêtre, sans tenir Maj. L'accrochage de Windows (bords de l'écran, menu en haut) est coupé.",
             "Le réglage de Windows est coupé seulement tant que Nacre tourne, puis remis. Si Nacre plante, il est remis au prochain lancement de Nacre, ou en redémarrant la session.",
@@ -137,9 +138,22 @@ public partial class App : Application
             "La barre du haut des fenêtres prend la teinte sombre de l'ambiance. Les applis qui dessinent leur propre barre (navigateurs, Explorateur…) ne changent pas.",
             "Le texte d'une appli claire peut devenir moins lisible. Éteinte, ou si Nacre se ferme, chaque barre redevient comme avant ; après un plantage, au prochain lancement de Nacre.",
             WindowFrames.SetCaption));
+        Advanced.All.Add(new AdvancedOption("anim.genie", "Effet génie",
+            "Une fenêtre réduite s'aspire en entonnoir dans son icône du dock ou de la barre, et en ressort de la même façon.",
+            "Un peu plus de travail pour la carte graphique pendant une demi-seconde. Éteint, la réduction choisie dans « Fenêtres » revient.",
+            WindowAnimations.SetGenie));
+        Advanced.All.Add(new AdvancedOption("anim.fromicon", "Jaillir de l'icône",
+            "Une appli lancée depuis le dock ou la barre sort de son icône en grandissant, au lieu d'apparaître sur place.",
+            "Si une autre fenêtre s'ouvre juste après le lancement, c'est elle qui peut sortir de l'icône. Éteint, l'ouverture choisie dans « Fenêtres » revient.",
+            WindowAnimations.SetFromIcon));
+        Advanced.All.Add(new AdvancedOption("anim.tilt", "Bascule en fermant",
+            "Une fenêtre qu'on ferme se couche en arrière comme une carte, en s'effaçant.",
+            "Aucun pour les applis : seule une image de la fenêtre bouge. Éteint, la fermeture choisie dans « Fenêtres » revient.",
+            WindowAnimations.SetTilt));
         StartSwitching(); // avant FullScreen, qui prévient des changements de premier plan
         FullScreen.Start();
         Advanced.Start(id => Settings.AdvancedOn.Contains(id));
+        WindowAnimations.Refresh();
 
         _ = Library.LoadAsync();
         // Un jeu ou une appli installé(e) apparaît tout seul ; l'île et les notifications sortent des bords du haut
@@ -462,6 +476,7 @@ public partial class App : Application
     {
         if (_quitting) return;
         _quitting = true;
+        try { WindowAnimations.Stop(); } catch (Exception ex) { Log(ex); } // d'abord : aucune fenêtre ne doit rester cachée
         try { _keys.Dispose(); _switcher?.Stop(); VirtualDesktops.Stop(); WindowSnap.Stop(); WindowFrames.Stop(); } catch (Exception ex) { Log(ex); }
         try { _libWatcher?.Dispose(); _edges.Stop(); } catch (Exception ex) { Log(ex); }
         try { Advanced.Stop(); FullScreen.Stop(); } catch (Exception ex) { Log(ex); }

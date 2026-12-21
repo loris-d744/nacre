@@ -22,6 +22,11 @@ public partial class App
         Desks.Start();
         WindowSnap.Start();
         WindowFrames.Start();
+        // Animations des fenêtres : l'icône vers laquelle une fenêtre se réduit, Alt + F4 (photo avant la fermeture)
+        WindowAnimations.IconOf = h => _bar?.IconRectOf(h);
+        KeyHook.CloseKey = () => WindowAnimations.Closing(Native.NativeMethods.GetForegroundWindow());
+        Theme.Changed += WindowAnimations.Refresh;
+        FullScreen.Changed += WindowAnimations.Refresh;
         Theme.Changed += ApplySwitching;
         ApplySwitching();
         _keys.Start();

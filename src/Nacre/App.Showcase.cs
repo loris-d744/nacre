@@ -61,7 +61,7 @@ public partial class App
             {
                 var sw = SettingsWindow.Open(show: false, page: page);
                 sw.Show();
-                await Task.Delay(1500);
+                await Task.Delay(page == "Fenêtres" ? 2300 : 1500); // Fenêtres : l'aperçu des animations, fenêtre revenue à sa place
                 Save((FrameworkElement)sw.Content, Path.Combine(dir, name + ".png"));
                 var scroll = All<System.Windows.Controls.ScrollViewer>(sw).First(s => s.Content is System.Windows.Controls.Border);
                 Save((FrameworkElement)scroll.Content, Path.Combine(dir, name + "-page.png"));

@@ -39,7 +39,7 @@
 | 2 | **Alt+Tab et vue d'ensemble** | Sélecteur de fenêtres avec aperçus en direct, vue de toutes les fenêtres ouvertes | Fait (20/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
-| 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | À faire |
+| 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | À faire |
 | 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | À faire |
 | 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | À faire |
@@ -214,6 +214,60 @@ l'ambiance, **coins selon l'ambiance**, et **barres de titre teintées** en opti
   par-dessus, réduit à un cadre fin (`SetWindowRgn`) pour qu'un clic dans la fenêtre l'atteigne. WPF refuse `WS_EX_LAYERED` sur une
   fenêtre sans `AllowsTransparency` (il le retire, même en bloquant `WM_STYLECHANGING`) : pas de calque « traversable » à moindre coût.
   `WindowFromPoint` ne saute jamais les fenêtres « traversables » : pour vérifier, faire un vrai clic.
+
+## Animations des fenêtres (tâche 5) : comment s'en servir
+
+**Choix de l'utilisateur (21/12/2026) :** ouverture **selon l'ambiance** (Nacre grandit avec un petit rebond, Aurore monte
+doucement, Rétro s'ouvre en quelques images), réduction : la fenêtre **rétrécit en volant** vers son icône du dock ou de la barre,
+rangement et agrandissement : la fenêtre **glisse à sa place**. En plus, **plusieurs styles au choix** dans l'onglet « Fenêtres »
+(ouverture : zoom doux, monte un peu, fondu, glisse depuis le bas, rebond, rétro ; réduction : vole vers l'icône, fondu sur place,
+descend et s'efface) et trois **options avancées** éteintes par défaut : « Effet génie » (`anim.genie`), « Jaillir de l'icône »
+(`anim.fromicon`), « Bascule en fermant » (`anim.tilt`).
+
+- **Principe** (`Services/WindowAnimations.cs`) : on ne touche jamais à l'intérieur des applis. Une fenêtre « hôte » transparente
+  de tout l'écran (que la souris traverse) montre une **vignette DWM** de la fenêtre (`DwmRegisterThumbnail`), déplacée image par
+  image ; pendant ce temps la vraie fenêtre est rendue invisible (`WS_EX_LAYERED`, opacité 0 : classe `Hidden`), puis remise à la
+  fin. Fil à part, réglé sur l'écran par `DwmFlush` (165 images/s ici) : le fil de WPF n'est jamais bloqué, l'appli s'ouvre aussi
+  vite qu'avant.
+- **Calculs purs** (`Services/WindowFx.cs`, testés) : `WindowFxMath.Frame(effet, v, taille, fenêtre, autre, morceaux)` donne les
+  morceaux à dessiner (v = 1 : à sa place, 0 : partie / sur l'icône / à l'ancienne place). Génie = 40 bandes en entonnoir, bascule
+  = 24 bandes en perspective (plus de bandes : moins d'images par seconde, c'est DWM qui compose). `OpenFx`, `StepsOf`,
+  `MinimizeFx`, `OpenStyles`, `MinimizeStyles` traduisent les réglages. Durées et courbes : `Motion.WindowOpen`, `WindowClose`,
+  `WindowMinimize`, `WindowRestore`, `WindowPlace`, `WindowGenie`, `WindowTilt`, adaptées au caractère de l'ambiance et au réglage
+  « Animations » (réduites : tout en 160 ms ; aucune : rien ne bouge).
+- **Évènements** : Windows prévient de la création, de l'affichage, du masquage, de la destruction, de la réduction, du
+  dévoilement (`UNCLOAKED`, applis du Store) d'une fenêtre. Dès sa **création**, Nacre coupe l'animation de Windows pour cette
+  fenêtre (`DWMWA_TRANSITIONS_FORCEDISABLED`, marche sur les fenêtres des autres) et la rend invisible : sinon l'animation
+  d'ouverture de Windows se superpose à celle de Nacre (image doublée) ou la fenêtre paraît une image en entier. Filet : rendue
+  visible au bout de 1,5 s si elle ne s'est pas montrée. Agrandir par le bouton de la barre de titre : `LOCATIONCHANGE`, écouté
+  seulement pour l'appli au premier plan.
+- **Fermeture** : une fenêtre détruite n'a plus d'image. Nacre la **photographie** quand on s'apprête à la fermer (clic sur la
+  croix : `CAPTURESTART` + `WM_NCHITTEST` = `HTCLOSE` ; Alt+F4 : `KeyCommand.CloseKey` ; croix du dock, de la vue d'ensemble :
+  `WindowTracker.Close`) et c'est la photo qui s'anime.
+- **Réduction et retour** : la vignette d'une fenêtre réduite garde son image. La cible est l'icône (`BarWindow.IconRectOf`, lue
+  par `WindowAnimations.IconOf`), sinon le bas de l'écran au milieu. Quand Nacre rend lui-même une fenêtre (dock, barre, Alt+Tab),
+  il appelle `WindowAnimations.Restoring(h)` **avant** `SW_RESTORE` pour qu'elle ne paraisse pas un instant à sa place.
+- **Rangement** : `WindowAnimations.Move(h, () => …)` entoure tout déplacement fait par Nacre (`WindowSnap.Move`, Windows + ↑/↓,
+  `GiveBack`) : vignette à l'ancienne place, déplacement, glissement vers la nouvelle.
+- **Jamais pendant un jeu ou une vidéo en plein écran** (`FullScreen.Changed` → `Refresh`) ; fenêtres administrateur : Windows
+  refuse, elles gardent les animations de Windows. **Remise comme avant** : `Stop()` à la fermeture de Nacre, `Emergency()` en cas
+  de plantage, marque « winanim » dans `a-remettre.json` et `RecoverAfterCrash` au lancement suivant (animations de Windows
+  rendues, fenêtres restées invisibles remises). Après `Stop()`, `Refresh()` ne relance plus rien.
+- **Réglages** : `WindowAnimations`, `WindowOpenStyle`, `WindowMinimizeStyle`, `WindowPlaceAnimation` (onglet « Fenêtres », dans
+  `Styles.NotStyle`). Aperçu en direct : `MotionScene` (ouvre, réduit, rend, ferme puis rouvre une fausse fenêtre avec les vrais
+  calculs de `WindowFxMath`), bouton « Revoir ».
+- **Essai par script** : copie de debug avec `NACRE_TEST_ANIMATIONS=<fichier>` : chaque animation y écrit son effet, son nombre
+  d'images, sa durée et le plus grand trou entre deux images.
+- **Vérifié à l'écran** (copie de debug, Insider 26300, 165 Hz) : 3440×1440 et 1280×720 ; ambiances Nacre (zoom avec rebond,
+  ~165 images/s), Aurore (monte doucement), Rétro (6 crans) ; modes Barre et Dock (la fenêtre vole dans son icône) ; génie (~140
+  images/s) et bascule ; animations réduites et aucune ; fenêtre de test, Bloc-notes, Explorateur, Calculatrice (appli du Store) :
+  ouvrir, réduire, rendre, agrandir, Alt+F4, croix ; fenêtre toujours visible et à sa place à la fin.
+- **Pas vérifié** : « Jaillir de l'icône » avec un vrai clic dans le dock, vrais jeux et vidéos en plein écran pendant une
+  animation, fenêtre administrateur, plusieurs écrans, écran agrandi (125 %, 150 %).
+- **Limites** : une fermeture sans geste visible (Ctrl+W, menu Fichier › Quitter, appli qui se ferme seule) n'est pas animée (pas
+  de photo à temps) ; la vignette n'a ni l'ombre ni les coins arrondis de Windows pendant l'animation ; les applis qui se dessinent
+  elles-mêmes en transparence sont laissées telles quelles.
+- **À la prochaine version** : présenter les animations des fenêtres dans le `README.md`.
 
 ## Limites à garder en tête
 

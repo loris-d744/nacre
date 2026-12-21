@@ -60,6 +60,8 @@ public static class Styles
         nameof(ThemeSettings.Desktops), nameof(ThemeSettings.DesktopsButton),
         nameof(ThemeSettings.Snap), nameof(ThemeSettings.SnapLayout), nameof(ThemeSettings.SnapKeys),
         nameof(ThemeSettings.WindowBorder), nameof(ThemeSettings.WindowCorners),
+        nameof(ThemeSettings.WindowAnimations), nameof(ThemeSettings.WindowOpenStyle), nameof(ThemeSettings.WindowMinimizeStyle),
+        nameof(ThemeSettings.WindowPlaceAnimation),
     };
 
     /// <summary>

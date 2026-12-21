@@ -683,6 +683,105 @@ public static class SelfTests
             return Eq(N(0, 1, 0), 1, "droite") ?? Eq(N(2, 1, 0), 3, "bout de ligne") ?? Eq(N(0, -1, 0), 0, "début") ?? Eq(N(2, 0, 1), 4, "bas") ?? Eq(N(3, 0, -1), 0, "haut")
                 ?? Eq(N(4, 0, 1), 4, "tout en bas") ?? Eq(N(-1, 1, 0), 0, "rien de choisi") ?? Eq(WindowLayout.Neighbour(Array.Empty<System.Windows.Rect>(), -1, 1, 0), -1, "aucune");
         });
+        // --- Animations des fenêtres (tâche 5) ---
+        var winBox = new System.Windows.Rect(400, 200, 1200, 800);
+        var iconBox = new System.Windows.Rect(950, 1380, 56, 56);
+        var picSize = new System.Windows.Size(1200, 800);
+        var allFx = Enum.GetValues<WindowFx>();
+        System.Windows.Rect Seen(FxPiece[] p, int n)
+        {
+            var u = System.Windows.Rect.Empty;
+            for (int i = 0; i < n; i++) if (p[i].Opacity > 0 && !p[i].Dest.IsEmpty) u.Union(p[i].Dest);
+            return u;
+        }
+        static bool Near(System.Windows.Rect a, System.Windows.Rect b, double px = 1.01) =>
+            Math.Abs(a.Left - b.Left) <= px && Math.Abs(a.Top - b.Top) <= px && Math.Abs(a.Right - b.Right) <= px && Math.Abs(a.Bottom - b.Bottom) <= px;
+        yield return Check("WindowFx_EndsAtPlace", () =>
+        {
+            foreach (var fx in allFx)
+            {
+                var p = new FxPiece[48];
+                WindowFxMath.Frame(fx, 1, picSize, winBox, fx == WindowFx.Move ? new System.Windows.Rect(0, 0, 300, 300) : iconBox, p);
+                int n = WindowFxMath.PiecesOf(fx);
+                if (!Near(Seen(p, n), winBox)) return $"{fx} : {Seen(p, n)} au lieu de la fenêtre";
+                for (int i = 0; i < n; i++) if (p[i].Opacity < 0.999) return $"{fx} : morceau {i} pas opaque ({p[i].Opacity:0.##})";
+            }
+            return null;
+        });
+        yield return Check("WindowFx_GoneAtZero", () =>
+        {
+            foreach (var fx in allFx.Where(f => f != WindowFx.Move))
+            {
+                var p = new FxPiece[48];
+                WindowFxMath.Frame(fx, 0, picSize, winBox, iconBox, p);
+                if (!Seen(p, WindowFxMath.PiecesOf(fx)).IsEmpty) return $"{fx} : encore visible à 0";
+            }
+            return null;
+        });
+        yield return Check("WindowFx_FlyAndMove", () =>
+        {
+            var p = new FxPiece[1];
+            WindowFxMath.Frame(WindowFx.Fly, 0.01, picSize, winBox, iconBox, p);
+            var inIcon = iconBox; inIcon.Inflate(14, 14);
+            if (!inIcon.Contains(p[0].Dest)) return $"vole : {p[0].Dest} hors de l'icône";
+            if (Math.Abs(p[0].Dest.Width / p[0].Dest.Height - 1.5) > 0.05) return "vole : proportions perdues";
+            var old = new System.Windows.Rect(0, 0, 640, 480);
+            WindowFxMath.Frame(WindowFx.Move, 0, picSize, winBox, old, p);
+            return Near(p[0].Dest, old) ? null : $"rangement : départ {p[0].Dest} au lieu de {old}";
+        });
+        yield return Check("WindowFx_Genie_NoGaps", () =>
+        {
+            int n = WindowFxMath.PiecesOf(WindowFx.Genie);
+            var p = new FxPiece[n];
+            var above = new System.Windows.Rect(950, 4, 56, 56); // barre en haut
+            var outer = System.Windows.Rect.Union(winBox, iconBox); outer.Union(above); outer.Inflate(1, 1);
+            foreach (var icon in new[] { iconBox, above })
+                foreach (var v in new[] { 1, 0.8, 0.55, 0.3, 0.1 })
+                {
+                    WindowFxMath.Frame(WindowFx.Genie, v, picSize, winBox, icon, p);
+                    var seen = p.Where(x => x.Opacity > 0 && !x.Dest.IsEmpty).OrderBy(x => x.Dest.Top).ToList();
+                    if (seen.Count == 0) return $"v={v} : rien de visible";
+                    for (int i = 0; i < seen.Count; i++)
+                    {
+                        if (!outer.Contains(seen[i].Dest)) return $"v={v} : morceau hors du trajet {seen[i].Dest}";
+                        if (seen[i].Dest.Width > winBox.Width + 0.5) return $"v={v} : plus large que la fenêtre";
+                        if (i > 0 && Math.Abs(seen[i].Dest.Top - seen[i - 1].Dest.Bottom) > 0.01) return $"v={v} icône {(icon == above ? "en haut" : "en bas")} : fente entre deux bandes";
+                        if (i > 0 && Math.Abs(seen[i].Source.Top - seen[i - 1].Source.Bottom) > 0.01) return $"v={v} : image découpée de travers";
+                    }
+                }
+            return null;
+        });
+        yield return Check("WindowFx_Tilt_Perspective", () =>
+        {
+            int n = WindowFxMath.PiecesOf(WindowFx.Tilt);
+            var p = new FxPiece[n];
+            WindowFxMath.Frame(WindowFx.Tilt, 0.5, picSize, winBox, iconBox, p);
+            var seen = p.Where(x => x.Opacity > 0 && !x.Dest.IsEmpty).OrderBy(x => x.Dest.Top).ToList();
+            if (seen.Count < n / 2) return "trop peu de bandes visibles";
+            if (seen[0].Dest.Width >= seen[^1].Dest.Width) return "le haut n'est pas plus étroit que le bas";
+            if (seen[0].Dest.Top <= winBox.Top || Math.Abs(seen[^1].Dest.Bottom - winBox.Bottom) > 1) return "ne pivote pas autour du bas";
+            return seen.All(x => x.Dest.Left >= winBox.Left - 0.5 && x.Dest.Right <= winBox.Right + 0.5) ? null : "déborde sur les côtés";
+        });
+        yield return Check("WindowFx_Choices", () =>
+            Eq(WindowFxMath.OpenFx("auto", "soft"), WindowFx.Rise, "Aurore") ?? Eq(WindowFxMath.OpenFx("auto", "bouncy"), WindowFx.Zoom, "Nacre")
+            ?? Eq(WindowFxMath.StepsOf("auto", "sharp"), 6, "Rétro saccadé") ?? Eq(WindowFxMath.StepsOf("zoom", "sharp"), 0, "zoom choisi")
+            ?? Eq(WindowFxMath.StepsOf("retro", "bouncy"), 6, "Rétro choisi") ?? Eq(WindowFxMath.OpenFx("??", "bouncy"), WindowFx.Zoom, "inconnu")
+            ?? Eq(WindowFxMath.MinimizeFx("fly", genie: true), WindowFx.Genie, "génie") ?? Eq(WindowFxMath.MinimizeFx("drop", false), WindowFx.Slide, "descend")
+            ?? Eq(WindowFxMath.MinimizeFx("??", false), WindowFx.Fly, "réduction inconnue")
+            ?? Eq(WindowFxMath.OpenStyles.Select(o => o.Id).Distinct().Count(), WindowFxMath.OpenStyles.Length, "choix en double"));
+        yield return Check("Keys_AltF4", () =>
+        {
+            var down = new HashSet<int>();
+            var k = new KeyLogic(down.Contains, () => false) { AltTab = true, Desktops = true };
+            down.Add(KeyLogic.Alt);
+            var d = k.Key(KeyLogic.F4, true);
+            if (d.Command != KeyCommand.CloseKey || d.Swallow || d.Mask) return $"Alt+F4 : {d}";
+            k.Key(KeyLogic.F4, false);
+            down.Add(KeyLogic.Ctrl);
+            if (k.Key(KeyLogic.F4, true).Command == KeyCommand.CloseKey) return "Ctrl+Alt+F4 compté comme fermeture";
+            down.Clear(); down.Add(KeyLogic.Ctrl); down.Add(KeyLogic.LWin);
+            return Eq(k.Key(KeyLogic.F4, true).Command, KeyCommand.DeskClose, "Ctrl+Windows+F4");
+        });
         yield return Check("Lang_SameKeys", () =>
         {
             Dictionary<string, string> Read(string code)

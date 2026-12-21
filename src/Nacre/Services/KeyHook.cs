@@ -37,6 +37,8 @@ public sealed class KeyHook : IDisposable
 
     /// <summary>Une commande du clavier. Toujours sur le fil de l'interface.</summary>
     public event Action<KeyCommand>? Command;
+    /// <summary>Alt + F4, appelé sur le fil du clavier, avant que la fenêtre ne le reçoive (rester très court).</summary>
+    public static Action? CloseKey;
 
     public KeyHook()
     {
@@ -119,7 +121,8 @@ public sealed class KeyHook : IDisposable
                 KeyDecision d;
                 lock (_lock) d = _logic.Key(vk, (int)wParam is WM_KEYDOWN or WM_SYSKEYDOWN);
                 if (d.Mask) TapMask();
-                if (d.Command != KeyCommand.None) Send(d.Command);
+                if (d.Command == KeyCommand.CloseKey) CloseKey?.Invoke(); // tout de suite : la fenêtre se ferme juste après
+                else if (d.Command != KeyCommand.None) Send(d.Command);
                 if (d.Swallow) return 1;
             }
         }

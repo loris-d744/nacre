@@ -371,6 +371,35 @@ public partial class BarWindow : Window
 
     private static DockEntry? EntryOf(object sender) => (sender as FrameworkElement)?.DataContext as DockEntry;
 
+    /// <summary>La place d'un élément à l'écran, en pixels (transformations comprises : loupe, dock qui glisse).</summary>
+    private static Rect? IconScreenRect(FrameworkElement? el)
+    {
+        if (el == null || !el.IsVisible || el.ActualWidth < 1 || PresentationSource.FromVisual(el) == null) return null;
+        return new Rect(el.PointToScreen(new Point(0, 0)), el.PointToScreen(new Point(el.ActualWidth, el.ActualHeight)));
+    }
+
+    /// <summary>
+    /// L'icône d'une fenêtre dans le dock ou la barre, en pixels : là où elle va quand on la réduit
+    /// (<see cref="WindowAnimations"/>). Le premier élément rencontré qui porte son entrée est l'icône entière.
+    /// </summary>
+    public Rect? IconRectOf(IntPtr h)
+    {
+        if (!IsVisible) return null;
+        FrameworkElement? found = null;
+        Walk(this);
+        return IconScreenRect(found);
+
+        void Walk(DependencyObject o)
+        {
+            for (int i = 0, n = VisualTreeHelper.GetChildrenCount(o); i < n && found == null; i++)
+            {
+                var child = VisualTreeHelper.GetChild(o, i);
+                if (child is FrameworkElement { DataContext: DockEntry d } fe && d.Windows.Contains(h) && fe.IsVisible && fe.ActualWidth > 0) { found = fe; return; }
+                Walk(child);
+            }
+        }
+    }
+
     private DockPreview? _preview;
 
     private void DockIcon_MouseEnter(object sender, MouseEventArgs e)
@@ -401,6 +430,7 @@ public partial class BarWindow : Window
         {
             // Pas ouverte : on la lance (l'icône saute, comme sur macOS)
             if (!IsBarMode) DockFx.Bounce(sender);
+            if (IconScreenRect(sender as FrameworkElement) is Rect icon) WindowAnimations.Launched(icon); // option « Jaillir de l'icône »
             LaunchNew(d);
             return;
         }
@@ -411,7 +441,7 @@ public partial class BarWindow : Window
             foreach (var h in d.Windows) WindowTracker.Minimize(h);
             return;
         }
-        foreach (var h in d.Windows.Where(WindowTracker.IsMinimized)) ShowWindow(h, SW_RESTORE);
+        foreach (var h in d.Windows.Where(WindowTracker.IsMinimized)) { WindowAnimations.Restoring(h); ShowWindow(h, SW_RESTORE); }
         SetForegroundWindow(d.Windows[^1]);
         _lastForeground = d.Windows[^1];
     }

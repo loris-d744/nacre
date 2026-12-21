@@ -44,6 +44,8 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - Rangement et habillage des fenêtres : `Services/SnapZones.cs` (calculs purs), `Services/WindowSnap.cs` (glisser avec Maj,
     Windows + flèches, `Recovery` : ce qu'il faut remettre après un plantage), `Views/SnapOverlay.cs` (zones à l'écran),
     `Services/WindowFrames.cs` (contour, coins, barre de titre par DWM). Mode d'emploi dans `docs/feuille-de-route.md`.
+  - Animations des fenêtres : `Services/WindowFx.cs` (calculs purs, testés), `Services/WindowAnimations.cs` (vignettes DWM
+    animées sur un fil à part, vraie fenêtre invisible pendant ce temps). Mode d'emploi dans `docs/feuille-de-route.md`.
   - Bureaux virtuels : `Services/VirtualDesktops.cs` (**seul** fichier avec les fonctions cachées de Windows, repli si la version
     n'est pas comprise), `Services/Desks.cs` (liste, actions, `DeskMath`), `Views/DesktopSlide.cs` (glissement). Mode d'emploi dans
     `docs/feuille-de-route.md`.
@@ -100,7 +102,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 49/49`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 56/56`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
@@ -183,6 +185,17 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - Jamais `AllowsTransparency` sur une fenêtre de tout l'écran : dessinée sans la carte graphique (2 s de processeur pour 6 glisser).
   Prendre `MakeSeeThrough`. Sans `AllowsTransparency`, WPF retire `WS_EX_LAYERED` : pour laisser passer les clics, réduire la
   fenêtre avec `SetWindowRgn` (cadre de l'éclair de Windows + flèches).
+
+### Animations des fenêtres (`Services/WindowAnimations.cs`)
+- `DWMWA_CLOAK` est refusé sur les fenêtres des autres applis : pour les cacher pendant l'animation, `WS_EX_LAYERED` + opacité 0
+  (leur vignette DWM reste visible). Ne pas toucher une fenêtre déjà « superposée » sans attributs lisibles (elle se dessine elle-même).
+- L'animation d'ouverture de Windows doit être coupée **dès la création** de la fenêtre (`EVENT_OBJECT_CREATE`) : à l'affichage,
+  c'est trop tard, les deux se superposent (image doublée, très visible en Rétro).
+- Une fenêtre détruite n'a plus de vignette : la fermeture anime une photo prise au geste (croix, Alt+F4, croix de Nacre).
+- Applis du Store (`ApplicationFrameWindow`) : encore voilées par Windows quand elles se montrent ou reviennent ; on attend
+  `EVENT_OBJECT_UNCLOAKED`.
+- Essai : copie de debug avec `NACRE_TEST_ANIMATIONS=<fichier>` (images, durée, plus grand trou pour chaque animation). Pour
+  filmer, capturer une petite zone de l'écran en vraie taille : une capture de tout l'écran prend ~35 ms et mélange les images.
 
 ### Tests à l'écran
 - Les captures de l'outil de contrôle de l'ordinateur masquent par un rectangle gris les fenêtres non

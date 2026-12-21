@@ -22,6 +22,8 @@ public enum KeyCommand
     DeskNew, DeskClose,
     /// <summary>Windows + ← / → / ↑ / ↓ : ranger la fenêtre au premier plan.</summary>
     SnapLeft, SnapRight, SnapUp, SnapDown,
+    /// <summary>Alt + F4 : la fenêtre devant va se fermer (laissée à Windows ; Nacre la photographie pour l'animer).</summary>
+    CloseKey,
 }
 
 /// <summary>Ce qu'il faut faire d'une touche.</summary>
@@ -121,6 +123,9 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, 
             _held.Add(vk);
             return new(true, true, snap); // touche vide : Windows voit un raccourci, pas « Windows seule »
         }
+
+        // Alt + F4 : Windows ferme la fenêtre, Nacre est seulement prévenu (jamais retenu)
+        if (down && vk == F4 && isDown(Alt) && !isDown(Ctrl) && !isDown(LWin) && !isDown(RWin)) return new(false, false, KeyCommand.CloseKey);
 
         if (vk != Tab || !down || isDown(Ctrl)) return default; // Ctrl+Alt+Tab et AltGr+Tab restent à Windows
         bool alt = isDown(Alt), win = isDown(LWin) || isDown(RWin);

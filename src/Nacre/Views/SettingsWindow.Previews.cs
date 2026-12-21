@@ -299,6 +299,122 @@ public static partial class SettingsWindow
         return scene;
     }
 
+    /// <summary>
+    /// Aperçu des animations des fenêtres : une fenêtre s'ouvre, se réduit dans son icône, en ressort puis se ferme, avec les
+    /// effets choisis (et ceux des options avancées). Joué une fois à l'affichage, puis avec le bouton.
+    /// </summary>
+    private static FrameworkElement MotionScene(ThemeSettings t, string? customWallpaper)
+    {
+        var wp = PreviewWallpaper(customWallpaper, t);
+        var accent = Theme.AccentOf(t);
+        var scene = new Grid { Width = SceneW, Height = SceneH, ClipToBounds = true };
+        scene.Children.Add(Backdrop(wp, accent));
+        // Le petit dock et l'icône de l'appli (la fenêtre passe devant le dock)
+        var dockRect = new Rect(SceneW / 2 - 70, SceneH - 40, 140, 32);
+        GlassPlate(scene, t, dockRect, 14, wp);
+        var canvas = new Canvas();
+        scene.Children.Add(canvas);
+        var icon = new Rect(SceneW / 2 - 12, SceneH - 36, 24, 24);
+        var iconDot = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(accent) };
+        Canvas.SetLeft(iconDot, icon.X); Canvas.SetTop(iconDot, icon.Y);
+        canvas.Children.Add(iconDot);
+
+        // La fenêtre, dessinée une fois en image : l'animation n'en bouge que des morceaux, comme pour les vraies
+        var win = new Rect(SceneW / 2 - 120, 22, 240, 130);
+        double corner = WindowFrames.CornerOf(t.Roundness) switch { 1 => 0, 3 => 3, _ => 7 };
+        if (!t.WindowCorners) corner = 7;
+        var mock = new Border
+        {
+            Width = win.Width, Height = win.Height, CornerRadius = new CornerRadius(corner), Background = Ui.B("#FF1E1E1E"),
+            BorderThickness = new Thickness(1), BorderBrush = t.WindowBorder ? new SolidColorBrush(accent) : Ui.B("#40FFFFFF"),
+        };
+        var inside = new Grid();
+        inside.Children.Add(new Border { Height = 18, VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(corner, corner, 0, 0), Background = Ui.B("#FF2C2C2C") });
+        for (int i = 0; i < 5; i++)
+            inside.Children.Add(new Border { Height = 6, Width = (win.Width - 40) * (1 - i * 0.15), CornerRadius = new CornerRadius(3), Background = i == 0 ? new SolidColorBrush(accent) : Ui.B("#30FFFFFF"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 32 + i * 16, 0, 0) });
+        mock.Child = inside;
+        mock.Measure(new Size(win.Width, win.Height));
+        mock.Arrange(new Rect(0, 0, win.Width, win.Height));
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)win.Width * 2, (int)win.Height * 2, 192, 192, PixelFormats.Pbgra32);
+        bmp.Render(mock);
+        bmp.Freeze();
+        var size = new Size(bmp.Width, bmp.Height); // en unités de l'image (le cadrage de l'ImageBrush se compte ainsi, pas en pixels)
+
+        var pieces = new FxPiece[48];
+        var rects = new System.Windows.Shapes.Rectangle[48];
+        for (int i = 0; i < rects.Length; i++)
+        {
+            rects[i] = new System.Windows.Shapes.Rectangle { Visibility = Visibility.Collapsed, Fill = new ImageBrush(bmp) { ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill } };
+            canvas.Children.Add(rects[i]);
+        }
+        void Show(WindowFx fx, double v)
+        {
+            int n = WindowFxMath.PiecesOf(fx);
+            WindowFxMath.Frame(fx, v, size, win, icon, pieces);
+            var part = pieces;
+            for (int i = 0; i < rects.Length; i++)
+            {
+                if (i >= n || part[i].Opacity <= 0 || part[i].Dest.IsEmpty) { rects[i].Visibility = Visibility.Collapsed; continue; }
+                var r = rects[i];
+                r.Visibility = Visibility.Visible;
+                r.Opacity = part[i].Opacity;
+                r.Width = part[i].Dest.Width; r.Height = Math.Max(0.5, part[i].Dest.Height + (n > 1 ? 0.6 : 0)); // bandes : sans fente
+                Canvas.SetLeft(r, part[i].Dest.X); Canvas.SetTop(r, part[i].Dest.Y);
+                ((ImageBrush)r.Fill).Viewbox = part[i].Source;
+            }
+        }
+
+        // Les quatre temps, avec les réglages en cours de choix (pas encore enregistrés)
+        var character = Motion.CharacterOf(t.Motion);
+        var open = WindowFxMath.OpenFx(t.WindowOpenStyle, t.Motion);
+        int steps = WindowFxMath.StepsOf(t.WindowOpenStyle, t.Motion);
+        var min = WindowFxMath.MinimizeFx(t.WindowMinimizeStyle, Advanced.IsRunning("anim.genie"));
+        bool fromIcon = Advanced.IsRunning("anim.fromicon"), tilt = Advanced.IsRunning("anim.tilt");
+        var plan = new (WindowFx fx, MotionStep step, bool appear, int steps, double pause)[]
+        {
+            fromIcon ? (WindowFx.Fly, Motion.WindowRestore, true, 0, 500) : (open, open == WindowFx.Pop ? Motion.Pop : Motion.WindowOpen, true, steps, 500),
+            (min, min == WindowFx.Genie ? Motion.WindowGenie : Motion.WindowMinimize, false, 0, 350),
+            (min, min == WindowFx.Genie ? Motion.WindowGenie : Motion.WindowRestore, true, 0, 500),
+            tilt ? (WindowFx.Tilt, Motion.WindowTilt, false, 0, 450) : (open, Motion.WindowClose, false, steps, 450),
+            (open, open == WindowFx.Pop ? Motion.Pop : Motion.WindowOpen, true, steps, 0), // et elle revient, pour ne pas laisser l'aperçu vide
+        };
+        int stage = -1;
+        double started = 0;
+        var clock = new System.Diagnostics.Stopwatch();
+        void Frame(object? s, EventArgs e)
+        {
+            double now = clock.Elapsed.TotalMilliseconds;
+            if (stage < 0 || stage >= plan.Length) return;
+            var (fx, step, appear, st, pause) = plan[stage];
+            var c = st > 0 ? character with { Steps = st } : character;
+            double ms = t.WindowAnimations ? Motion.Milliseconds(step.Ms, c, Theme.Animations) : 1;
+            double k = Math.Min(1, (now - started) / ms), p = Motion.Progress(step, k, c, t.WindowAnimations ? Theme.Animations : "none");
+            Show(fx, appear ? p : 1 - p);
+            if (now - started < ms + pause) return;
+            started = now;
+            if (++stage >= plan.Length) { CompositionTarget.Rendering -= Frame; clock.Stop(); }
+        }
+        void Play()
+        {
+            CompositionTarget.Rendering -= Frame;
+            stage = 0;
+            clock.Restart();
+            started = 0;
+            CompositionTarget.Rendering += Frame;
+        }
+        var again = new Button
+        {
+            Style = (Style)Application.Current.Resources["Flat"], HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 10, 10, 0),
+            Content = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 5, 12, 5), Background = Ui.B("#40000000"), Child = new TextBlock { Text = L.T("Revoir"), FontSize = 12 } },
+        };
+        again.Click += (_, _) => Play();
+        scene.Children.Add(again);
+        scene.Loaded += (_, _) => Play();
+        scene.Unloaded += (_, _) => CompositionTarget.Rendering -= Frame;
+        Show(open, 1); // au repos, la fenêtre est à sa place
+        return scene;
+    }
+
     private static FrameworkElement DockScene(ThemeSettings t, string? customWallpaper)
     {
         var wp = PreviewWallpaper(customWallpaper, t);

@@ -276,6 +276,14 @@ public sealed class ThemeSettings
     public bool WindowBorder { get; set; } = true;
     /// <summary>Coins des fenêtres selon l'arrondi de l'ambiance (droits, petits ou ronds).</summary>
     public bool WindowCorners { get; set; } = true;
+    /// <summary>Animations des fenêtres par Nacre (ouverture, fermeture, réduction, rangement) ; coupées, ce sont celles de Windows.</summary>
+    public bool WindowAnimations { get; set; } = true;
+    /// <summary>Ouverture et fermeture : « auto » (selon l'ambiance) ou un id de <see cref="Services.WindowFxMath.OpenStyles"/>.</summary>
+    public string WindowOpenStyle { get; set; } = "auto";
+    /// <summary>Réduction vers le dock : un id de <see cref="Services.WindowFxMath.MinimizeStyles"/>.</summary>
+    public string WindowMinimizeStyle { get; set; } = "fly";
+    /// <summary>Une fenêtre rangée ou agrandie glisse jusqu'à sa place.</summary>
+    public bool WindowPlaceAnimation { get; set; } = true;
 
     // --- Dynamic Island ---
     public bool IslandEnabled { get; set; } = true;

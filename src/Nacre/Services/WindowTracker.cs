@@ -98,7 +98,7 @@ public static class WindowTracker
             ShowWindow(hwnd, SW_MINIMIZE);
             return;
         }
-        if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
+        if (IsIconic(hwnd)) { WindowAnimations.Restoring(hwnd); ShowWindow(hwnd, SW_RESTORE); }
         SetForegroundWindow(hwnd);
     }
 
@@ -151,8 +151,12 @@ public static class WindowTracker
 
     public static void Minimize(IntPtr hwnd) => ShowWindow(hwnd, SW_MINIMIZE);
     public static void Maximize(IntPtr hwnd) { ShowWindow(hwnd, 3 /* SW_MAXIMIZE */); SetForegroundWindow(hwnd); }
-    public static void Restore(IntPtr hwnd) { ShowWindow(hwnd, SW_RESTORE); SetForegroundWindow(hwnd); }
-    public static void Close(IntPtr hwnd) => PostMessage(hwnd, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
+    public static void Restore(IntPtr hwnd) { WindowAnimations.Restoring(hwnd); ShowWindow(hwnd, SW_RESTORE); SetForegroundWindow(hwnd); }
+    public static void Close(IntPtr hwnd)
+    {
+        WindowAnimations.Closing(hwnd); // photo pour l'animation de fermeture
+        PostMessage(hwnd, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
+    }
 
     /// <summary>
     /// Termine de force les programmes de ces fenêtres (comme « Fin de tâche » du Gestionnaire des tâches).
