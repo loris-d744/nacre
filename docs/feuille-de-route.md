@@ -39,7 +39,7 @@
 | 2 | **Alt+Tab et vue d'ensemble** | Sélecteur de fenêtres avec aperçus en direct, vue de toutes les fenêtres ouvertes | Fait (20/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
-| 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
+| 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait et optimisé (21/12/2026, pas encore publié) |
 | 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | À faire |
 | 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | À faire |
 | 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | À faire |
@@ -265,6 +265,12 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
   d'images, sa durée et le plus grand trou entre deux images (et chaque image manquée, l'ordre des fenêtres au-dessus de l'hôte).
   Mesure (21/12/2026) : effets simples à chaque rafraîchissement (165/s, aucun trou de plus de 6 ms) ; génie ~140/s, les images
   manquées tombent au milieu de l'entonnoir, quand Windows recompose les 40 bandes (30 bandes ne font presque pas mieux).
+  La fin de chaque animation dit aussi combien de mémoire elle a créée (`Ko créés`).
+- **Passe d'optimisation** (21/12/2026, version normale installée, 3440×1440 à 165 Hz) : avant → après. Repos 0,30-0,45 → 0,23-0,33 s
+  de processeur par minute (rien de mesurable sur le fil des animations : il dort tant que rien ne bouge) ; scénario d'usage (3 ouvertures,
+  réductions, retours, fermetures, Bloc-notes, Explorateur) 0,70 → 0,78 s, dans le bruit (0,73-0,78 s avec les animations coupées) ;
+  ~5 ms de processeur par animation, inchangé. Mémoire créée par animation 7-8 Ko → 2 Ko : la liste des animations n'est plus recopiée et
+  le réglage de mouvement n'est plus recréé à chaque image. Mémoire privée stable (~300 Mo, comme sans animations).
 - **Vérifié à l'écran** (copie de debug, Insider 26300, 165 Hz) : 3440×1440 et 1280×720 ; ambiances Nacre (zoom avec rebond,
   ~165 images/s), Aurore (monte doucement), Rétro (6 crans) ; modes Barre et Dock (la fenêtre vole dans son icône) ; génie (~140
   images/s) et bascule ; animations réduites et aucune ; fenêtre de test, Bloc-notes, Explorateur, Calculatrice (appli du Store) :
