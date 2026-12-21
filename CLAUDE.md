@@ -16,6 +16,8 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - **Commits** : l'utilisateur reste l'auteur (l'e-mail no-reply GitHub est déjà configuré dans le dépôt).
   Ne pas utiliser `--author`. Finir le message par la ligne `Co-Authored-By:` de Claude.
 - **Une session par grande tâche**, qui commence par poser ses questions à l'utilisateur sous forme de **QCM** avant de coder.
+  Quand l'utilisateur a validé la tâche, la même session fait une **passe d'optimisation** (processeur et mémoire,
+  chiffres avant/après) avant la tâche suivante : règle 8 de `docs/feuille-de-route.md`.
 - Branche unique : `v1-bureau` (pas de `main`). On commit et on pousse directement dessus.
 - Ne pas déplacer de force un tag déjà publié : faire une nouvelle version (v1.02, v1.03…).
 - N'arrêter que les programmes qu'on a soi-même lancés.

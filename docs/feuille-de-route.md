@@ -25,6 +25,11 @@
 6. Textes traduits (en, zh, ru), `--tests` toujours au vert, avec de nouveaux tests pour la logique ajoutée.
 7. À la fin : essai à l'écran, commit, mise à jour de l'avancement ci-dessous. **Publier une version seulement si
    l'utilisateur le demande.**
+8. **Passe d'optimisation après validation.** Une fois que l'utilisateur a essayé la tâche et dit qu'elle lui convient,
+   la même session fait une passe dédiée à la légèreté de ce qu'elle a ajouté : mesurer le processeur et la mémoire
+   (au repos et pendant l'usage de la nouveauté), retirer le travail inutile (minuteries, allocations, calculs répétés,
+   ressources gardées sans raison), remesurer, vérifier que tout marche pareil à l'écran, `--tests` au vert, commit.
+   Donner à l'utilisateur les chiffres avant/après. La tâche suivante ne commence qu'après cette passe.
 
 ## Tâches, dans l'ordre
 
