@@ -92,9 +92,7 @@ public partial class App : Application
         // Première installation : Nacre remplace la barre des tâches, il démarre donc avec Windows
         // (désactivable dans les paramètres). Le chemin est remis à jour à chaque lancement.
         if (firstRun) { Settings.StartWithWindows = true; Settings.Save(); }
-        // (sauf depuis une copie de développement, qui ne doit pas prendre la place de la version installée)
-        bool devCopy = Environment.ProcessPath?.Contains(@"\bin\", StringComparison.OrdinalIgnoreCase) == true;
-        if (Settings.StartWithWindows && !devCopy) SetStartWithWindows(true);
+        if (Settings.StartWithWindows) SetStartWithWindows(true);
         Library = new Library(Settings);
         Taskbar = new TaskbarService(Settings);
         Services.Theme.Init(Settings.Theme);
@@ -140,7 +138,7 @@ public partial class App : Application
         // Chaque nouvelle notification sort en bulle en haut à droite, en verre liquide
         Notifications.Arrived += n => { if (Theme.Current.NotifToasts) (_toasts ??= new ToastWindow()).Push(n); };
         _ = Notifications.StartAsync();
-        if (!devCopy || Updater.TestVersion != null) Updater.Start();
+        if (!IsDevCopy || Updater.TestVersion != null) Updater.Start();
 
         int cap = Array.IndexOf(e.Args, "--capture");
         if (cap >= 0 && cap + 1 < e.Args.Length) _ = RunCaptureAsync(e.Args[cap + 1]);
@@ -464,10 +462,16 @@ public partial class App : Application
         base.OnExit(e);
     }
 
+    /// <summary>Copie de développement (lancée depuis un dossier « bin ») : ni démarrage avec Windows, ni mise à jour.</summary>
+    internal static bool IsDevCopy => Environment.ProcessPath?.Contains(@"\bin\", StringComparison.OrdinalIgnoreCase) == true;
+
     /// <param name="choice">Vrai quand l'utilisateur vient de choisir dans les paramètres de Nacre :
     /// son choix passe alors avant celui fait dans le Gestionnaire des tâches.</param>
     public static void SetStartWithWindows(bool on, bool choice = false)
     {
+        // Une copie de développement (dossier « bin ») ne prend jamais la place de la version installée, même quand on
+        // enregistre ses paramètres : sinon Windows lancerait la copie d'essai au démarrage
+        if (IsDevCopy) return;
         using var run = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
         if (run == null) return;
         if (on) run.SetValue("Nacre", $"\"{Environment.ProcessPath}\"");
