@@ -47,6 +47,8 @@ public sealed class SwitcherWindow : Window
     private int _index = -1;
     private Size _area;
     private TilePlace[] _places = Array.Empty<TilePlace>();
+    private double[] _aspects = Array.Empty<double>(); // proportions des fenêtres, calculées une fois par ouverture
+    private double _dpi = 1;
     private IntPtr _hwnd, _before;   // _before : la fenêtre devant quand le choix a commencé
 
     // Mouvement en cours : d'une position du carrousel à l'autre, et l'ouverture
@@ -179,7 +181,9 @@ public sealed class SwitcherWindow : Window
         _canvas.Children.Clear();
         _icon.Source = null;
         _places = Array.Empty<TilePlace>();
-        if (IsVisible) Hide();
+        if (!IsVisible) return;
+        Hide();
+        Memory.TrimSoon(20); // rend la mémoire des aperçus une fois qu'on ne change plus de fenêtre
     }
 
     /// <summary>Une autre fenêtre est passée devant pendant le choix.</summary>
@@ -198,6 +202,8 @@ public sealed class SwitcherWindow : Window
         EnableWindow(_hwnd, true); // une fenêtre « modale » de Nacre (les Paramètres) bloque la souris des autres
         _canvas.Children.Add(_ring);
         foreach (var w in _list) _cards.Add(MakeCard(w));
+        _aspects = _cards.Select(c => c.Aspect).ToArray();
+        _dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
         Arrange();
         ShowTitle();
         _from = _now = _index;
@@ -224,7 +230,7 @@ public sealed class SwitcherWindow : Window
     {
         double tall = Math.Clamp(SystemParameters.PrimaryScreenHeight * 0.4, 220, 560);
         var room = new Size(Math.Min(SafeArea.Width * 0.9, 2300) - 2 * Pad, tall);
-        double needed = WindowLayout.CarouselWidth(_cards.Select(c => c.Aspect).ToList(), room, Gap);
+        double needed = WindowLayout.CarouselWidth(_aspects, room, Gap);
         _area = new Size(Math.Max(Math.Min(420, room.Width), needed), tall);
         _root.Width = Width = _area.Width + 2 * Pad;
         _root.Height = Height = TitleH + _area.Height + IconsH;
@@ -280,8 +286,8 @@ public sealed class SwitcherWindow : Window
 
     private void Draw(double open, double fade)
     {
-        _places = WindowLayout.Carousel(_cards.Select(c => c.Aspect).ToList(), _now, _area, Gap);
-        double dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        _places = WindowLayout.Carousel(_aspects, _now, _area, Gap);
+        double dpi = _dpi;
         double cx = Width / 2, cy = Height / 2;
         for (int i = 0; i < _cards.Count; i++)
         {
@@ -323,6 +329,7 @@ public sealed class SwitcherWindow : Window
             _cards[i].Tile?.Dispose();
             _canvas.Children.Remove(_cards[i].Badge);
             _cards.RemoveAt(i);
+            _aspects = _cards.Select(c => c.Aspect).ToArray();
             _list.RemoveAt(i);
             if (_list.Count == 0) { Stop(); return; }
             if (i < _index || _index >= _list.Count) _index = Math.Max(0, _index - 1);

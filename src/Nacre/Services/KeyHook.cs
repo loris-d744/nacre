@@ -111,12 +111,13 @@ public sealed class KeyHook : IDisposable
     {
         if (nCode >= 0)
         {
-            var k = Marshal.PtrToStructure<KbdLlHookStruct>(lParam);
+            // Appelé à chaque touche de tout l'ordinateur : juste deux nombres lus, rien d'autre (KBDLLHOOKSTRUCT : vkCode, scanCode, flags)
+            int vk = Marshal.ReadInt32(lParam), flags = Marshal.ReadInt32(lParam, 8);
             // Les touches simulées (par Nacre ou d'autres logiciels) ne comptent pas
-            if ((k.flags & LLKHF_INJECTED) == 0 || AcceptInjected && k.vkCode != VK_MASK)
+            if ((flags & LLKHF_INJECTED) == 0 || AcceptInjected && vk != VK_MASK)
             {
                 KeyDecision d;
-                lock (_lock) d = _logic.Key(k.vkCode, (int)wParam is WM_KEYDOWN or WM_SYSKEYDOWN);
+                lock (_lock) d = _logic.Key(vk, (int)wParam is WM_KEYDOWN or WM_SYSKEYDOWN);
                 if (d.Mask) TapMask();
                 if (d.Command != KeyCommand.None) Send(d.Command);
                 if (d.Swallow) return 1;
@@ -153,8 +154,6 @@ public sealed class KeyHook : IDisposable
         _thread = null;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct KbdLlHookStruct { public int vkCode, scanCode, flags, time; public IntPtr dwExtraInfo; }
     [StructLayout(LayoutKind.Sequential)]
     private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y, priv; }
 
