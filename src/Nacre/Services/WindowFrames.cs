@@ -145,8 +145,14 @@ public static class WindowFrames
         _captioned.RemoveWhere(h => !IsWindow(h));
     }
 
-    private static void Mark() =>
-        Recovery.Set("frames", _bordered != IntPtr.Zero || _cornered.Count > 0 || _captioned.Count > 0 ? 1 : null);
+    /// <summary>
+    /// Note qu'une fenêtre a été habillée. La marque reste jusqu'à <see cref="Stop"/> : l'enlever dès que la fenêtre active perd son
+    /// contour réécrirait le fichier à chaque clic sur le bureau (une marque en trop ne fait que tout remettre après un plantage).
+    /// </summary>
+    private static void Mark()
+    {
+        if (_bordered != IntPtr.Zero || _cornered.Count > 0 || _captioned.Count > 0) Recovery.Set("frames", 1);
+    }
 
     /// <summary>Nacre s'est arrêté sans remettre les fenêtres comme avant : on remet celles qui sont encore ouvertes.</summary>
     internal static void RecoverAfterCrash()

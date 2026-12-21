@@ -203,6 +203,17 @@ l'ambiance, **coins selon l'ambiance**, et **barres de titre teintées** en opti
 - **Pas vérifié** : vrai clavier et vraie souris, fenêtre administrateur, plusieurs écrans, écran agrandi (125 %, 150 %), jeu en
   plein écran pendant un glissement, applis qui dessinent leur propre cadre (navigateurs : contour et coins attendus, barre non).
 - **À la prochaine version** : présenter le rangement et l'habillage dans le `README.md`.
+- **Passe d'optimisation** (21/12/2026, version normale installée, 3440×1440) : avant → après. Repos 0,31 → 0,36 s de processeur
+  par minute (bruit) ; 90 changements de fenêtre 0,12 → 0,16 s (bruit) ; **6 glisser avec Maj 2,11 → 0,36 s**, mémoire privée
+  +95 Mo pendant les glisser → +0, et +22 Mo gardés après → 0. Cause : le calque des zones (tout l'écran) utilisait
+  `AllowsTransparency`, donc redessiné sans la carte graphique à chaque image ; il est maintenant transparent par DWM
+  (`MakeSeeThrough`, comme le carrousel) et fermé après 20 s sans usage. Aussi : zones gardées en mémoire tant que l'écran et le
+  modèle ne changent pas (plus de calcul toutes les 15 ms), marque « frames » de `a-remettre.json` plus réécrite à chaque clic
+  sur le bureau, une seule chaîne réutilisée pour lire la classe d'une fenêtre.
+- **Corrigé pendant la passe** : l'éclair de Windows + flèches était caché derrière la fenêtre rangée (donc invisible) ; il est
+  par-dessus, réduit à un cadre fin (`SetWindowRgn`) pour qu'un clic dans la fenêtre l'atteigne. WPF refuse `WS_EX_LAYERED` sur une
+  fenêtre sans `AllowsTransparency` (il le retire, même en bloquant `WM_STYLECHANGING`) : pas de calque « traversable » à moindre coût.
+  `WindowFromPoint` ne saute jamais les fenêtres « traversables » : pour vérifier, faire un vrai clic.
 
 ## Limites à garder en tête
 

@@ -180,6 +180,9 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - Tout ce qui est changé dans Windows est noté dans `%APPDATA%\Nacre\a-remettre.json` (`Recovery`) et remis au lancement suivant
   si Nacre a planté. Essai : arrêter de force la copie de debug, vérifier le fichier, relancer.
 - Le calque des zones est posé juste derrière la fenêtre rangée (pas « toujours devant ») : sinon il voile la fenêtre qu'on glisse.
+- Jamais `AllowsTransparency` sur une fenêtre de tout l'écran : dessinée sans la carte graphique (2 s de processeur pour 6 glisser).
+  Prendre `MakeSeeThrough`. Sans `AllowsTransparency`, WPF retire `WS_EX_LAYERED` : pour laisser passer les clics, réduire la
+  fenêtre avec `SetWindowRgn` (cadre de l'éclair de Windows + flèches).
 
 ### Tests à l'écran
 - Les captures de l'outil de contrôle de l'ordinateur masquent par un rectangle gris les fenêtres non

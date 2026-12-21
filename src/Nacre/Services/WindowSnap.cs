@@ -22,6 +22,10 @@ internal static class WindowSnap
     private static RECT _dragStart;
     private static RECT? _target;
     private static SnapOverlay? _overlay;
+    /// <summary>Le calque n'a pas servi depuis un moment : il est fermé, sa mémoire rendue (recréé au prochain usage).</summary>
+    private static readonly DispatcherTimer _release = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(20) };
+    /// <summary>Les zones du dernier écran survolé, recalculées seulement si l'écran, sa zone de travail ou le modèle changent.</summary>
+    private static (IntPtr monitor, RECT work, string layout, RECT[] zones, int merge) _zonesCache;
     /// <summary>La place d'une fenêtre avant que Nacre la range (GetWindowRect), pour la lui rendre (Windows + ↓, ← / → depuis l'autre côté).</summary>
     private static readonly Dictionary<IntPtr, RECT> _before = new();
 
@@ -41,6 +45,13 @@ internal static class WindowSnap
         };
         _hook = SetWinEventHook(EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND, IntPtr.Zero, _proc, 0, 0, 2 /* WINEVENT_SKIPOWNPROCESS */);
         _follow.Tick += (_, _) => { try { Follow(); } catch (Exception ex) { App.Log(ex); Cancel(); } };
+        _release.Tick += (_, _) =>
+        {
+            _release.Stop();
+            if (_overlay == null || _overlay.IsOpen || _dragged != IntPtr.Zero) return;
+            _overlay.Close();
+            _overlay = null;
+        };
     }
 
     public static void Stop()
@@ -48,6 +59,9 @@ internal static class WindowSnap
         if (_hook != IntPtr.Zero) UnhookWinEvent(_hook);
         _hook = IntPtr.Zero;
         Cancel();
+        _release.Stop();
+        _overlay?.Close();
+        _overlay = null;
     }
 
     // ------------------------------------------------------------ glisser une fenêtre
@@ -75,13 +89,17 @@ internal static class WindowSnap
             _overlay?.HideZones();
             return;
         }
-        var (work, monitor) = WorkArea(MonitorFromPoint(p, 2));
-        var layout = SnapZones.Resolve(Theme.Current.SnapLayout, monitor.Right - monitor.Left, monitor.Bottom - monitor.Top);
-        var zones = SnapZones.Place(layout, work);
-        int merge = Math.Max(24, (monitor.Right - monitor.Left) / 60); // près du bord commun de deux zones : elles fusionnent
-        _target = SnapZones.Target(zones, SnapZones.Hit(zones, p.X, p.Y, merge));
-        _overlay ??= new SnapOverlay();
-        _overlay.ShowZones(work, zones, _target, _dragged);
+        var screen = MonitorFromPoint(p, 2);
+        var (work, monitor) = WorkArea(screen);
+        var c = _zonesCache;
+        if (c.monitor != screen || !c.work.Equals(work) || c.layout != Theme.Current.SnapLayout || c.zones == null)
+        {
+            var layout = SnapZones.Resolve(Theme.Current.SnapLayout, monitor.Right - monitor.Left, monitor.Bottom - monitor.Top);
+            int merge = Math.Max(24, (monitor.Right - monitor.Left) / 60); // près du bord commun de deux zones : elles fusionnent
+            _zonesCache = c = (screen, work, Theme.Current.SnapLayout, SnapZones.Place(layout, work), merge);
+        }
+        _target = SnapZones.Target(c.zones, SnapZones.Hit(c.zones, p.X, p.Y, c.merge));
+        Overlay().ShowZones(work, c.zones, _target, _dragged);
     }
 
     private static void End(IntPtr h)
@@ -103,6 +121,13 @@ internal static class WindowSnap
         _dragged = IntPtr.Zero;
         _target = null;
         _overlay?.HideZones();
+        if (_overlay != null) { _release.Stop(); _release.Start(); }
+    }
+
+    private static SnapOverlay Overlay()
+    {
+        _release.Stop();
+        return _overlay ??= new SnapOverlay();
     }
 
     // ------------------------------------------------------------ Windows + flèches
@@ -117,7 +142,7 @@ internal static class WindowSnap
         switch (command)
         {
             case KeyCommand.SnapUp:
-                if (!zoomed && resizable) { Remember(h); ShowWindow(h, SW_MAXIMIZE); Flash(work, h); }
+                if (!zoomed && resizable) { Remember(h); ShowWindow(h, SW_MAXIMIZE); Flash(work, IntPtr.Zero); }
                 return;
             case KeyCommand.SnapDown:
                 if (zoomed) { ShowWindow(h, SW_RESTORE); return; }
@@ -131,15 +156,15 @@ internal static class WindowSnap
                 if (next == SnapSpot.None) { GiveBack(h, work); return; }
                 var target = SnapZones.Place(next, work);
                 Move(h, target, null);
-                Flash(target, h);
+                Flash(target, IntPtr.Zero); // par-dessus : la fenêtre couvre toute sa place, un éclair derrière elle ne se verrait pas
                 return;
         }
     }
 
     private static void Flash(RECT r, IntPtr below)
     {
-        _overlay ??= new SnapOverlay();
-        _overlay.Flash(r, below);
+        Overlay().Flash(r, below);
+        _release.Start();
     }
 
     /// <summary>Rend à la fenêtre sa place d'avant, ou une place au milieu de l'écran.</summary>
@@ -218,6 +243,8 @@ internal static class WindowSnap
         "MultitaskingViewFrame", "ForegroundStaging", "TaskSwitcherWnd", "LockScreenControllerProxyWindow", "TopLevelWindowForOverflowXamlIsland",
     };
 
+    private static readonly StringBuilder _cls = new(64); // toujours sur le fil de l'interface
+
     /// <summary>Une vraie fenêtre d'appli : visible, avec un cadre, pas une fenêtre de Windows ni de Nacre.</summary>
     internal static bool IsAppWindow(IntPtr h)
     {
@@ -226,9 +253,9 @@ internal static class WindowSnap
         long style = GetWindowLongPtr(h, GWL_STYLE).ToInt64(), ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
         if ((style & WS_CAPTION) != WS_CAPTION || (style & WS_CHILD) != 0) return false;
         if ((ex & WS_EX_TOOLWINDOW) != 0 && (ex & WS_EX_APPWINDOW) == 0) return false;
-        var cls = new StringBuilder(64);
-        GetClassName(h, cls, cls.Capacity);
-        return !Shell.Contains(cls.ToString());
+        _cls.Clear();
+        GetClassName(h, _cls, _cls.Capacity);
+        return !Shell.Contains(_cls.ToString());
     }
 
     /// <summary>La zone de travail (sans le dock ou la barre réservés) et tout l'écran.</summary>
