@@ -106,6 +106,7 @@ public partial class App : Application
         {
             Log(ev.ExceptionObject as Exception);
             try { Taskbar.Restore(); } catch { }
+            try { WindowFrames.Stop(); WindowSnap.SetReplace(false); } catch { } // les fenêtres et l'accrochage de Windows comme avant
         };
         SessionEnding += (_, _) => Quit();
 
@@ -126,6 +127,16 @@ public partial class App : Application
         if (Environment.GetEnvironmentVariable("NACRE_TEST_AVANCEES") == "1")
             Advanced.All.Add(new AdvancedOption("essai", "Option d'essai", "Ne fait rien : sert à regarder cette page.", "Aucun, elle n'existe que dans la copie de debug.", _ => { }));
 #endif
+        // Un plantage a laissé des fenêtres habillées ou l'accrochage de Windows coupé : on remet tout comme avant
+        try { WindowFrames.RecoverAfterCrash(); WindowSnap.RecoverAfterCrash(); } catch (Exception ex) { Log(ex); }
+        Advanced.All.Add(new AdvancedOption("snap.replace", "Remplacer l'accrochage de Windows",
+            "Les zones de Nacre s'affichent dès que tu glisses une fenêtre, sans tenir Maj. L'accrochage de Windows (bords de l'écran, menu en haut) est coupé.",
+            "Le réglage de Windows est coupé seulement tant que Nacre tourne, puis remis. Si Nacre plante, il est remis au prochain lancement de Nacre, ou en redémarrant la session.",
+            WindowSnap.SetReplace));
+        Advanced.All.Add(new AdvancedOption("frames.caption", "Barres de titre teintées",
+            "La barre du haut des fenêtres prend la teinte sombre de l'ambiance. Les applis qui dessinent leur propre barre (navigateurs, Explorateur…) ne changent pas.",
+            "Le texte d'une appli claire peut devenir moins lisible. Éteinte, ou si Nacre se ferme, chaque barre redevient comme avant ; après un plantage, au prochain lancement de Nacre.",
+            WindowFrames.SetCaption));
         StartSwitching(); // avant FullScreen, qui prévient des changements de premier plan
         FullScreen.Start();
         Advanced.Start(id => Settings.AdvancedOn.Contains(id));
@@ -451,7 +462,7 @@ public partial class App : Application
     {
         if (_quitting) return;
         _quitting = true;
-        try { _keys.Dispose(); _switcher?.Stop(); VirtualDesktops.Stop(); } catch (Exception ex) { Log(ex); }
+        try { _keys.Dispose(); _switcher?.Stop(); VirtualDesktops.Stop(); WindowSnap.Stop(); WindowFrames.Stop(); } catch (Exception ex) { Log(ex); }
         try { _libWatcher?.Dispose(); _edges.Stop(); } catch (Exception ex) { Log(ex); }
         try { Advanced.Stop(); FullScreen.Stop(); } catch (Exception ex) { Log(ex); }
         try { Tray.Dispose(); } catch (Exception ex) { Log(ex); }

@@ -20,6 +20,8 @@ public partial class App
         WindowOrder.Touch(Native.NativeMethods.GetForegroundWindow());
         _keys.Command += OnKeyCommand;
         Desks.Start();
+        WindowSnap.Start();
+        WindowFrames.Start();
         Theme.Changed += ApplySwitching;
         ApplySwitching();
         _keys.Start();
@@ -29,17 +31,18 @@ public partial class App
     private void ApplySwitching()
     {
         var t = Theme.Current;
-        _keys.Configure(t.AltTab, t.Overview, Desks.Enabled);
+        _keys.Configure(t.AltTab, t.Overview, Desks.Enabled, t.SnapKeys);
         if (!t.AltTab) _switcher?.Stop();
         if (!t.Overview) OverviewWindow.Dismiss();
     }
 
     private void OnKeyCommand(KeyCommand command)
     {
-        if (command is >= KeyCommand.DeskLeft) Desks.Trace("Clavier : " + command);
+        if (command is >= KeyCommand.DeskLeft and <= KeyCommand.DeskClose) Desks.Trace("Clavier : " + command);
         if (_quitting) return;
         switch (command)
         {
+            case >= KeyCommand.SnapLeft and <= KeyCommand.SnapDown: WindowSnap.Key(command); return;
             case KeyCommand.WinAlone: ToggleSearch(); return;
             case KeyCommand.Overview: ToggleOverview(); return;
             case KeyCommand.DeskLeft: Desks.Go(-1); return;

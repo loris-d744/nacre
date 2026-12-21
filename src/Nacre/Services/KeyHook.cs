@@ -41,13 +41,13 @@ public sealed class KeyHook : IDisposable
     public KeyHook()
     {
         _proc = Callback;
-        _logic = new KeyLogic(vk => (GetAsyncKeyState(vk) & 0x8000) != 0, LeaveToWindows);
+        _logic = new KeyLogic(vk => (GetAsyncKeyState(vk) & 0x8000) != 0, LeaveToWindows, () => FullScreen.Active);
     }
 
-    /// <summary>Alt+Tab, Windows+Tab et les raccourcis des bureaux par Nacre, ou par Windows. S'applique tout de suite.</summary>
-    public void Configure(bool altTab, bool overview, bool desktops)
+    /// <summary>Alt+Tab, Windows+Tab, les raccourcis des bureaux et Windows + flèches par Nacre, ou par Windows. S'applique tout de suite.</summary>
+    public void Configure(bool altTab, bool overview, bool desktops, bool snap)
     {
-        lock (_lock) (_logic.AltTab, _logic.Overview, _logic.Desktops) = (altTab, overview, desktops);
+        lock (_lock) (_logic.AltTab, _logic.Overview, _logic.Desktops, _logic.Snap) = (altTab, overview, desktops, snap);
     }
 
     /// <summary>Le choix d'une fenêtre est fini sans le clavier (clic).</summary>

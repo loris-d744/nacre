@@ -20,6 +20,8 @@ public enum KeyCommand
     DeskLeft, DeskRight,
     /// <summary>Ctrl + Windows + D : nouveau bureau ; Ctrl + Windows + F4 : fermer celui-ci.</summary>
     DeskNew, DeskClose,
+    /// <summary>Windows + ← / → / ↑ / ↓ : ranger la fenêtre au premier plan.</summary>
+    SnapLeft, SnapRight, SnapUp, SnapDown,
 }
 
 /// <summary>Ce qu'il faut faire d'une touche.</summary>
@@ -34,7 +36,8 @@ public readonly record struct KeyDecision(bool Swallow, bool Mask, KeyCommand Co
 /// <param name="isDown">La touche est-elle enfoncée en ce moment ? Windows le sait mieux que nous : une touche relâchée
 /// sur l'écran de verrouillage ou devant une fenêtre administrateur ne passe pas par ici.</param>
 /// <param name="leaveToWindows">Vrai quand l'Alt+Tab de Windows doit faire le travail (plein écran exclusif, Nacre bloqué).</param>
-public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
+/// <param name="snapToWindows">Vrai quand Windows doit garder Windows + flèches (jeu ou vidéo en plein écran).</param>
+public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, Func<bool>? snapToWindows = null)
 {
     public const int Tab = 0x09, Enter = 0x0D, Shift = 0x10, Ctrl = 0x11, Alt = 0x12, Escape = 0x1B, Space = 0x20, End = 0x23, Home = 0x24,
         Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Delete = 0x2E, D = 0x44, F4 = 0x73, LWin = 0x5B, RWin = 0x5C,
@@ -44,6 +47,8 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
     public bool Overview { get; set; }
     /// <summary>Raccourcis des bureaux virtuels (Ctrl + Windows + ← → D F4) par Nacre.</summary>
     public bool Desktops { get; set; }
+    /// <summary>Windows + flèches rangent la fenêtre dans les places de Nacre.</summary>
+    public bool Snap { get; set; }
     /// <summary>Une fenêtre est en train d'être choisie (Alt enfoncé).</summary>
     public bool Choosing { get; private set; }
 
@@ -108,6 +113,15 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
             return new(true, true, desk); // touche vide : Windows voit un raccourci, pas « Windows seule »
         }
 
+        // Windows + flèche, sans Ctrl (bureaux), Alt ni Maj (Maj : changer d'écran, c'est Windows)
+        if (down && Snap && SnapKey(vk) is var snap && snap != KeyCommand.None && (isDown(LWin) || isDown(RWin)) && !isDown(Ctrl) && !isDown(Alt) && !isDown(Shift))
+        {
+            if (_held.Contains(vk)) return new(true, false, KeyCommand.None); // touche gardée enfoncée : une seule fois
+            if (leaveToWindows() || snapToWindows?.Invoke() == true) return default;
+            _held.Add(vk);
+            return new(true, true, snap); // touche vide : Windows voit un raccourci, pas « Windows seule »
+        }
+
         if (vk != Tab || !down || isDown(Ctrl)) return default; // Ctrl+Alt+Tab et AltGr+Tab restent à Windows
         bool alt = isDown(Alt), win = isDown(LWin) || isDown(RWin);
         if (alt == win || !(alt ? AltTab : Overview) || alt && !_altSeen) return default;
@@ -125,6 +139,15 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows)
         Right => KeyCommand.DeskRight,
         D => KeyCommand.DeskNew,
         F4 => KeyCommand.DeskClose,
+        _ => KeyCommand.None,
+    };
+
+    private static KeyCommand SnapKey(int vk) => vk switch
+    {
+        Left => KeyCommand.SnapLeft,
+        Right => KeyCommand.SnapRight,
+        Up => KeyCommand.SnapUp,
+        Down => KeyCommand.SnapDown,
         _ => KeyCommand.None,
     };
 

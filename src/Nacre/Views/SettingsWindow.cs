@@ -1040,7 +1040,7 @@ public static partial class SettingsWindow
             SwitchRow("Date sous l'heure", null, t.ClockDate, v => { t.ClockDate = v; Preview(); })));
 
         // =========================================================== Fenêtres
-        Page("Fenêtres", "\uE737", "Passer d'une fenêtre à l'autre.");
+        Page("Fenêtres", "\uE737", "Passer d'une fenêtre à l'autre, les ranger et les habiller.");
         panel.Children.Add(Card("Alt + Tab", null,
             SwitchRow("Carrousel de Nacre", "Éteint, Alt + Tab redevient celui de Windows.", t.AltTab, v => { t.AltTab = v; Preview(); }),
             Hint("Garde Alt enfoncé : Tab, les flèches ou la molette font défiler, Maj + Tab revient en arrière. Relâche Alt pour ouvrir la fenêtre choisie. Échap annule, Suppr ferme la fenêtre.")));
@@ -1054,6 +1054,18 @@ public static partial class SettingsWindow
             Hint(VirtualDesktops.Available
                 ? "Ctrl + Windows + ← ou → : bureau voisin. Ctrl + Windows + D : nouveau bureau. Ctrl + Windows + F4 : fermer le bureau. Dans la vue d'ensemble, glisse une fenêtre sur un bureau pour l'y envoyer."
                 : "Cette version de Windows n'est pas reconnue : Windows garde ses bureaux virtuels.")));
+        panel.Children.Add(LiveHolder(() => WindowsScene(t, getWallpaper()), refresh));
+        panel.Children.Add(Card("Rangement", null,
+            SwitchRow("Zones de Nacre", "Glisse une fenêtre en tenant Maj : les zones s'affichent, lâche-la dans l'une d'elles. Près du bord entre deux zones, elle prend les deux. Sans Maj, l'accrochage de Windows reste.", t.Snap, v => { t.Snap = v; Preview(); }),
+            SubLabel("Forme des zones"),
+            TextChips("snaplayout", new[] { ("Automatique", "auto") }.Concat(SnapZones.Layouts.Select(l => (l.Name, l.Id))).ToArray(), t.SnapLayout, v => { t.SnapLayout = v; Preview(); }),
+            Hint("Automatique : des tiers sur un écran très large, des moitiés sinon."),
+            SwitchRow("Windows + flèches par Nacre", "Éteint, Windows reprend ces raccourcis.", t.SnapKeys, v => { t.SnapKeys = v; Preview(); }),
+            Hint("Windows + ← ou → : moitié de l'écran, appuie encore pour un tiers puis deux tiers. Windows + ↑ agrandit, Windows + ↓ rend la taille d'avant ou réduit la fenêtre.")));
+        panel.Children.Add(Card("Habillage", "Seul le cadre change, par Windows lui-même : l'intérieur des applis n'est pas touché.",
+            SwitchRow("Contour de la fenêtre active", "Un fin contour à la couleur de l'ambiance autour de la fenêtre où tu travailles.", t.WindowBorder, v => { t.WindowBorder = v; Preview(); }),
+            SwitchRow("Coins selon l'ambiance", "Ronds, petits ou droits, comme les panneaux de Nacre. Éteint, ce sont ceux de Windows.", t.WindowCorners, v => { t.WindowCorners = v; Preview(); }),
+            Hint("Barres de titre teintées et remplacement complet de l'accrochage de Windows : dans « Options avancées ».")));
         // =========================================================== Île et notifications
         Page("Île et notifications", "", "La Dynamic Island en haut de l'écran et les bulles de notification.");
         panel.Children.Add(LiveHolder(() => IslandScene(t, getWallpaper()), refresh));

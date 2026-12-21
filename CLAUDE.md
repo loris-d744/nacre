@@ -41,6 +41,9 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - Alt+Tab et vue d'ensemble : `App.Switching.cs` (branchement), `Views/SwitcherWindow.cs` (carrousel), `Views/OverviewWindow.cs`,
     `Views/LiveTile.cs` (aperçu en direct), `Services/KeyHook.cs` + `KeyLogic.cs` (clavier), `WindowOrder.cs`, `WindowLayout.cs`.
     Mode d'emploi dans `docs/feuille-de-route.md`.
+  - Rangement et habillage des fenêtres : `Services/SnapZones.cs` (calculs purs), `Services/WindowSnap.cs` (glisser avec Maj,
+    Windows + flèches, `Recovery` : ce qu'il faut remettre après un plantage), `Views/SnapOverlay.cs` (zones à l'écran),
+    `Services/WindowFrames.cs` (contour, coins, barre de titre par DWM). Mode d'emploi dans `docs/feuille-de-route.md`.
   - Bureaux virtuels : `Services/VirtualDesktops.cs` (**seul** fichier avec les fonctions cachées de Windows, repli si la version
     n'est pas comprise), `Services/Desks.cs` (liste, actions, `DeskMath`), `Views/DesktopSlide.cs` (glissement). Mode d'emploi dans
     `docs/feuille-de-route.md`.
@@ -97,7 +100,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 45/45`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 49/49`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
@@ -170,6 +173,13 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   d'écran ne la voit qu'une fois le glissement commencé. Ne pas en conclure qu'il n'y a pas d'animation : regarder `NACRE_TEST_BUREAUX`.
 - Après un changement de bureau, Windows donne la main à une fenêtre du nouveau : la vue d'ensemble ignore cette perte de main un instant
   (`_holdUntil`) puis la reprend.
+
+### Rangement et habillage (`Services/WindowSnap.cs`, `Services/WindowFrames.cs`)
+- `SPI_SETWINARRANGING` (accrochage de Windows) prend sa valeur dans **uiParam** ; avec pvParam, il ne se rallume pas. Jamais avec
+  `SPIF_UPDATEINIFILE` : rien n'est enregistré dans le profil.
+- Tout ce qui est changé dans Windows est noté dans `%APPDATA%\Nacre\a-remettre.json` (`Recovery`) et remis au lancement suivant
+  si Nacre a planté. Essai : arrêter de force la copie de debug, vérifier le fichier, relancer.
+- Le calque des zones est posé juste derrière la fenêtre rangée (pas « toujours devant ») : sinon il voile la fenêtre qu'on glisse.
 
 ### Tests à l'écran
 - Les captures de l'outil de contrôle de l'ordinateur masquent par un rectangle gris les fenêtres non

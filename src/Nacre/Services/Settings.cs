@@ -266,6 +266,16 @@ public sealed class ThemeSettings
     public bool Desktops { get; set; } = true;
     /// <summary>Indicateur des bureaux dans le dock (dans la barre, il se place avec l'éditeur).</summary>
     public bool DesktopsButton { get; set; } = true;
+    /// <summary>Zones de Nacre en glissant une fenêtre avec Maj enfoncée (sans Maj, l'accrochage de Windows reste).</summary>
+    public bool Snap { get; set; } = true;
+    /// <summary>Modèle de zones : « auto » (tiers sur écran très large, moitiés sinon) ou un id de <see cref="Services.SnapZones.Layouts"/>.</summary>
+    public string SnapLayout { get; set; } = "auto";
+    /// <summary>Windows + flèches rangent la fenêtre dans les places de Nacre ; coupé, c'est Windows.</summary>
+    public bool SnapKeys { get; set; } = true;
+    /// <summary>Contour de la fenêtre active à la couleur de l'ambiance.</summary>
+    public bool WindowBorder { get; set; } = true;
+    /// <summary>Coins des fenêtres selon l'arrondi de l'ambiance (droits, petits ou ronds).</summary>
+    public bool WindowCorners { get; set; } = true;
 
     // --- Dynamic Island ---
     public bool IslandEnabled { get; set; } = true;

@@ -38,7 +38,7 @@
 | 1 | **La base : ambiances et animations** | Ambiances complètes (elles prolongent les styles existants), animations communes, détection « jeu en cours », emplacement des options avancées dans les Paramètres | Fait (19/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 2 | **Alt+Tab et vue d'ensemble** | Sélecteur de fenêtres avec aperçus en direct, vue de toutes les fenêtres ouvertes | Fait (20/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
-| 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | À faire |
+| 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | À faire |
 | 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | À faire |
 | 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | À faire |
@@ -155,6 +155,54 @@ envoyer (ou clic droit « Déplacer vers »). Pas de fond d'écran différent pa
   menu clic droit de l'indicateur, menu « Déplacer vers » (seul le glisser a été essayé), fenêtre administrateur.
 - **Limite connue** : Windows affiche sa petite étiquette « Bureau 2 » en bas de l'écran à chaque changement ; elle vient de Windows.
 - **À la prochaine version** : présenter les bureaux virtuels dans le `README.md`.
+
+## Rangement et habillage des fenêtres (tâche 4) : comment s'en servir
+
+**Choix de l'utilisateur (21/12/2026) :** zones de Nacre en glissant une fenêtre **avec Maj** (sans Maj, l'accrochage de Windows
+reste) ; une option avancée « Remplacer l'accrochage de Windows » les montre sans Maj et coupe celui de Windows ; zones en
+**modèles au choix** (moitiés, tiers, quarts, un grand + deux petits, centre large, six cases ; « automatique » = tiers sur un écran
+très large, moitiés sinon) ; **Windows + flèches repris par Nacre** ; habillage : **contour de la fenêtre active** à la couleur de
+l'ambiance, **coins selon l'ambiance**, et **barres de titre teintées** en option avancée. Tout allumé par défaut, sauf les options avancées.
+
+- **Calculs purs** (`Services/SnapZones.cs`, testés) : `Layouts`, `Resolve(id, largeur, hauteur)`, `Place` (zones en pixels, bords
+  arrondis pareil pour deux voisines : ni trou ni chevauchement), `Hit` (zone sous la souris ; près du bord commun de deux zones qui
+  partagent tout un côté, elles fusionnent), `Target`, et pour le clavier `SnapSpot`, `Next` (moitié → tiers → deux tiers ; depuis
+  l'autre côté : taille d'avant), `SpotOf` (place reconnue à quelques pixels près), `Centered`.
+- **Rangement** (`Services/WindowSnap.cs`) : Windows prévient du début et de la fin d'un glissement (`EVENT_SYSTEM_MOVESIZESTART/END`) ;
+  la souris n'est suivie (minuterie de 15 ms) **que pendant** un glissement. Si la taille change, c'est un redimensionnement : on
+  s'arrête. Au lâcher, Nacre place la fenêtre juste après Windows (pour gagner s'il l'a aussi accrochée). `Move(fenêtre, rectangle,
+  avant)` compte le bord invisible des fenêtres (`DWMWA_EXTENDED_FRAME_BOUNDS`) et retient la place d'avant (`_before`, 64 au plus)
+  pour Windows + ↓. `IsAppWindow` et `WorkArea` servent aussi à l'habillage : les réutiliser.
+- **Calque des zones** (`Views/SnapOverlay.cs`) : fenêtre transparente que la souris traverse, posée **juste derrière** la fenêtre
+  rangée (elle reste nette). Zones en verre discret (`PanelEdge`, `PanelRadius`), zone visée en `Accent` / `AccentSoft` qui glisse
+  avec `Motion.Settle` ; `Flash` la montre un instant après Windows + flèches.
+- **Clavier** : `KeyCommand.SnapLeft/Right/Up/Down` dans `KeyLogic` (Windows + flèche sans Ctrl, Alt ni Maj ; Maj = changer d'écran,
+  laissé à Windows), touche vide comme pour les bureaux. Laissé à Windows pendant un jeu ou une vidéo en plein écran et devant une
+  fenêtre administrateur (`leaveToWindows`).
+- **Habillage** (`Services/WindowFrames.cs`) : seulement par Windows (DWM, `DwmSetWindowAttribute` marche sur les fenêtres des
+  autres applis) : contour `DWMWA_BORDER_COLOR` sur la seule fenêtre active (remis à « comme Windows » quand elle perd la main),
+  coins `DWMWA_WINDOW_CORNER_PREFERENCE` (`CornerOf` : arrondi < 0,35 droits, < 0,8 petits — Rétro —, sinon ceux de Windows, donc
+  rien à faire pour Nacre et Aurore), barre de titre `DWMWA_CAPTION_COLOR` + `TEXT_COLOR` (option avancée). Une fenêtre est habillée
+  quand elle passe au premier plan (`FullScreen.Foreground`), et toutes d'un coup quand l'ambiance change. Les applis qui dessinent
+  leur propre barre (navigateurs, Explorateur) ne changent pas de barre de titre.
+- **Remise comme avant** : `Stop()` remet chaque fenêtre touchée ; `Services/WindowSnap.cs` contient aussi `Recovery`, qui note
+  dans `%APPDATA%\Nacre\a-remettre.json` ce qui est changé dans Windows (« frames », « arranging ») tant qu'il l'est ; au démarrage
+  suivant d'un plantage, `RecoverAfterCrash` remet tout. Une prochaine tâche qui change un réglage de Windows doit passer par lui.
+- **Accrochage de Windows** : `SPI_SETWINARRANGING` prend sa valeur dans **uiParam** (pas pvParam, contrairement à la doc), sans
+  `SPIF_UPDATEINIFILE` : rien n'est enregistré, une nouvelle session remet le réglage de toute façon.
+- **Réglages** : `Snap`, `SnapLayout`, `SnapKeys`, `WindowBorder`, `WindowCorners` (onglet « Fenêtres », dans `Styles.NotStyle`) ;
+  options avancées `snap.replace` et `frames.caption` (déclarées dans `App.xaml.cs`). Aperçu en direct : `WindowsScene`.
+- **Pour la tâche 5 (animations des fenêtres)** : la fenêtre rangée est posée d'un coup (`WindowSnap.Move`), seul le calque est
+  animé ; y brancher l'animation du déplacement si elle est faite. Les évènements de glissement et `FullScreen.Foreground` existent
+  déjà : ne pas ajouter d'autre surveillance. Un évènement d'ouverture ou de fermeture de fenêtre servira aussi à habiller une
+  fenêtre dès son ouverture (aujourd'hui : à son premier passage au premier plan).
+- **Vérifié à l'écran** (copie de debug, touches et souris simulées, Insider 26300) : 3440×1440 en mode Barre (tiers, fusion de deux
+  tiers, Windows + ← ×3, →, ↑, ↓ ×3), 1280×720 en mode Dock (moitiés), contour bleu (Nacre), violet (Aurore), petits coins et barre
+  de titre sombre (Rétro + option), remplacement de l'accrochage de Windows, fermeture normale et plantage forcé (accrochage de
+  Windows remis au lancement suivant).
+- **Pas vérifié** : vrai clavier et vraie souris, fenêtre administrateur, plusieurs écrans, écran agrandi (125 %, 150 %), jeu en
+  plein écran pendant un glissement, applis qui dessinent leur propre cadre (navigateurs : contour et coins attendus, barre non).
+- **À la prochaine version** : présenter le rangement et l'habillage dans le `README.md`.
 
 ## Limites à garder en tête
 

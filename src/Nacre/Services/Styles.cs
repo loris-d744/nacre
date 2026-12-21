@@ -58,6 +58,8 @@ public static class Styles
         nameof(ThemeSettings.BarAutoHide), nameof(ThemeSettings.KeepWallpaper),
         nameof(ThemeSettings.AltTab), nameof(ThemeSettings.Overview), nameof(ThemeSettings.OverviewButton),
         nameof(ThemeSettings.Desktops), nameof(ThemeSettings.DesktopsButton),
+        nameof(ThemeSettings.Snap), nameof(ThemeSettings.SnapLayout), nameof(ThemeSettings.SnapKeys),
+        nameof(ThemeSettings.WindowBorder), nameof(ThemeSettings.WindowCorners),
     };
 
     /// <summary>

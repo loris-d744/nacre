@@ -235,6 +235,70 @@ public static partial class SettingsWindow
     /// Aperçu du verre et du dock : un morceau de bureau avec un widget et le dock (taille des icônes, grossissement,
     /// petits docks dans les coins), dessinés avec les réglages en cours.
     /// </summary>
+    /// <summary>Rangement et habillage : les zones choisies, et deux fenêtres rangées (l'active a le contour et les coins de l'ambiance).</summary>
+    private static FrameworkElement WindowsScene(ThemeSettings t, string? customWallpaper)
+    {
+        var wp = PreviewWallpaper(customWallpaper, t);
+        var accent = Theme.AccentOf(t);
+        var scene = new Grid { Width = SceneW, Height = SceneH, ClipToBounds = true };
+        scene.Children.Add(Backdrop(wp, accent));
+        var canvas = new Canvas();
+        scene.Children.Add(canvas);
+
+        // Les zones, à la forme de l'écran
+        var screen = new Native.NativeMethods.RECT { Right = (int)SystemParameters.PrimaryScreenWidth, Bottom = (int)SystemParameters.PrimaryScreenHeight };
+        var layout = SnapZones.Resolve(t.SnapLayout, screen.Right, screen.Bottom);
+        var area = new Native.NativeMethods.RECT { Left = 10, Top = 10, Right = (int)SceneW - 10, Bottom = (int)SceneH - 10 };
+        var zones = SnapZones.Place(layout, area);
+        var radius = new CornerRadius(Math.Round(10 * Math.Clamp(t.Roundness, 0.1, 1)));
+        foreach (var z in zones)
+        {
+            var b = new Border
+            {
+                Width = z.Right - z.Left - 6, Height = z.Bottom - z.Top - 6, CornerRadius = radius, BorderThickness = new Thickness(1.2),
+                BorderBrush = Ui.B("#66FFFFFF"), Background = Ui.B("#30101218"), Opacity = t.Snap ? 1 : 0.35,
+            };
+            Canvas.SetLeft(b, z.Left + 3); Canvas.SetTop(b, z.Top + 3);
+            canvas.Children.Add(b);
+        }
+
+        // Deux fenêtres rangées dans les deux premières zones ; la seconde est active
+        double corner = WindowFrames.CornerOf(t.Roundness) switch { 1 => 0, 3 => 3, _ => 7 };
+        if (!t.WindowCorners) corner = 7;
+        var caption = Advanced.IsRunning("frames.caption") || WindowFrames.Caption;
+        var panel = (Application.Current.Resources["PanelBack"] as SolidColorBrush)?.Color ?? Color.FromRgb(0x1B, 0x1D, 0x24);
+        void Win(Native.NativeMethods.RECT z, bool active)
+        {
+            double w = z.Right - z.Left - 16, h = z.Bottom - z.Top - 16;
+            var title = new Border
+            {
+                Height = 18, VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(corner, corner, 0, 0),
+                Background = caption ? new SolidColorBrush(Color.FromRgb(panel.R, panel.G, panel.B)) : Ui.B(active ? "#FF2C2C2C" : "#FF262626"),
+                Child = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0),
+                    Children = { Dot(), Dot(), Dot() },
+                },
+            };
+            var body = new Grid { Children = { new Border { Background = Ui.B("#FF1E1E1E"), CornerRadius = new CornerRadius(corner) }, title } };
+            for (int i = 0; i < 4; i++)
+                body.Children.Add(new Border { Height = 5, Width = (w - 30) * (1 - i * 0.18), CornerRadius = new CornerRadius(2), Background = Ui.B("#30FFFFFF"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 32 + i * 13, 0, 0) });
+            var frame = new Border
+            {
+                Width = w, Height = h, CornerRadius = new CornerRadius(corner), BorderThickness = new Thickness(1),
+                BorderBrush = active && t.WindowBorder ? new SolidColorBrush(accent) : Ui.B("#40FFFFFF"),
+                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Opacity = active ? 0.55 : 0.3 },
+                Child = body, Opacity = active ? 1 : 0.85,
+            };
+            Canvas.SetLeft(frame, z.Left + 8); Canvas.SetTop(frame, z.Top + 8);
+            canvas.Children.Add(frame);
+        }
+        static Border Dot() => new() { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = Ui.B("#50FFFFFF"), Margin = new Thickness(3, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        Win(zones[0], false);
+        if (zones.Length > 1) Win(zones[1], true);
+        return scene;
+    }
+
     private static FrameworkElement DockScene(ThemeSettings t, string? customWallpaper)
     {
         var wp = PreviewWallpaper(customWallpaper, t);

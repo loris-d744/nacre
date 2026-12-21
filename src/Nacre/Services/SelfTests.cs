@@ -527,6 +527,107 @@ public static class SelfTests
             ?? Eq(DeskMath.Name("  Travail ", 0), "Travail", "nom donné") ?? (DeskMath.Name("", 1).Contains('2') ? null : "nom par défaut sans numéro : " + DeskMath.Name("", 1))
             ?? Eq(DeskMath.DotsWidth(1), 20.0, "un point") ?? Eq(DeskMath.DotsWidth(3), 46.0, "trois points")
             ?? (DeskMath.DotsWidth(DeskMath.MaxDots + 5) > DeskMath.DotsWidth(DeskMath.MaxDots) ? "trop de bureaux : l'indicateur s'élargit au lieu d'écrire le nombre" : null));
+        yield return Check("Keys_Snap", () =>
+        {
+            var down = new HashSet<int>();
+            bool leave = false, game = false;
+            var k = new KeyLogic(down.Contains, () => leave, () => game) { AltTab = true, Overview = true, Desktops = true, Snap = true };
+            string log = "";
+            void Press(int vk) { var d = k.Key(vk, true); Note(vk, d); if (!d.Swallow) down.Add(Generic(vk)); }
+            void Release(int vk) { var d = k.Key(vk, false); Note(vk, d); down.Remove(Generic(vk)); }
+            static int Generic(int vk) => vk switch { KeyLogic.LAlt => KeyLogic.Alt, KeyLogic.LShift => KeyLogic.Shift, KeyLogic.RCtrl => KeyLogic.Ctrl, _ => vk };
+            void Note(int vk, KeyDecision d)
+            {
+                if (d.Swallow && vk is KeyLogic.LShift or KeyLogic.RCtrl or KeyLogic.LWin or KeyLogic.LAlt) log += "COINCÉE ";
+                if (d.Command != KeyCommand.None) log += d.Command + (d.Mask ? "+vide " : " ");
+            }
+            string Take() { var l = log.Trim(); log = ""; return l; }
+
+            Press(KeyLogic.LWin); Press(KeyLogic.Left); Release(KeyLogic.Left); Press(KeyLogic.Left); Press(KeyLogic.Left); Release(KeyLogic.Left);
+            Press(KeyLogic.Up); Release(KeyLogic.Up); Press(KeyLogic.Down); Release(KeyLogic.Down); Press(KeyLogic.Right); Release(KeyLogic.Right); Release(KeyLogic.LWin);
+            var err = Eq(Take(), "SnapLeft+vide SnapLeft+vide SnapUp+vide SnapDown+vide SnapRight+vide", "Windows + flèches (← gardée enfoncée : une seule fois)");
+            Press(KeyLogic.RCtrl); Press(KeyLogic.LWin); Press(KeyLogic.Right); Release(KeyLogic.Right); Release(KeyLogic.LWin); Release(KeyLogic.RCtrl);
+            err ??= Eq(Take(), "DeskRight+vide", "avec Ctrl : bureau voisin");
+            Press(KeyLogic.LWin); Press(KeyLogic.LShift); Press(KeyLogic.Left); Release(KeyLogic.Left); Release(KeyLogic.LShift); Release(KeyLogic.LWin);
+            err ??= Eq(Take(), "", "Windows + Maj + ← (autre écran) reste à Windows");
+            Press(KeyLogic.Left); Release(KeyLogic.Left);
+            err ??= Eq(Take(), "", "← seule reste à l'appli");
+            game = true;
+            Press(KeyLogic.LWin); Press(KeyLogic.Left); Release(KeyLogic.Left); Release(KeyLogic.LWin);
+            err ??= Eq(Take(), "", "jeu en plein écran : Windows");
+            (game, leave) = (false, true);
+            Press(KeyLogic.LWin); Press(KeyLogic.Up); Release(KeyLogic.Up); Release(KeyLogic.LWin);
+            err ??= Eq(Take(), "", "fenêtre administrateur : Windows");
+            (leave, k.Snap) = (false, false);
+            Press(KeyLogic.LWin); err ??= Eq(k.Key(KeyLogic.Left, true), default, "interrupteur coupé"); Release(KeyLogic.LWin);
+            return err ?? Eq(Take(), "", "coupé") ?? (down.Count > 0 ? "touches restées enfoncées : " + string.Join(",", down) : null);
+        });
+        yield return Check("Snap_Layouts", () =>
+        {
+            static Native.NativeMethods.RECT R(int l, int t, int r, int b) => new() { Left = l, Top = t, Right = r, Bottom = b };
+            var err = Eq(SnapZones.Resolve("auto", 3440, 1440).Id, "thirds", "écran très large : tiers")
+                ?? Eq(SnapZones.Resolve("auto", 1920, 1080).Id, "halves", "écran 16:9 : moitiés")
+                ?? Eq(SnapZones.Resolve("inconnu", 1280, 720).Id, "halves", "modèle inconnu")
+                ?? Eq(SnapZones.Resolve("quarters", 3440, 1440).Id, "quarters", "modèle choisi");
+            // Chaque modèle couvre toute la zone de travail, sans trou ni chevauchement, à chaque taille d'écran (dock réservé en bas)
+            foreach (var (w, h) in new[] { (1280, 720), (1920, 1080), (2560, 1440), (3440, 1440), (1366, 768) })
+                foreach (var layout in SnapZones.Layouts)
+                {
+                    var work = R(0, 0, w, h - 61);
+                    var zones = SnapZones.Place(layout, work);
+                    long area = zones.Sum(z => (long)(z.Right - z.Left) * (z.Bottom - z.Top));
+                    if (area != (long)w * (h - 61)) return $"{layout.Id} à {w}×{h} : surface {area} au lieu de {(long)w * (h - 61)}";
+                    for (int i = 0; i < zones.Length; i++)
+                        for (int j = i + 1; j < zones.Length; j++)
+                            if (zones[i].Left < zones[j].Right && zones[j].Left < zones[i].Right && zones[i].Top < zones[j].Bottom && zones[j].Top < zones[i].Bottom)
+                                return $"{layout.Id} à {w}×{h} : zones {i} et {j} se chevauchent";
+                    if (zones.Any(z => z.Left < 0 || z.Top < 0 || z.Right > w || z.Bottom > h - 61)) return $"{layout.Id} à {w}×{h} : zone hors de l'écran";
+                }
+            // Zone sous la souris, et fusion près du bord commun
+            var thirds = SnapZones.Place(SnapZones.Resolve("thirds", 3440, 1440), R(0, 0, 3000, 1000));
+            err ??= Eq(SnapZones.Hit(thirds, 500, 500, 40), (0, -1), "milieu du premier tiers")
+                ?? Eq(SnapZones.Hit(thirds, 990, 500, 40), (0, 1), "près du bord avec le deuxième : les deux")
+                ?? Eq(SnapZones.Hit(thirds, 1010, 500, 40), (1, 0), "de l'autre côté du bord")
+                ?? Eq(SnapZones.Hit(thirds, 2500, 500, 40), (2, -1), "dernier tiers")
+                ?? Eq(SnapZones.Hit(thirds, 3500, 500, 40), (-1, -1), "hors des zones")
+                ?? Eq(SnapZones.Target(thirds, (0, 1)), (Native.NativeMethods.RECT?)R(0, 0, 2000, 1000), "deux tiers")
+                ?? Eq(SnapZones.Target(thirds, (-1, -1)), null, "rien de visé");
+            var main = SnapZones.Place(SnapZones.Resolve("main", 0, 0), R(0, 0, 1000, 1000));
+            err ??= Eq(SnapZones.Hit(main, 610, 495, 40), (1, 2), "les deux petites, l'une sur l'autre")
+                ?? Eq(SnapZones.Hit(main, 590, 495, 40), (0, -1), "la grande ne fusionne pas avec une petite (pas tout un côté)");
+            return err;
+        });
+        yield return Check("Snap_Keys", () =>
+        {
+            var work = new Native.NativeMethods.RECT { Left = 0, Top = 0, Right = 3440, Bottom = 1379 };
+            var err = Eq(SnapZones.Next(SnapSpot.None, true), SnapSpot.Left2, "← : moitié gauche")
+                ?? Eq(SnapZones.Next(SnapSpot.Left2, true), SnapSpot.Left3, "encore : tiers")
+                ?? Eq(SnapZones.Next(SnapSpot.Left3, true), SnapSpot.Left23, "encore : deux tiers")
+                ?? Eq(SnapZones.Next(SnapSpot.Left23, true), SnapSpot.Left2, "encore : on recommence")
+                ?? Eq(SnapZones.Next(SnapSpot.Left3, false), SnapSpot.None, "→ depuis la gauche : taille d'avant")
+                ?? Eq(SnapZones.Next(SnapSpot.Right23, true), SnapSpot.None, "← depuis la droite : taille d'avant")
+                ?? Eq(SnapZones.Next(SnapSpot.None, false), SnapSpot.Right2, "→ : moitié droite")
+                ?? Eq(SnapZones.Place(SnapSpot.Right3, work).Left, 2293, "tiers droit")
+                ?? Eq(SnapZones.Place(SnapSpot.Left23, work).Right, 2293, "deux tiers gauche");
+            foreach (var s in Enum.GetValues<SnapSpot>().Where(s => s != SnapSpot.None))
+            {
+                var r = SnapZones.Place(s, work);
+                err ??= Eq(SnapZones.SpotOf(r, work), s, "place reconnue : " + s);
+                err ??= Eq(SnapZones.SpotOf(new() { Left = r.Left + 3, Top = r.Top - 2, Right = r.Right - 4, Bottom = r.Bottom + 1 }, work), s, "à quelques pixels près : " + s);
+            }
+            var c = SnapZones.Centered(work);
+            return err ?? Eq(SnapZones.SpotOf(c, work), SnapSpot.None, "au milieu : aucune place")
+                ?? Eq((c.Left + c.Right) / 2, 1720, "centrée");
+        });
+        yield return Check("Frames_Corners", () =>
+        {
+            ThemeSettings Ambiance(string name) => Styles.Ambiances.First(s => s.Name == name).Theme!;
+            return Eq(WindowFrames.CornerOf(Ambiance("Nacre").Roundness), 0, "Nacre : coins de Windows (ronds)")
+                ?? Eq(WindowFrames.CornerOf(Ambiance("Aurore").Roundness), 0, "Aurore : ronds")
+                ?? Eq(WindowFrames.CornerOf(Ambiance("Rétro").Roundness), 3, "Rétro : petits coins")
+                ?? Eq(WindowFrames.CornerOf(0.1), 1, "arrondi au plus bas : coins droits")
+                ?? Eq(WindowFrames.ColorRef(System.Windows.Media.Color.FromRgb(0x12, 0x34, 0x56)), 0x563412, "couleur au format de Windows");
+        });
         yield return Check("Keys_NormalWindowNotElevated", () =>
             Eq(KeyHook.IsElevated(GetShellWindow()), false, "le bureau de Windows passe pour administrateur")
             ?? Eq(KeyHook.IsWindowsSwitcher(GetShellWindow()), false, "le bureau passe pour l'Alt+Tab de Windows"));
