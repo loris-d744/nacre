@@ -537,6 +537,7 @@ internal static class WindowAnimations
         if (!ok) { a.Hidden.Reveal(); a.Dispose(); return false; }
         a.Win = GetWindowRect(h, out var r) ? r.ToRect() : before;
         a.Start = Display();
+        a.Bytes = GC.GetAllocatedBytesForCurrentThread();
         _anims.Add(a);
         Remember(h);
         Trace($"rangement {Describe(h)}");
@@ -659,8 +660,10 @@ internal static class WindowAnimations
         public FxPiece[] Pieces = Array.Empty<FxPiece>();
         public (int l, int t, int r, int b, int sl, int st, int sr, int sb, byte a)[] Last = Array.Empty<(int, int, int, int, int, int, int, int, byte)>();
         public Point Origin;
-        public long Start;
+        public long Start, Bytes;
         public double Ms;
+        public MotionCharacter? Character; // réglé une fois au départ : rien de recréé à chaque image
+        public string Animations = "";
         public bool Ending;
         public int Linger;
         // Mesure de la fluidité (copie de debug)
@@ -687,6 +690,7 @@ internal static class WindowAnimations
     {
         if (!Prepare(a)) { a.Hidden?.Reveal(); a.Dispose(); return; }
         a.Start = Display();
+        a.Bytes = GC.GetAllocatedBytesForCurrentThread();
         _anims.Add(a);
         WakeSweep();
     }
@@ -695,8 +699,9 @@ internal static class WindowAnimations
     private static bool Prepare(Anim a)
     {
         var c = _cfg;
-        var character = a.Steps > 0 ? c.Character with { Steps = a.Steps } : c.Character;
-        a.Ms = Motion.Milliseconds(a.Step.Ms, character, c.Animations);
+        a.Character = a.Steps > 0 ? c.Character with { Steps = a.Steps } : c.Character;
+        a.Animations = c.Animations;
+        a.Ms = Motion.Milliseconds(a.Step.Ms, a.Character, c.Animations);
         int vx = GetSystemMetrics(76), vy = GetSystemMetrics(77), vw = GetSystemMetrics(78), vh = GetSystemMetrics(79);
         a.Origin = new Point(vx, vy);
         a.Host = CreateWindowEx(HostEx, HostClass, "", WS_POPUP, vx, vy, vw, vh, IntPtr.Zero, IntPtr.Zero, GetModuleHandle(null), IntPtr.Zero);
@@ -763,8 +768,9 @@ internal static class WindowAnimations
     private static void Tick()
     {
         long now = Display();
-        foreach (var a in _anims.ToList())
+        for (int i = _anims.Count - 1; i >= 0; i--) // à rebours : End peut retirer l'animation en cours, sans recopier la liste
         {
+            var a = _anims[i];
             if (a.Ending)
             {
                 if (--a.Linger <= 0) { _anims.Remove(a); a.Dispose(); }
@@ -775,15 +781,12 @@ internal static class WindowAnimations
             if (a.Hidden != null && !a.Hidden.Keep()) Trace($"  recachée à {(now - a.Start) * 1000.0 / Stopwatch.Frequency:0} ms {Describe(a.Window)}");
             if (a.Track && !IsIconic(a.Window) && GetWindowRect(a.Window, out var r)) a.Win = r.ToRect();
             if (a.Sized) { var s = SourceSize(a); if (s.Width > 1) a.Size = s; }
-            var c = _cfg;
-            var character = a.Steps > 0 ? c.Character with { Steps = a.Steps } : c.Character;
-            double p = Motion.Progress(a.Step, Math.Min(t, 1), character, c.Animations);
+            double p = Motion.Progress(a.Step, Math.Min(t, 1), a.Character!, a.Animations);
             long d0 = Stopwatch.GetTimestamp();
             Draw(a, a.Appear ? p : 1 - p);
             double drawMs = (Stopwatch.GetTimestamp() - d0) * 1000.0 / Stopwatch.Frequency;
             a.DrawTotal += drawMs; a.DrawMax = Math.Max(a.DrawMax, drawMs);
             a.Frames++;
-            if (a.Frames == 40) TraceOrder(a.Host, Bar, "milieu");
             if (a.Frames > 1) a.MaxGap = Math.Max(a.MaxGap, ms - a.LastFrame);
             if (a.Frames > 1 && ms - a.LastFrame > 9) Trace($"    trou de {ms - a.LastFrame:0.0} ms à l'image {a.Frames} ({ms:0} ms, dessin {drawMs:0.00})");
             a.LastFrame = ms;
@@ -798,7 +801,7 @@ internal static class WindowAnimations
         {
             a.Ending = true;
             a.Hidden?.Reveal();
-            Trace($"  fin {a.Fx} : {a.Frames} images en {a.LastFrame:0} ms (prévu {a.Ms:0}), plus grand trou {a.MaxGap:0.0} ms, dessin {a.DrawTotal / Math.Max(1, a.Frames):0.00} ms en moyenne ({a.DrawMax:0.0} au plus)");
+            Trace($"  fin {a.Fx} : {a.Frames} images en {a.LastFrame:0} ms (prévu {a.Ms:0}), plus grand trou {a.MaxGap:0.0} ms, dessin {a.DrawTotal / Math.Max(1, a.Frames):0.00} ms en moyenne ({a.DrawMax:0.0} au plus), {(GC.GetAllocatedBytesForCurrentThread() - a.Bytes) / 1024.0:0.0} Ko créés");
         }
         a.Linger = a.Hidden != null ? 3 : 0;
         if (now || a.Linger == 0) { _anims.Remove(a); a.Dispose(); }
