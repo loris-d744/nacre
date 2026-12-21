@@ -5,7 +5,7 @@ using Nacre.Views;
 namespace Nacre.Services;
 
 /// <summary>La courbe d'un mouvement : ressort, arrivée douce, départ qui accélère, ou régulier (fondus).</summary>
-public enum Curve { Spring, Out, In, Linear }
+public enum Curve { Spring, Out, In, InOut, Linear }
 
 /// <summary>
 /// Un mouvement du vocabulaire commun : sa durée de base et sa courbe. L'ambiance et le réglage « Animations »
@@ -47,6 +47,8 @@ public static class Motion
     public static readonly MotionStep Enter = new(260, Curve.Out);
     /// <summary>Sortie : toujours plus courte que l'entrée en ressort, et sans rebond.</summary>
     public static readonly MotionStep Exit = new(260, Curve.In);
+    /// <summary>Tout l'écran se déplace (changement de bureau) : démarre doucement, accélère, ralentit avant de se poser.</summary>
+    public static readonly MotionStep Slide = new(760, Curve.InOut);
 
     // --- Fondus ---
     public static readonly MotionStep FadeFast = new(130, Curve.Linear);
@@ -94,6 +96,7 @@ public static class Motion
         {
             Curve.Spring => 1 - Math.Exp(-s.Damping * c.Damping * t) * Math.Cos(s.Frequency * c.Frequency * t),
             Curve.In => t * t * t,
+            Curve.InOut => t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(2 - 2 * t, 3) / 2,
             _ => Out(t),
         };
     }

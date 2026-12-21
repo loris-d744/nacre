@@ -139,7 +139,7 @@ internal sealed class DesktopSlide : Window
         Canvas.SetLeft(shade, _dir > 0 ? Width : -Gutter);
         _strip.Children.Add(shade);
         _strip.Children.Add(Page(after, offset));
-        Motion.Run(_move, TranslateTransform.XProperty, Motion.Arrive with { Ms = 560 }, -offset, from: 0, then: Finish);
+        Motion.Run(_move, TranslateTransform.XProperty, Motion.Slide, -offset, from: 0, then: Finish);
     }
 
     private void Finish()

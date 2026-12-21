@@ -349,13 +349,19 @@ public static class SelfTests
         {
             foreach (var c in Motion.Characters)
                 foreach (var anim in new[] { "normal", "reduced", "none" })
-                    foreach (var s in new[] { Motion.Pop, Motion.Grow, Motion.Arrive, Motion.Settle, Motion.Enter, Motion.Exit, Motion.Fade })
+                    foreach (var s in new[] { Motion.Pop, Motion.Grow, Motion.Arrive, Motion.Settle, Motion.Enter, Motion.Exit, Motion.Slide, Motion.Fade })
                     {
                         if (Motion.Progress(s, 1, c, anim) != 1) return $"{c.Id}, {anim} : n'arrive pas";
                         if (anim != "none" && Motion.Progress(s, 0, c, anim) != 0) return $"{c.Id}, {anim} : ne part pas de 0";
                         // Pas de saut visible à l'arrivée d'un ressort
                         if (c.Steps == 0 && s.Curve == Curve.Spring && Math.Abs(1 - Motion.Progress(s, 0.995, c, anim)) > 0.01) return $"{c.Id} : saut à la fin";
                     }
+            // Le glissement d'un bureau à l'autre se voit : départ et arrivée en douceur, sans dépasser
+            var soft = Motion.Characters[0];
+            if (Motion.Progress(Motion.Slide, 0.2, soft, "normal") > 0.05) return "glissement : départ trop brusque";
+            if (Math.Abs(Motion.Progress(Motion.Slide, 0.5, soft, "normal") - 0.5) > 0.001) return "glissement : pas à mi-chemin au milieu";
+            if (Motion.Progress(Motion.Slide, 0.8, soft, "normal") < 0.95) return "glissement : arrivée trop lente";
+            if (Enumerable.Range(0, 101).Max(i => Motion.Progress(Motion.Slide, i / 100.0, soft, "normal")) > 1) return "glissement : dépasse l'arrivée";
             return null;
         });
         yield return Check("Motion_RespectsAnimations", () =>
