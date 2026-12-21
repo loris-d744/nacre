@@ -686,7 +686,7 @@
    "Le texte d'une appli claire peut devenir moins lisible. Éteinte, ou si Nacre se ferme, chaque barre redevient comme avant ; après un plantage, au prochain lancement de Nacre." : "Текст в светлом приложении может читаться хуже. При выключении или закрытии Nacre каждая полоса становится прежней; после сбоя — при следующем запуске Nacre.",
    "Nacre — zones" : "Nacre — зоны",
    "Effet génie" : "Эффект джинна",
-   "Une fenêtre réduite s'aspire en entonnoir dans son icône du dock ou de la barre, et en ressort de la même façon." : "Свёрнутое окно втягивается воронкой в свой значок в доке или на панели и так же выходит обратно.",
+   "Avec la réduction « Vole vers l'icône », une fenêtre réduite s'aspire en entonnoir dans son icône du dock ou de la barre, et en ressort de la même façon." : "При сворачивании «Летит к значку» окно втягивается воронкой в свой значок в доке или на панели и так же выходит обратно.",
    "Un peu plus de travail pour la carte graphique pendant une demi-seconde. Éteint, la réduction choisie dans « Fenêtres » revient." : "Немного больше работы для видеокарты на полсекунды. Если выключено, возвращается сворачивание, выбранное в разделе «Окна».",
    "Jaillir de l'icône" : "Появление из значка",
    "Une appli lancée depuis le dock ou la barre sort de son icône en grandissant, au lieu d'apparaître sur place." : "Приложение, запущенное из дока или панели, вырастает из своего значка, а не появляется на месте.",
@@ -714,5 +714,10 @@
    "Rétro, en quelques images" : "Ретро, в несколько кадров",
    "Vole vers l'icône" : "Летит к значку",
    "Fondu sur place" : "Растворяется на месте",
-   "Descend et s'efface" : "Опускается и исчезает"
+   "Descend et s'efface" : "Опускается и исчезает",
+   "Ouverture : {0}" : "Открытие: {0}",
+   "Fermeture : {0}" : "Закрытие: {0}",
+   "Réduction : {0}" : "Сворачивание: {0}",
+   "Retour : {0}" : "Возврат: {0}",
+   "Vole vers l'icône (génie)" : "Летит к значку (джинн)"
 }

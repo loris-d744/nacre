@@ -24,6 +24,7 @@ public partial class App
         WindowFrames.Start();
         // Animations des fenêtres : l'icône vers laquelle une fenêtre se réduit, Alt + F4 (photo avant la fermeture)
         WindowAnimations.IconOf = h => _bar?.IconRectOf(h);
+        if (_bar != null) WindowAnimations.Bar = new System.Windows.Interop.WindowInteropHelper(_bar).Handle; // elles passent dessous
         KeyHook.CloseKey = () => WindowAnimations.Closing(Native.NativeMethods.GetForegroundWindow());
         Theme.Changed += WindowAnimations.Refresh;
         FullScreen.Changed += WindowAnimations.Refresh;

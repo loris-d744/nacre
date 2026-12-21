@@ -41,6 +41,9 @@ internal static class WindowAnimations
 
     // ------------------------------------------------------------ marche / arrêt (fil de l'interface)
 
+    /// <summary>La fenêtre du dock ou de la barre : les animations passent juste dessous.</summary>
+    public static volatile IntPtr Bar;
+
     public static void SetGenie(bool on) { Genie = on; Refresh(); }
     public static void SetFromIcon(bool on) { FromIcon = on; Refresh(); }
     public static void SetTilt(bool on) { TiltClose = on; Refresh(); }
@@ -194,7 +197,7 @@ internal static class WindowAnimations
     {
         if (_thread != null) return;
         using var ready = new ManualResetEventSlim();
-        _thread = new Thread(() => Loop(ready)) { IsBackground = true, Name = "Nacre : animations des fenêtres", Priority = ThreadPriority.AboveNormal };
+        _thread = new Thread(() => Loop(ready)) { IsBackground = true, Name = "Nacre : animations des fenêtres", Priority = ThreadPriority.Highest };
         _thread.SetApartmentState(ApartmentState.STA);
         _thread.Start();
         ready.Wait(2000);
@@ -533,7 +536,7 @@ internal static class WindowAnimations
         catch { a.Hidden.Reveal(); a.Dispose(); throw; }
         if (!ok) { a.Hidden.Reveal(); a.Dispose(); return false; }
         a.Win = GetWindowRect(h, out var r) ? r.ToRect() : before;
-        a.Start = Stopwatch.GetTimestamp();
+        a.Start = Display();
         _anims.Add(a);
         Remember(h);
         Trace($"rangement {Describe(h)}");
@@ -683,7 +686,7 @@ internal static class WindowAnimations
     private static void Begin(Anim a)
     {
         if (!Prepare(a)) { a.Hidden?.Reveal(); a.Dispose(); return; }
-        a.Start = Stopwatch.GetTimestamp();
+        a.Start = Display();
         _anims.Add(a);
         WakeSweep();
     }
@@ -712,8 +715,28 @@ internal static class WindowAnimations
         if (a.Size.Width < 2) return false;
         Draw(a, a.Appear ? 0 : 1);
         ShowWindow(a.Host, 4 /* SW_SHOWNOACTIVATE */);
-        SetWindowPos(a.Host, new IntPtr(-1), 0, 0, 0, 0, 0x13 /* NOSIZE | NOMOVE | NOACTIVATE */);
+        // Juste sous le dock ou la barre : une fenêtre qui part dans son icône passe derrière, au lieu de la recouvrir
+        var bar = Bar;
+        SetWindowPos(a.Host, bar != IntPtr.Zero && IsWindowVisible(bar) ? Beneath(bar) : new IntPtr(-1), 0, 0, 0, 0, 0x13 /* NOSIZE | NOMOVE | NOACTIVATE */);
+        TraceOrder(a.Host, bar, "début");
         return true;
+    }
+
+    /// <summary>Sous la barre et aussi sous son verre flouté (fenêtres « NacreBlurBehind » posées juste dessous) : sinon la fenêtre passe sur le fond de la barre.</summary>
+    private static IntPtr Beneath(IntPtr bar)
+    {
+        var after = bar;
+        var cls = new System.Text.StringBuilder(32);
+        for (int i = 0; i < 6; i++)
+        {
+            var next = GetWindow(after, 2 /* GW_HWNDNEXT */);
+            if (next == IntPtr.Zero) break;
+            cls.Clear();
+            GetClassName(next, cls, cls.Capacity);
+            if (cls.ToString() != "NacreBlurBehind") break;
+            after = next;
+        }
+        return after;
     }
 
     private static Size SourceSize(Anim a)
@@ -722,9 +745,24 @@ internal static class WindowAnimations
         return a.Win.IsEmpty ? new Size(0, 0) : a.Win.Size;
     }
 
-    private static void Tick()
+    /// <summary>
+    /// Le moment où l'image qu'on prépare sera à l'écran : le prochain rafraîchissement d'après DWM. Les animations avancent
+    /// ainsi d'un pas égal à chaque image, même si le fil se réveille un peu plus tôt ou plus tard.
+    /// </summary>
+    private static long Display()
     {
         long now = Stopwatch.GetTimestamp();
+        var info = new DWM_TIMING_INFO { cbSize = (uint)Marshal.SizeOf<DWM_TIMING_INFO>() };
+        if (DwmGetCompositionTimingInfo(IntPtr.Zero, ref info) != 0) return now;
+        long period = (long)info.qpcRefreshPeriod, vblank = (long)info.qpcVBlank;
+        if (period <= 0 || period > Stopwatch.Frequency / 20 || vblank <= 0 || Math.Abs(now - vblank) > Stopwatch.Frequency) return now;
+        long k = (now - vblank + period - 1) / period;
+        return vblank + Math.Max(1, k) * period;
+    }
+
+    private static void Tick()
+    {
+        long now = Display();
         foreach (var a in _anims.ToList())
         {
             if (a.Ending)
@@ -745,7 +783,9 @@ internal static class WindowAnimations
             double drawMs = (Stopwatch.GetTimestamp() - d0) * 1000.0 / Stopwatch.Frequency;
             a.DrawTotal += drawMs; a.DrawMax = Math.Max(a.DrawMax, drawMs);
             a.Frames++;
+            if (a.Frames == 40) TraceOrder(a.Host, Bar, "milieu");
             if (a.Frames > 1) a.MaxGap = Math.Max(a.MaxGap, ms - a.LastFrame);
+            if (a.Frames > 1 && ms - a.LastFrame > 9) Trace($"    trou de {ms - a.LastFrame:0.0} ms à l'image {a.Frames} ({ms:0} ms, dessin {drawMs:0.00})");
             a.LastFrame = ms;
             if (t >= 1) End(a, now: false);
         }
@@ -943,6 +983,19 @@ internal static class WindowAnimations
         try { File.AppendAllText(TraceFile, $"{DateTime.Now:HH:mm:ss.fff} {text}\n"); } catch { }
     }
 
+    [Conditional("DEBUG")]
+    private static void TraceOrder(IntPtr host, IntPtr bar, string when)
+    {
+        if (string.IsNullOrEmpty(TraceFile)) return;
+        var above = new List<string>();
+        int n = 0;
+        for (var w = GetWindow(host, 3); w != IntPtr.Zero && n < 400; w = GetWindow(w, 3), n++)
+            if (w == bar) { above.Add("BARRE"); break; }
+            else if (IsWindowVisible(w) && above.Count < 6) above.Add(Describe(w));
+        bool Top(IntPtr h) => (GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64() & 8) != 0;
+        Trace($"  ordre ({when}) : {n} fenêtres au-dessus ; visibles : {string.Join(" ", above)} ; hôte topmost={Top(host)} barre topmost={Top(bar)}");
+    }
+
     private static string Describe(IntPtr h)
     {
         var cls = new System.Text.StringBuilder(64);
@@ -1063,6 +1116,31 @@ internal static class WindowAnimations
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string? name);
     [DllImport("dwmapi.dll")] private static extern int DwmFlush();
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetCompositionTimingInfo(IntPtr h, ref DWM_TIMING_INFO info);
+
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    private struct DWM_TIMING_INFO
+    {
+        public uint cbSize, rateRefreshNum, rateRefreshDen;
+        public ulong qpcRefreshPeriod;
+        public uint rateComposeNum, rateComposeDen;
+        public ulong qpcVBlank, cRefresh;
+        public uint cDXRefresh;
+        public ulong qpcCompose, cFrame;
+        public uint cDXPresent;
+        public ulong cRefreshFrame, cFrameSubmitted;
+        public uint cDXPresentSubmitted;
+        public ulong cFrameConfirmed;
+        public uint cDXPresentConfirmed;
+        public ulong cRefreshConfirmed;
+        public uint cDXRefreshConfirmed;
+        public ulong cFramesLate;
+        public uint cFramesOutstanding;
+        public ulong cFrameDisplayed, qpcFrameDisplayed, cRefreshFrameDisplayed, cFrameComplete, qpcFrameComplete, cFramePending, qpcFramePending,
+            cFramesDisplayed, cFramesComplete, cFramesPending, cFramesAvailable, cFramesDropped, cFramesMissed, cRefreshNextDisplayed,
+            cRefreshNextPresented, cRefreshesDisplayed, cRefreshesPresented, cRefreshStarted, cPixelsReceived, cPixelsDrawn, cBuffersEmpty;
+    }
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int value, int size);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT value, int size);

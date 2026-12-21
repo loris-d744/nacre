@@ -139,7 +139,7 @@ public partial class App : Application
             "Le texte d'une appli claire peut devenir moins lisible. Éteinte, ou si Nacre se ferme, chaque barre redevient comme avant ; après un plantage, au prochain lancement de Nacre.",
             WindowFrames.SetCaption));
         Advanced.All.Add(new AdvancedOption("anim.genie", "Effet génie",
-            "Une fenêtre réduite s'aspire en entonnoir dans son icône du dock ou de la barre, et en ressort de la même façon.",
+            "Avec la réduction « Vole vers l'icône », une fenêtre réduite s'aspire en entonnoir dans son icône du dock ou de la barre, et en ressort de la même façon.",
             "Un peu plus de travail pour la carte graphique pendant une demi-seconde. Éteint, la réduction choisie dans « Fenêtres » revient.",
             WindowAnimations.SetGenie));
         Advanced.All.Add(new AdvancedOption("anim.fromicon", "Jaillir de l'icône",

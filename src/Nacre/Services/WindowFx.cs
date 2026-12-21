@@ -181,12 +181,12 @@ public static class WindowFxMath
     public static int StepsOf(string style, string motion) =>
         style == "retro" || style is "auto" or "" && motion is "sharp" or "stepped" ? 6 : 0;
 
-    /// <summary>L'effet de réduction : génie (option avancée), sinon le choix « Réduction ».</summary>
-    public static WindowFx MinimizeFx(string style, bool genie) => genie ? WindowFx.Genie : style switch
+    /// <summary>L'effet de réduction : le choix « Réduction » ; le génie (option avancée) remplace « Vole vers l'icône » seulement.</summary>
+    public static WindowFx MinimizeFx(string style, bool genie) => style switch
     {
         "fade" => WindowFx.Sink,
         "drop" => WindowFx.Slide,
-        _ => WindowFx.Fly,
+        _ => genie ? WindowFx.Genie : WindowFx.Fly,
     };
 
     /// <summary>Les choix proposés dans les Paramètres (nom affiché, valeur enregistrée).</summary>

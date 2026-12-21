@@ -303,7 +303,8 @@ public static partial class SettingsWindow
     /// Aperçu des animations des fenêtres : une fenêtre s'ouvre, se réduit dans son icône, en ressort puis se ferme, avec les
     /// effets choisis (et ceux des options avancées). Joué une fois à l'affichage, puis avec le bouton.
     /// </summary>
-    private static FrameworkElement MotionScene(ThemeSettings t, string? customWallpaper)
+    /// <param name="focus">« open » ou « min » : on vient de changer ce choix, l'aperçu ne rejoue que cette partie.</param>
+    private static FrameworkElement MotionScene(ThemeSettings t, string? customWallpaper, string? focus = null)
     {
         var wp = PreviewWallpaper(customWallpaper, t);
         var accent = Theme.AccentOf(t);
@@ -364,19 +365,42 @@ public static partial class SettingsWindow
             }
         }
 
-        // Les quatre temps, avec les réglages en cours de choix (pas encore enregistrés)
+        // Les temps de l'animation, avec les réglages en cours de choix (pas encore enregistrés) et les options avancées
+        // telles qu'elles sont au moment de jouer
         var character = Motion.CharacterOf(t.Motion);
         var open = WindowFxMath.OpenFx(t.WindowOpenStyle, t.Motion);
-        int steps = WindowFxMath.StepsOf(t.WindowOpenStyle, t.Motion);
-        var min = WindowFxMath.MinimizeFx(t.WindowMinimizeStyle, Advanced.IsRunning("anim.genie"));
-        bool fromIcon = Advanced.IsRunning("anim.fromicon"), tilt = Advanced.IsRunning("anim.tilt");
-        var plan = new (WindowFx fx, MotionStep step, bool appear, int steps, double pause)[]
+        (WindowFx, MotionStep, bool, int, double, string)[] Plan(string? focus)
         {
-            fromIcon ? (WindowFx.Fly, Motion.WindowRestore, true, 0, 500) : (open, open == WindowFx.Pop ? Motion.Pop : Motion.WindowOpen, true, steps, 500),
-            (min, min == WindowFx.Genie ? Motion.WindowGenie : Motion.WindowMinimize, false, 0, 350),
-            (min, min == WindowFx.Genie ? Motion.WindowGenie : Motion.WindowRestore, true, 0, 500),
-            tilt ? (WindowFx.Tilt, Motion.WindowTilt, false, 0, 450) : (open, Motion.WindowClose, false, steps, 450),
-            (open, open == WindowFx.Pop ? Motion.Pop : Motion.WindowOpen, true, steps, 0), // et elle revient, pour ne pas laisser l'aperçu vide
+            character = Motion.CharacterOf(t.Motion);
+            open = WindowFxMath.OpenFx(t.WindowOpenStyle, t.Motion);
+            int steps = WindowFxMath.StepsOf(t.WindowOpenStyle, t.Motion);
+            var min = WindowFxMath.MinimizeFx(t.WindowMinimizeStyle, Advanced.IsRunning("anim.genie"));
+            bool fromIcon = Advanced.IsRunning("anim.fromicon"), tilt = Advanced.IsRunning("anim.tilt");
+            string Name((string Name, string Id)[] list, string id) => L.T(list.FirstOrDefault(o => o.Id == id).Name ?? list[0].Name);
+            string openName = Name(WindowFxMath.OpenStyles, t.WindowOpenStyle);
+            string minName = min == WindowFx.Genie ? L.T("Effet génie") : Name(WindowFxMath.MinimizeStyles, t.WindowMinimizeStyle);
+            string closeName = tilt ? L.T("Bascule en fermant") : openName;
+            var openStep = (open, open == WindowFx.Pop ? Motion.Pop : Motion.WindowOpen, true, steps, 500.0, L.T("Ouverture : {0}", openName));
+            var launch = fromIcon && focus != "open" ? (WindowFx.Fly, Motion.WindowRestore, true, 0, 500.0, L.T("Ouverture : {0}", L.T("Jaillir de l'icône"))) : openStep;
+            var minimize = (min, min == WindowFx.Genie ? Motion.WindowGenie : Motion.WindowMinimize, false, 0, 450.0, L.T("Réduction : {0}", minName));
+            var restore = (min, min == WindowFx.Genie ? Motion.WindowGenie : Motion.WindowRestore, true, 0, 600.0, L.T("Retour : {0}", minName));
+            var close = tilt ? (WindowFx.Tilt, Motion.WindowTilt, false, 0, 450.0, L.T("Fermeture : {0}", closeName))
+                : (open, Motion.WindowClose, false, steps, 450.0, L.T("Fermeture : {0}", closeName));
+            var again = openStep with { Item5 = 0 }; // et elle revient, pour ne pas laisser l'aperçu vide
+            return focus switch
+            {
+                "open" => new[] { close, openStep with { Item5 = 450 }, close, again },
+                "min" => new[] { minimize, restore with { Item5 = 0 } },
+                _ => new[] { launch, minimize, restore, close, again },
+            };
+        }
+        var plan = Plan(focus);
+        // Ce qui se joue, écrit en bas à gauche (à côté du dock) : les effets se ressemblent en petit
+        var caption = new TextBlock { FontSize = 11.5, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap };
+        var captionBox = new Border
+        {
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 0, 10), MaxWidth = SceneW / 2 - 90,
+            CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 5, 12, 5), Background = Ui.B("#40000000"), Child = caption, Opacity = 0,
         };
         int stage = -1;
         double started = 0;
@@ -385,31 +409,34 @@ public static partial class SettingsWindow
         {
             double now = clock.Elapsed.TotalMilliseconds;
             if (stage < 0 || stage >= plan.Length) return;
-            var (fx, step, appear, st, pause) = plan[stage];
+            var (fx, step, appear, st, pause, label) = plan[stage];
+            if (caption.Text != label) { caption.Text = label; captionBox.Opacity = 1; }
             var c = st > 0 ? character with { Steps = st } : character;
             double ms = t.WindowAnimations ? Motion.Milliseconds(step.Ms, c, Theme.Animations) : 1;
             double k = Math.Min(1, (now - started) / ms), p = Motion.Progress(step, k, c, t.WindowAnimations ? Theme.Animations : "none");
             Show(fx, appear ? p : 1 - p);
             if (now - started < ms + pause) return;
             started = now;
-            if (++stage >= plan.Length) { CompositionTarget.Rendering -= Frame; clock.Stop(); }
+            if (++stage >= plan.Length) { CompositionTarget.Rendering -= Frame; clock.Stop(); captionBox.Opacity = 0; }
         }
-        void Play()
+        void Play(string? part)
         {
             CompositionTarget.Rendering -= Frame;
+            plan = Plan(part);
             stage = 0;
             clock.Restart();
             started = 0;
             CompositionTarget.Rendering += Frame;
         }
-        var again = new Button
+        var replay = new Button
         {
             Style = (Style)Application.Current.Resources["Flat"], HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 10, 10, 0),
             Content = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 5, 12, 5), Background = Ui.B("#40000000"), Child = new TextBlock { Text = L.T("Revoir"), FontSize = 12 } },
         };
-        again.Click += (_, _) => Play();
-        scene.Children.Add(again);
-        scene.Loaded += (_, _) => Play();
+        replay.Click += (_, _) => Play(null); // « Revoir » : tout
+        scene.Children.Add(replay);
+        scene.Children.Add(captionBox);
+        scene.Loaded += (_, _) => { Play(focus); focus = null; };
         scene.Unloaded += (_, _) => CompositionTarget.Rendering -= Frame;
         Show(open, 1); // au repos, la fenêtre est à sa place
         return scene;

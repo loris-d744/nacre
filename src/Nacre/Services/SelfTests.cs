@@ -767,6 +767,7 @@ public static class SelfTests
             ?? Eq(WindowFxMath.StepsOf("auto", "sharp"), 6, "Rétro saccadé") ?? Eq(WindowFxMath.StepsOf("zoom", "sharp"), 0, "zoom choisi")
             ?? Eq(WindowFxMath.StepsOf("retro", "bouncy"), 6, "Rétro choisi") ?? Eq(WindowFxMath.OpenFx("??", "bouncy"), WindowFx.Zoom, "inconnu")
             ?? Eq(WindowFxMath.MinimizeFx("fly", genie: true), WindowFx.Genie, "génie") ?? Eq(WindowFxMath.MinimizeFx("drop", false), WindowFx.Slide, "descend")
+            ?? Eq(WindowFxMath.MinimizeFx("fade", genie: true), WindowFx.Sink, "le choix passe avant le génie")
             ?? Eq(WindowFxMath.MinimizeFx("??", false), WindowFx.Fly, "réduction inconnue")
             ?? Eq(WindowFxMath.OpenStyles.Select(o => o.Id).Distinct().Count(), WindowFxMath.OpenStyles.Length, "choix en double"));
         yield return Check("Keys_AltF4", () =>

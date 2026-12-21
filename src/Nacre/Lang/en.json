@@ -686,7 +686,7 @@
    "Le texte d'une appli claire peut devenir moins lisible. Éteinte, ou si Nacre se ferme, chaque barre redevient comme avant ; après un plantage, au prochain lancement de Nacre." : "Text in a light app may become harder to read. Off, or when Nacre closes, every bar goes back to how it was; after a crash, the next time Nacre starts.",
    "Nacre — zones" : "Nacre — zones",
    "Effet génie" : "Genie effect",
-   "Une fenêtre réduite s'aspire en entonnoir dans son icône du dock ou de la barre, et en ressort de la même façon." : "A minimized window is sucked like a funnel into its icon in the dock or bar, and comes back out the same way.",
+   "Avec la réduction « Vole vers l'icône », une fenêtre réduite s'aspire en entonnoir dans son icône du dock ou de la barre, et en ressort de la même façon." : "With “Flies to the icon” minimizing, a minimized window is sucked like a funnel into its icon in the dock or bar, and comes back out the same way.",
    "Un peu plus de travail pour la carte graphique pendant une demi-seconde. Éteint, la réduction choisie dans « Fenêtres » revient." : "A little more work for the graphics card for half a second. Off, the minimize effect chosen in “Windows” comes back.",
    "Jaillir de l'icône" : "Spring from the icon",
    "Une appli lancée depuis le dock ou la barre sort de son icône en grandissant, au lieu d'apparaître sur place." : "An app launched from the dock or bar grows out of its icon instead of appearing in place.",
@@ -714,5 +714,10 @@
    "Rétro, en quelques images" : "Retro, in a few frames",
    "Vole vers l'icône" : "Flies to the icon",
    "Fondu sur place" : "Fades in place",
-   "Descend et s'efface" : "Drops and fades"
+   "Descend et s'efface" : "Drops and fades",
+   "Ouverture : {0}" : "Opening: {0}",
+   "Fermeture : {0}" : "Closing: {0}",
+   "Réduction : {0}" : "Minimizing: {0}",
+   "Retour : {0}" : "Restoring: {0}",
+   "Vole vers l'icône (génie)" : "Flies to the icon (genie)"
 }

@@ -1066,14 +1066,15 @@ public static partial class SettingsWindow
             SwitchRow("Contour de la fenêtre active", "Un fin contour à la couleur de l'ambiance autour de la fenêtre où tu travailles.", t.WindowBorder, v => { t.WindowBorder = v; Preview(); }),
             SwitchRow("Coins selon l'ambiance", "Ronds, petits ou droits, comme les panneaux de Nacre. Éteint, ce sont ceux de Windows.", t.WindowCorners, v => { t.WindowCorners = v; Preview(); }),
             Hint("Barres de titre teintées et remplacement complet de l'accrochage de Windows : dans « Options avancées ».")));
-        panel.Children.Add(LiveHolder(() => MotionScene(t, getWallpaper()), refresh));
+        string? motionFocus = null; // le choix qu'on vient de changer : l'aperçu ne rejoue que lui
+        panel.Children.Add(LiveHolder(() => { var scene = MotionScene(t, getWallpaper(), motionFocus); motionFocus = null; return scene; }, refresh));
         panel.Children.Add(Card("Animations des fenêtres", "Les fenêtres des autres applis s'ouvrent, se ferment et se réduisent au rythme de l'ambiance. Seule leur image bouge : l'intérieur des applis n'est pas touché.",
             SwitchRow("Animations de Nacre", "Éteintes, ce sont celles de Windows. Coupées toutes seules pendant un jeu ou une vidéo en plein écran.", t.WindowAnimations, v => { t.WindowAnimations = v; Preview(); }),
             SubLabel("Ouverture et fermeture"),
-            TextChips("winopen", WindowFxMath.OpenStyles.Select(o => (T(o.Name), o.Id)).ToArray(), t.WindowOpenStyle, v => { t.WindowOpenStyle = v; Preview(); }),
+            TextChips("winopen", WindowFxMath.OpenStyles.Select(o => (T(o.Name), o.Id)).ToArray(), t.WindowOpenStyle, v => { t.WindowOpenStyle = v; motionFocus = "open"; Preview(); }),
             Hint("Selon l'ambiance : Nacre grandit avec un petit rebond, Aurore monte doucement, Rétro s'ouvre en quelques images."),
             SubLabel("Réduction vers le dock ou la barre"),
-            TextChips("winmin", WindowFxMath.MinimizeStyles.Select(o => (T(o.Name), o.Id)).ToArray(), t.WindowMinimizeStyle, v => { t.WindowMinimizeStyle = v; Preview(); }),
+            TextChips("winmin", WindowFxMath.MinimizeStyles.Select(o => (o.Id == "fly" && Advanced.IsRunning("anim.genie") ? T("Vole vers l'icône (génie)") : T(o.Name), o.Id)).ToArray(), t.WindowMinimizeStyle, v => { t.WindowMinimizeStyle = v; motionFocus = "min"; Preview(); }),
             SwitchRow("Rangement et agrandissement en douceur", "La fenêtre glisse jusqu'à sa place : zones avec Maj, Windows + flèches, bouton Agrandir.", t.WindowPlaceAnimation, v => { t.WindowPlaceAnimation = v; Preview(); }),
             Hint("Effet génie, sortie de l'icône et bascule en fermant : dans « Options avancées ». Le réglage « Animations » (normales, réduites, aucune) compte aussi.")));
         // =========================================================== Île et notifications

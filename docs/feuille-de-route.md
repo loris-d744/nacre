@@ -227,12 +227,16 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
 - **Principe** (`Services/WindowAnimations.cs`) : on ne touche jamais à l'intérieur des applis. Une fenêtre « hôte » transparente
   de tout l'écran (que la souris traverse) montre une **vignette DWM** de la fenêtre (`DwmRegisterThumbnail`), déplacée image par
   image ; pendant ce temps la vraie fenêtre est rendue invisible (`WS_EX_LAYERED`, opacité 0 : classe `Hidden`), puis remise à la
-  fin. Fil à part, réglé sur l'écran par `DwmFlush` (165 images/s ici) : le fil de WPF n'est jamais bloqué, l'appli s'ouvre aussi
-  vite qu'avant.
+  fin. Fil à part (priorité haute), réglé sur l'écran par `DwmFlush` (165 images/s ici) : le fil de WPF n'est jamais bloqué,
+  l'appli s'ouvre aussi vite qu'avant. Le temps de chaque image est celui où elle **sera affichée** (`Display()` : prochain
+  rafraîchissement d'après `DwmGetCompositionTimingInfo`), pas l'heure du réveil du fil : le mouvement avance d'un pas égal à
+  chaque image. L'hôte est posé **juste sous la barre et son verre flouté** (`Bar`, `Beneath`, fenêtres `NacreBlurBehind`) : une
+  fenêtre qui part dans son icône passe derrière la barre au lieu de la recouvrir.
 - **Calculs purs** (`Services/WindowFx.cs`, testés) : `WindowFxMath.Frame(effet, v, taille, fenêtre, autre, morceaux)` donne les
   morceaux à dessiner (v = 1 : à sa place, 0 : partie / sur l'icône / à l'ancienne place). Génie = 40 bandes en entonnoir, bascule
   = 24 bandes en perspective (plus de bandes : moins d'images par seconde, c'est DWM qui compose). `OpenFx`, `StepsOf`,
-  `MinimizeFx`, `OpenStyles`, `MinimizeStyles` traduisent les réglages. Durées et courbes : `Motion.WindowOpen`, `WindowClose`,
+  `MinimizeFx`, `OpenStyles`, `MinimizeStyles` traduisent les réglages (le génie ne remplace que « Vole vers l'icône » : les
+  autres choix de réduction passent avant). Durées et courbes : `Motion.WindowOpen`, `WindowClose`,
   `WindowMinimize`, `WindowRestore`, `WindowPlace`, `WindowGenie`, `WindowTilt`, adaptées au caractère de l'ambiance et au réglage
   « Animations » (réduites : tout en 160 ms ; aucune : rien ne bouge).
 - **Évènements** : Windows prévient de la création, de l'affichage, du masquage, de la destruction, de la réduction, du
@@ -255,9 +259,12 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
   rendues, fenêtres restées invisibles remises). Après `Stop()`, `Refresh()` ne relance plus rien.
 - **Réglages** : `WindowAnimations`, `WindowOpenStyle`, `WindowMinimizeStyle`, `WindowPlaceAnimation` (onglet « Fenêtres », dans
   `Styles.NotStyle`). Aperçu en direct : `MotionScene` (ouvre, réduit, rend, ferme puis rouvre une fausse fenêtre avec les vrais
-  calculs de `WindowFxMath`), bouton « Revoir ».
+  calculs de `WindowFxMath`), bouton « Revoir ». Changer un choix d'ouverture ou de réduction ne rejoue que cette partie
+  (`motionFocus`), avec son nom écrit en bas à gauche.
 - **Essai par script** : copie de debug avec `NACRE_TEST_ANIMATIONS=<fichier>` : chaque animation y écrit son effet, son nombre
-  d'images, sa durée et le plus grand trou entre deux images.
+  d'images, sa durée et le plus grand trou entre deux images (et chaque image manquée, l'ordre des fenêtres au-dessus de l'hôte).
+  Mesure (21/12/2026) : effets simples à chaque rafraîchissement (165/s, aucun trou de plus de 6 ms) ; génie ~140/s, les images
+  manquées tombent au milieu de l'entonnoir, quand Windows recompose les 40 bandes (30 bandes ne font presque pas mieux).
 - **Vérifié à l'écran** (copie de debug, Insider 26300, 165 Hz) : 3440×1440 et 1280×720 ; ambiances Nacre (zoom avec rebond,
   ~165 images/s), Aurore (monte doucement), Rétro (6 crans) ; modes Barre et Dock (la fenêtre vole dans son icône) ; génie (~140
   images/s) et bascule ; animations réduites et aucune ; fenêtre de test, Bloc-notes, Explorateur, Calculatrice (appli du Store) :

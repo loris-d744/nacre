@@ -686,7 +686,7 @@
    "Le texte d'une appli claire peut devenir moins lisible. Éteinte, ou si Nacre se ferme, chaque barre redevient comme avant ; après un plantage, au prochain lancement de Nacre." : "浅色应用中的文字可能不易阅读。关闭此项或 Nacre 退出时，每个标题栏都会恢复原样；崩溃后则在下次启动 Nacre 时恢复。",
    "Nacre — zones" : "Nacre — 区域",
    "Effet génie" : "神灯效果",
-   "Une fenêtre réduite s'aspire en entonnoir dans son icône du dock ou de la barre, et en ressort de la même façon." : "最小化的窗口会像漏斗一样被吸进程序坞或任务栏中的图标，恢复时以同样方式出来。",
+   "Avec la réduction « Vole vers l'icône », une fenêtre réduite s'aspire en entonnoir dans son icône du dock ou de la barre, et en ressort de la même façon." : "选择「飞向图标」最小化时，最小化的窗口会像漏斗一样被吸进程序坞或任务栏中的图标，恢复时以同样方式出来。",
    "Un peu plus de travail pour la carte graphique pendant une demi-seconde. Éteint, la réduction choisie dans « Fenêtres » revient." : "显卡会多工作半秒钟。关闭后，恢复「窗口」中选择的最小化效果。",
    "Jaillir de l'icône" : "从图标弹出",
    "Une appli lancée depuis le dock ou la barre sort de son icône en grandissant, au lieu d'apparaître sur place." : "从程序坞或任务栏启动的应用会从图标中放大弹出，而不是在原地出现。",
@@ -714,5 +714,10 @@
    "Rétro, en quelques images" : "复古，几帧完成",
    "Vole vers l'icône" : "飞向图标",
    "Fondu sur place" : "原地淡出",
-   "Descend et s'efface" : "下沉并淡出"
+   "Descend et s'efface" : "下沉并淡出",
+   "Ouverture : {0}" : "打开：{0}",
+   "Fermeture : {0}" : "关闭：{0}",
+   "Réduction : {0}" : "最小化：{0}",
+   "Retour : {0}" : "还原：{0}",
+   "Vole vers l'icône (génie)" : "飞向图标（神灯）"
 }
