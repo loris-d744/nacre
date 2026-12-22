@@ -30,9 +30,18 @@ try {
     if (Test-Path $exe) {
         Write-Host '  Fermeture de la version déjà installée...'
         & $exe --quitter
-        Start-Sleep -Seconds 3
+        $fin = (Get-Date).AddSeconds(8)
+        while ((Get-Process Nacre -ErrorAction SilentlyContinue) -and (Get-Date) -lt $fin) { Start-Sleep -Milliseconds 250 }
+        # Nacre copie ou déplace des fichiers : il se ferme tout seul après, on ne le coupe jamais au milieu
+        $copie = $null
+        if ([Threading.EventWaitHandle]::TryOpenExisting('Nacre.Copie', [ref]$copie)) {
+            $copie.Dispose()
+            Write-Host '  Nacre termine une copie de fichiers, un instant...'
+            while ([Threading.EventWaitHandle]::TryOpenExisting('Nacre.Copie', [ref]$copie)) { $copie.Dispose(); Start-Sleep -Milliseconds 500 }
+            Start-Sleep -Seconds 3
+        }
     }
-    Get-Process Nacre -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-Process Nacre -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 500
 
     # 1 bis. Nacre s'appelait MonBureau : on ferme et on retire l'ancienne version (les réglages sont repris par Nacre)
@@ -53,12 +62,31 @@ try {
 
     # 2. Copier le programme
     Write-Host "  Copie du programme dans $dest..."
-    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
-    New-Item -ItemType Directory $dest -Force | Out-Null
-    Copy-Item (Join-Path $src '*') $dest -Recurse -Force
-    Copy-Item (Join-Path $PSScriptRoot 'desinstaller.ps1'), (Join-Path $PSScriptRoot 'secours.ps1') $dest -Force
+    # D'abord à côté, puis échangé d'un coup : si quelque chose bloque (antivirus, disque plein), l'ancienne version reste
+    $new = "$dest.nouveau"; $before = "$dest.ancien"
+    foreach ($d in $new, $before) { if (Test-Path $d) { Remove-Item $d -Recurse -Force }; New-Item -ItemType Directory $d -Force | Out-Null }
+    Copy-Item (Join-Path $src '*') $new -Recurse -Force
+    Copy-Item (Join-Path $PSScriptRoot 'desinstaller.ps1'), (Join-Path $PSScriptRoot 'secours.ps1') $new -Force
     # Fichiers venus d'un zip téléchargé : Windows les marque « venant d'Internet » ; on enlève cette marque
-    Get-ChildItem $dest -Recurse -File | Unblock-File
+    Get-ChildItem $new -Recurse -File | Unblock-File
+    New-Item -ItemType Directory $dest -Force | Out-Null
+    # Fichier par fichier : le dossier lui-même peut être tenu par une appli lancée depuis Nacre
+    function Deplacer([string]$from, [string]$to) {
+        foreach ($f in Get-ChildItem -LiteralPath $from -Force) {
+            for ($i = 0; ; $i++) {
+                try { Move-Item -LiteralPath $f.FullName $to -Force -ErrorAction Stop; break }
+                catch { if ($i -ge 20) { throw }; Start-Sleep -Milliseconds 300 }
+            }
+        }
+    }
+    try { Deplacer $dest $before; Deplacer $new $dest }
+    catch {
+        $why = $_.Exception.Message
+        Get-ChildItem -LiteralPath $before -Force | ForEach-Object { Move-Item -LiteralPath $_.FullName $dest -Force -ErrorAction SilentlyContinue }
+        if (Test-Path $exe) { Start-Process $exe }
+        throw "Windows bloque le remplacement des fichiers ($why). L'ancienne version de Nacre est gardée ; réessaie plus tard."
+    }
+    foreach ($d in $new, $before, (Join-Path $env:TEMP '.net\Nacre')) { Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue }
 
     # 3. Raccourci dans le menu Démarrer
     $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Nacre.lnk'

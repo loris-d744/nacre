@@ -931,7 +931,8 @@ internal static class WindowAnimations
         /// <summary>Photographie la partie visible de la fenêtre (sans son ombre). Peut être appelé sur n'importe quel fil.</summary>
         public static Photo? Take(IntPtr h)
         {
-            if (DwmGetWindowAttribute(h, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out RECT r, Marshal.SizeOf<RECT>()) != 0 && !GetWindowRect(h, out r)) return null;
+            if (!GetWindowRect(h, out RECT r)) return null;
+            if (Screens.VisibleRect(h, out var v)) r = new RECT { Left = v.Left, Top = v.Top, Right = v.Right, Bottom = v.Bottom };
             int w = r.Right - r.Left, ht = r.Bottom - r.Top;
             if (w < 8 || ht < 8 || w > 16384 || ht > 16384) return null;
             var screen = GetDC(IntPtr.Zero);

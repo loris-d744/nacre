@@ -120,7 +120,7 @@ public partial class BarWindow
             GetClassName(h, cls, cls.Capacity);
             if (cls.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return true;
             // Le cadre visible (sans la marge invisible des fenêtres de Windows 11)
-            if (DwmGetWindowAttribute(h, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out RECT w, Marshal.SizeOf<RECT>()) != 0) return true;
+            if (!Screens.VisibleRect(h, out RECT w)) return true;
             if (w.Right - w.Left < 8 || w.Bottom - w.Top < 8) return true;
             if (w.Left < r.Right && w.Right > r.Left && w.Top < r.Bottom && w.Bottom > r.Top) { found = true; return false; }
             return true;

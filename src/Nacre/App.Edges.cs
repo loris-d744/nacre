@@ -28,14 +28,14 @@ public partial class App
         if (!GetCursorPos(out var c)) return;
         var t = Theme.Current;
         // Pas pendant un jeu ou une vidéo en plein écran
-        bool quiet = FullScreen.Active;
+        bool quiet = FullScreen.OnPrimary;
         var iv = TimeSpan.FromMilliseconds(quiet ? 600 : 120);
         if (_edges.Interval != iv) _edges.Interval = iv;
         if (quiet || _desktop?.IsExpanded == true) { _islandDwell = 0; return; }
         int sw = GetSystemMetrics(SM_CXSCREEN);
         double dpi = _bar != null ? System.Windows.Media.VisualTreeHelper.GetDpi(_bar).DpiScaleX : 1;
 
-        bool top = c.Y <= 1;
+        bool top = Screens.MouseAtTop(c.X, c.Y);
         // Il faut rester un court instant au bord (évite les sorties quand la souris passe juste par là)
         bool middle = top && Math.Abs(c.X - sw / 2.0) <= Math.Max(80, t.IslandZone) * dpi / 2;
         _islandDwell = t.IslandEnabled && middle ? _islandDwell + 1 : 0;

@@ -40,6 +40,43 @@ public static class SelfTests
         yield return Check("Welcome_TourNewsOrNothing", () =>
             Eq(Welcome.What(""), Welcome.Kind.Tour, "première fois") ?? Eq(Welcome.What(null), Welcome.Kind.News, "vient de la v1.3.2")
             ?? Eq(Welcome.What("1.3"), Welcome.Kind.News, "ancienne") ?? Eq(Welcome.What("1.4"), Welcome.Kind.None, "déjà vu") ?? Eq(Welcome.What("1.5"), Welcome.Kind.None, "plus récent"));
+        yield return Check("Screens_EdgesOfPrimaryOnly", () =>
+            // Principal 1920×1080 ; d'autres écrans autour (à gauche, au-dessus, dessous, à droite et plus haut)
+            Eq(Screens.AtTop(960, 0, 1920), true, "haut du principal") ?? Eq(Screens.AtTop(960, -400, 1920), false, "écran au-dessus")
+            ?? Eq(Screens.AtTop(-500, 0, 1920), false, "écran à gauche") ?? Eq(Screens.AtTop(2500, 0, 1920), false, "écran à droite")
+            ?? Eq(Screens.AtBottom(960, 1079, 1920, 1080), true, "bas du principal") ?? Eq(Screens.AtBottom(960, 1300, 1920, 1080), false, "écran dessous")
+            ?? Eq(Screens.AtBottom(2500, 1079, 1920, 1080), false, "écran plus grand à droite") ?? Eq(Screens.AtBottom(-10, 1079, 1920, 1080), false, "écran à gauche"));
+        yield return Check("Screens_OtherScale", () =>
+        {
+            static Native.NativeMethods.RECT Rc(int l, int t, int r, int b) => new() { Left = l, Top = t, Right = r, Bottom = b };
+            // Écran à 150 % à côté d'un principal à 100 % : Windows nous montre la fenêtre plus petite qu'en vrai
+            var v = Screens.ToOurs(Rc(3015, 300, 4185, 1485), Rc(3000, 300, 4200, 1500), Rc(2000, 200, 2800, 1000));
+            var same = Screens.ToOurs(Rc(107, 100, 893, 693), Rc(100, 100, 900, 700), Rc(100, 100, 900, 700));
+            return Eq(v, Rc(2010, 200, 2790, 990), "150 %") ?? Eq(same, Rc(107, 100, 893, 693), "même échelle");
+        });
+        yield return Check("Snap_OtherMonitorPlaces", () =>
+        {
+            // Écran de gauche, en coordonnées négatives, plus haut que le principal : chaque zone reste dedans et elles ne se chevauchent pas
+            var work = new Native.NativeMethods.RECT { Left = -2560, Top = -300, Right = 0, Bottom = 1100 };
+            foreach (var l in SnapZones.Layouts)
+            {
+                var z = SnapZones.Place(SnapZones.Resolve(l.Id, 2560, 1440), work);
+                foreach (var r in z) if (r.Left < work.Left || r.Top < work.Top || r.Right > work.Right || r.Bottom > work.Bottom || r.Right <= r.Left || r.Bottom <= r.Top) return $"{l.Id} : une zone sort de l'écran";
+            }
+            return null;
+        });
+        yield return Check("Clipboard_ImagesStayLight", () =>
+        {
+            var l = new ClipList();
+            l.Add(new ClipItem { Kind = ClipKind.Text, Key = "t", Text = "texte" });
+            var pin = l.Add(new ClipItem { Kind = ClipKind.Image, Key = "p", Png = new byte[30 << 20] });
+            l.Pin(pin, true);
+            for (int i = 0; i < 8; i++) l.Add(new ClipItem { Kind = ClipKind.Image, Key = "i" + i, Png = new byte[15 << 20] });
+            var err = Eq(l.Items.Count(x => x.Kind == ClipKind.Image && !x.Pinned), 4, "images gardées (15 Mo chacune)") ?? Eq(l.Items[0].Key, "i7", "la dernière d'abord")
+                ?? Eq(l.Items.Any(x => x.Key == "p"), true, "épingle gardée") ?? Eq(l.Items.Any(x => x.Key == "t"), true, "texte gardé");
+            l.Add(new ClipItem { Kind = ClipKind.Image, Key = "énorme", Png = new byte[70 << 20] });
+            return err ?? Eq(l.Items[0].Key, "énorme", "une très grande image reste, seule");
+        });
         yield return Check("Guardian_OnlyAfterACrash", () =>
             Eq(Guardian.MustRecover(false, false), true, "plantage") ?? Eq(Guardian.MustRecover(true, false), false, "fermé normalement")
             ?? Eq(Guardian.MustRecover(false, true), false, "un autre Nacre a pris la suite"));

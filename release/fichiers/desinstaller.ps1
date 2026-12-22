@@ -43,6 +43,7 @@ Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nacre' -R
 # 4. Le programme et son cache d'images
 Write-Host '  Suppression des fichiers...'
 Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $env:TEMP '.net\Nacre') -Recurse -Force -ErrorAction SilentlyContinue # bibliothèques sorties de Nacre.exe
 Remove-Item (Join-Path $env:LOCALAPPDATA 'Nacre') -Recurse -Force -ErrorAction SilentlyContinue
 if ($ToutSupprimer) { Remove-Item $settings -Recurse -Force -ErrorAction SilentlyContinue }
 

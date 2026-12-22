@@ -56,6 +56,7 @@ public partial class BarWindow
         if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
         // Seulement une vraie fenêtre d'appli (pas le fond d'écran, la barre Windows…)
         if (!IsAppWindow(hwnd)) return false;
+        if (!Screens.OnPrimary(hwnd)) return false; // agrandie sur un autre écran : le dock n'est pas dessous
         if (IsZoomed(hwnd)) return true;
         int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
         return GetWindowRect(hwnd, out var r) && r.Left <= 0 && r.Top <= 0 && r.Right >= sw && r.Bottom >= sh;
@@ -125,7 +126,7 @@ public partial class BarWindow
         var (left, right) = DockSpan();
         bool underDock = Theme.Current.DockReveal == "edge" || c.X >= left - 16 * scale && c.X <= right + 16 * scale;
 
-        if ((top ? c.Y <= 1 : c.Y >= sh - 2) && underDock)
+        if ((top ? Screens.MouseAtTop(c.X, c.Y) : Screens.MouseAtBottom(c.X, c.Y)) && underDock)
         {
             _leftAt = DateTime.MaxValue;
             if (!_shown) Reveal();

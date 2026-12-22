@@ -98,7 +98,9 @@ public static class Notifications
 
     public static void ClearAll()
     {
-        if (_windows.Count > 0) { try { _listener?.ClearNotifications(); } catch (Exception ex) { App.Log(ex); } }
+        if (_windows.Count > 0) { try { _listener?.ClearNotifications(); }
+            // Windows refuse parfois de tout effacer d'un coup (appli désinstallée…) : une par une
+            catch { foreach (var w in _windows) try { _listener?.RemoveNotification(w.WindowsId!.Value); } catch { } } }
         _windows.Clear();
         S.Notifications.Clear();
         S.Save();

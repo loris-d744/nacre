@@ -100,7 +100,7 @@ public static class WindowOrder
             if ((wp.flags & 2) != 0) return new(0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
             return R(wp.normal);
         }
-        if (DwmGetWindowAttribute(h, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out RECT f, Marshal.SizeOf<RECT>()) == 0 && f.Right > f.Left) return R(f);
+        if (Screens.VisibleRect(h, out RECT f) && f.Right > f.Left) return R(f);
         return GetWindowRect(h, out var r) ? R(r) : new(0, 0, 1600, 1000);
     }
 

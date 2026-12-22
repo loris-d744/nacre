@@ -481,10 +481,13 @@ public sealed class TrayWidget : Widget
         if (fg == IntPtr.Zero) return;
         Native.NativeMethods.GetWindowThreadProcessId(fg, out uint pid);
         if (pid == Environment.ProcessId || !GetWindowRect(fg, out var r)) return;
-        int sw = GetSystemMetrics(78 /* SM_CXVIRTUALSCREEN */), sh = GetSystemMetrics(79 /* SM_CYVIRTUALSCREEN */);
+        // L'ensemble des écrans : il commence avant 0 si un écran est à gauche ou au-dessus du principal
+        int vx = GetSystemMetrics(76 /* SM_XVIRTUALSCREEN */), vy = GetSystemMetrics(77 /* SM_YVIRTUALSCREEN */);
+        int vw = GetSystemMetrics(78 /* SM_CXVIRTUALSCREEN */), vh = GetSystemMetrics(79 /* SM_CYVIRTUALSCREEN */);
+        int sw = GetSystemMetrics(0), sh = GetSystemMetrics(1);
         int w = r.Right - r.Left, h = r.Bottom - r.Top;
         if (w <= 0 || h <= 0 || w > sw / 2 || h > sh) return;
-        if (r.Right <= sw && r.Bottom <= sh && r.Left >= 0 && r.Top >= 0) return; // déjà à l'écran
+        if (r.Right <= vx + vw && r.Bottom <= vy + vh && r.Left >= vx && r.Top >= vy) return; // déjà à l'écran
         int nx = Math.Clamp(x - w, 0, sw - w), ny = Math.Clamp(y - h - 8, 0, sh - h);
         SetWindowPos(fg, IntPtr.Zero, nx, ny, 0, 0, 0x0001 | 0x0004 | 0x0010 /* NOSIZE | NOZORDER | NOACTIVATE */);
     }

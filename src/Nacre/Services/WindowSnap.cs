@@ -211,7 +211,7 @@ internal static class WindowSnap
             SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
 
-    private static bool VisibleRect(IntPtr h, out RECT r) => DwmGetWindowAttribute(h, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out r, Marshal.SizeOf<RECT>()) == 0;
+    private static bool VisibleRect(IntPtr h, out RECT r) => Screens.VisibleRect(h, out r);
 
     // ------------------------------------------------------------ option avancée : remplacer l'accrochage de Windows
 

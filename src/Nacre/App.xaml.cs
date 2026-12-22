@@ -84,6 +84,9 @@ public partial class App : Application
             return;
         }
 
+        // Une appli lancée depuis Nacre hérite de son dossier de travail : jamais celui du programme, qu'elle bloquerait pendant une mise à jour
+        if (!e.Args.Any(TestModes.Contains)) try { Environment.CurrentDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); } catch { }
+
         Settings.TakeOverOldSettings();
         bool firstRun = !File.Exists(Settings.FilePath);
         Settings = Settings.Load();
@@ -164,6 +167,7 @@ public partial class App : Application
         StartTools();
         StartFiles();
         FullScreen.Start();
+        Screens.Watch();
         Advanced.Start(id => Settings.AdvancedOn.Contains(id));
         WindowAnimations.Refresh();
 

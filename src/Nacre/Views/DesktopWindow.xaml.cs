@@ -31,7 +31,13 @@ public partial class DesktopWindow : Window
         Loaded += (_, _) => FitToWorkArea();
         SystemParameters.StaticPropertyChanged += (_, e) => { if (e.PropertyName == nameof(SystemParameters.WorkArea)) FitToWorkArea(); };
         // Nouvelle résolution ou nouvelle mise à l'échelle : le bureau, l'heure et les widgets s'adaptent
-        SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => { FitToWorkArea(); ApplyClock(); });
+        SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            FitToWorkArea();
+            ApplyClock();
+            // Le fond est préparé à la taille de l'écran : refait si elle change (sinon flou ou mal cadré)
+            if (_wallpaperFor != ScreenSize) LoadWallpaper();
+        });
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
             if (e.Category == UserPreferenceCategory.Desktop) Dispatcher.BeginInvoke(LoadWallpaper);
@@ -134,8 +140,12 @@ public partial class DesktopWindow : Window
         if (!_overApps && WallpaperHost.Opacity > 0) Motion.Run(Wallpaper, OpacityProperty, Motion.FadeSlow, 1, from: 0.35);
     }
 
+    private (int w, int h) _wallpaperFor;
+    private static (int w, int h) ScreenSize => (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+
     private void LoadWallpaper()
     {
+        _wallpaperFor = ScreenSize;
         var theme = Theme.Current;
         _backdropKey = BackdropKey(theme);
         Shade.Opacity = Backdrops.Shade(theme.BackdropNow);

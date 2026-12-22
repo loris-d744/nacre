@@ -107,6 +107,8 @@ public sealed class ClipList
 {
     public const int Max = 30;
     public const int MaxPinned = 50;
+    /// <summary>Place des images non épinglées : au-delà, les plus anciennes partent (une capture de grand écran pèse jusqu'à 15 Mo).</summary>
+    public const long MaxImageBytes = 64L << 20;
     private readonly List<ClipItem> _items = new();
 
     public IReadOnlyList<ClipItem> Items => _items;
@@ -127,6 +129,9 @@ public sealed class ClipList
         int unpinned = 0;
         for (int k = 0; k < _items.Count; k++)
             if (!_items[k].Pinned && ++unpinned > Max) { _items.RemoveAt(k); k--; }
+        long bytes = 0;
+        for (int k = 0; k < _items.Count; k++)
+            if (!_items[k].Pinned && _items[k].Png is { } png && (bytes += png.Length) > MaxImageBytes && k > 0) { _items.RemoveAt(k); k--; }
         return item;
     }
 

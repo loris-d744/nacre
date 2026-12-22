@@ -58,6 +58,7 @@ public static partial class SettingsWindow
         text.Children.Add(new TextBlock { Text = label, FontSize = 14, TextWrapping = TextWrapping.Wrap });
         if (hint != null) text.Children.Add(new TextBlock { Text = hint, FontSize = 12, Foreground = DimText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
         control.VerticalAlignment = VerticalAlignment.Center;
+        System.Windows.Automation.AutomationProperties.SetName(control, T(label));
         Grid.SetColumn(control, 1);
         g.Children.Add(text);
         g.Children.Add(control);
@@ -84,17 +85,39 @@ public static partial class SettingsWindow
             _knob = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             Child = _knob;
             MouseLeftButtonDown += (_, e) => e.Handled = true;
-            MouseLeftButtonUp += (_, e) => { e.Handled = true; Set(!IsOn); Toggled?.Invoke(IsOn); };
+            MouseLeftButtonUp += (_, e) => { e.Handled = true; Flip(); };
+            Focusable = true; // au clavier : Tab puis Espace
+            FocusVisualStyle = null;
+            KeyDown += (_, e) => { if (e.Key == Key.Space) { e.Handled = true; Flip(); } };
+            IsKeyboardFocusedChanged += (_, _) => Set(IsOn);
             Set(on);
         }
+
+        private void Flip() { Set(!IsOn); Toggled?.Invoke(IsOn); }
 
         private void Set(bool on)
         {
             IsOn = on;
             if (on) { SetResourceReference(BackgroundProperty, "Accent"); BorderBrush = Brushes.Transparent; }
             else { Background = Ui.B("#24FFFFFF"); BorderBrush = Ui.B("#40FFFFFF"); }
+            if (IsKeyboardFocused) BorderBrush = Brushes.White;
             _knob.Margin = new Thickness(on ? 23 : 3, 0, 0, 0);
             _knob.Opacity = on ? 1 : 0.75;
+        }
+
+        /// <summary>Un lecteur d'écran l'annonce comme un interrupteur, avec son nom et son état.</summary>
+        protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+        private sealed class Peer : System.Windows.Automation.Peers.FrameworkElementAutomationPeer, System.Windows.Automation.Provider.IToggleProvider
+        {
+            public Peer(Switch s) : base(s) { }
+            private Switch S => (Switch)Owner;
+            protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => System.Windows.Automation.Peers.AutomationControlType.CheckBox;
+            protected override string GetClassNameCore() => nameof(Switch);
+            protected override bool IsControlElementCore() => true;
+            public override object? GetPattern(System.Windows.Automation.Peers.PatternInterface p) => p == System.Windows.Automation.Peers.PatternInterface.Toggle ? this : base.GetPattern(p);
+            public System.Windows.Automation.ToggleState ToggleState => S.IsOn ? System.Windows.Automation.ToggleState.On : System.Windows.Automation.ToggleState.Off;
+            public void Toggle() => S.Dispatcher.BeginInvoke(S.Flip);
         }
     }
 
