@@ -88,6 +88,17 @@ internal static class Screens
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => _settle.Dispatcher.BeginInvoke(() => { _settle.Stop(); _settle.Start(); });
     }
 
+    /// <summary>
+    /// Nouvelle résolution : <paramref name="place"/> est appelé tout de suite, puis encore une fois un peu après. WPF relit la
+    /// taille de l'écran en même temps que nous : au premier appel, il donne parfois encore l'ancienne.
+    /// </summary>
+    public static void OnResize(Dispatcher ui, Action place)
+    {
+        var again = new DispatcherTimer(DispatcherPriority.Normal, ui) { Interval = TimeSpan.FromMilliseconds(700) };
+        again.Tick += (_, _) => { again.Stop(); place(); };
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => ui.BeginInvoke(() => { place(); again.Stop(); again.Start(); });
+    }
+
     private static readonly IntPtr PerMonitor = new(-4);
     [DllImport("user32.dll")] private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
     [DllImport("user32.dll")] private static extern uint GetDpiForSystem();

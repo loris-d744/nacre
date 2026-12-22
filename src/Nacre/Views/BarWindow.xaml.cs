@@ -71,7 +71,7 @@ public partial class BarWindow : Window
         Theme.Changed += ApplyTheme;
         FullScreen.Changed += OnFullScreen;
         // Nouvelle résolution ou nouvelle mise à l'échelle : le dock et les petits docks se replacent
-        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() => { if (_hwnd != IntPtr.Zero) SetAppBarPos(); ApplyTheme(); });
+        Screens.OnResize(Dispatcher, () => { if (_hwnd != IntPtr.Zero) SetAppBarPos(); ApplyTheme(); });
         // La liste des applis vient d'arriver (ou a changé) : on reconnaît à nouveau chaque fenêtre
         Lib.Changed += () => Dispatcher.BeginInvoke(() => { _windowInfo.Clear(); RefreshDock(); });
         _timer.Tick += (_, _) => RefreshDock();
@@ -613,6 +613,7 @@ public partial class BarWindow : Window
 
     internal void TestHoverDock()
     {
+        if (IsBarMode) return; // la barre n’a pas les icônes du dock
         var c = PinnedList.ItemContainerGenerator.ContainerFromIndex(0) as DependencyObject;
         var b = c == null ? null : DockFx.FindButton(c);
         if (b == null) throw new InvalidOperationException("Aucune icône dans le dock");
