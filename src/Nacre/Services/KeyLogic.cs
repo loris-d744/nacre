@@ -32,7 +32,7 @@ public enum KeyCommand
     Capture,
     /// <summary>Windows + V : l'historique du presse-papiers de Nacre.</summary>
     Clipboard,
-    /// <summary>Windows + E : l'explorateur de fichiers de Nacre.</summary>
+    /// <summary>Windows + E, ou la touche « Ordinateur » du clavier : l'explorateur de fichiers de Nacre.</summary>
     Files,
 }
 
@@ -53,7 +53,7 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, 
 {
     public const int Tab = 0x09, Enter = 0x0D, Shift = 0x10, Ctrl = 0x11, Alt = 0x12, Escape = 0x1B, Space = 0x20, End = 0x23, Home = 0x24,
         Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Delete = 0x2E, D = 0x44, E = 0x45, S = 0x53, V = 0x56, F4 = 0x73,
-        PrintScreen = 0x2C, VolumeMuteKey = 0xAD, VolumeDownKey = 0xAE, VolumeUpKey = 0xAF, LWin = 0x5B, RWin = 0x5C,
+        PrintScreen = 0x2C, VolumeMuteKey = 0xAD, VolumeDownKey = 0xAE, VolumeUpKey = 0xAF, ComputerKey = 0xB6, LWin = 0x5B, RWin = 0x5C,
         LShift = 0xA0, RShift = 0xA1, RCtrl = 0xA3, LAlt = 0xA4, RAlt = 0xA5;
 
     public bool AltTab { get; set; }
@@ -70,7 +70,7 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, 
     public bool Capture { get; set; }
     /// <summary>Windows + V ouvre l'historique du presse-papiers de Nacre.</summary>
     public bool Clipboard { get; set; }
-    /// <summary>Windows + E ouvre l'explorateur de fichiers de Nacre.</summary>
+    /// <summary>Windows + E et la touche « Ordinateur » ouvrent l'explorateur de fichiers de Nacre.</summary>
     public bool Files { get; set; }
     /// <summary>Une fenêtre est en train d'être choisie (Alt enfoncé).</summary>
     public bool Choosing { get; private set; }
@@ -173,7 +173,7 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, 
     /// <summary>Les touches des outils (volume, luminosité, capture, presse-papiers), modificateurs vérifiés.</summary>
     private KeyDecision Tools(int vk)
     {
-        if (vk is not (VolumeUpKey or VolumeDownKey or VolumeMuteKey or Up or Down or PrintScreen or S or V or E)) return default;
+        if (vk is not (VolumeUpKey or VolumeDownKey or VolumeMuteKey or Up or Down or PrintScreen or S or V or E or ComputerKey)) return default;
         bool ctrl = isDown(Ctrl), alt = isDown(Alt), shift = isDown(Shift), win = isDown(LWin) || isDown(RWin);
         return vk switch
         {
@@ -187,6 +187,7 @@ public sealed class KeyLogic(Func<int, bool> isDown, Func<bool> leaveToWindows, 
             S when Capture && win && shift && !ctrl && !alt => new(true, true, KeyCommand.Capture),
             V when Clipboard && win && !shift && !ctrl && !alt => new(true, true, KeyCommand.Clipboard),
             E when Files && win && !shift && !ctrl && !alt => new(true, true, KeyCommand.Files),
+            ComputerKey when Files && !win && !shift && !ctrl && !alt => new(true, false, KeyCommand.Files),
             _ => default,
         };
     }

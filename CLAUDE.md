@@ -205,6 +205,8 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   filmer, capturer une petite zone de l'écran en vraie taille : une capture de tout l'écran prend ~35 ms et mélange les images.
 
 ### Explorateur de fichiers (`Services/ExplorerTakeover.cs`, `Views/FilesWindow.cs`)
+- Touche « Ordinateur » d'un clavier (touche programmable ou multimédia, `VK_LAUNCH_APP1` 0xB6) : Windows la marque **simulée** (drapeau
+  0x10) alors qu'elle vient du clavier. `KeyHook` la laisse donc passer malgré ce drapeau.
 - Windows garde une fenêtre d'Explorateur **prête d'avance**, invisible, et la montre sans la créer : `EVENT_OBJECT_CREATE` ne suffit
   pas. Il lui donne la main (`EVENT_SYSTEM_FOREGROUND`) ~10 ms avant de la montrer : c'est là qu'on la cache. Ne jamais la cacher
   d'avance : si Nacre plantait, le prochain dossier s'ouvrirait dans une fenêtre invisible.

@@ -1025,6 +1025,17 @@ public static class SelfTests
             down.Add(KeyLogic.Shift);
             if (k.Key(KeyLogic.E, true) != default) return "avec Maj : à Windows";
             down.Remove(KeyLogic.Shift);
+            down.Remove(KeyLogic.LWin);
+            k.Key(KeyLogic.LWin, false);
+            if (k.Key(KeyLogic.ComputerKey, true) != new KeyDecision(true, false, KeyCommand.Files)) return "touche « Ordinateur »";
+            if (k.Key(KeyLogic.ComputerKey, true) != new KeyDecision(true, false, KeyCommand.None)) return "« Ordinateur » gardée enfoncée";
+            if (!k.Key(KeyLogic.ComputerKey, false).Swallow) return "« Ordinateur » relâchée";
+            k.Files = false;
+            if (k.Key(KeyLogic.ComputerKey, true) != default) return "« Ordinateur », interrupteur coupé : à Windows";
+            k.Key(KeyLogic.ComputerKey, false);
+            k.Files = true;
+            down.Add(KeyLogic.LWin);
+            k.Key(KeyLogic.LWin, true);
             k.Files = false;
             return k.Key(KeyLogic.E, true) == default ? null : "interrupteur coupé";
         });

@@ -124,8 +124,9 @@ public sealed class KeyHook : IDisposable
         {
             // Appelé à chaque touche de tout l'ordinateur : juste deux nombres lus, rien d'autre (KBDLLHOOKSTRUCT : vkCode, scanCode, flags)
             int vk = Marshal.ReadInt32(lParam), flags = Marshal.ReadInt32(lParam, 8);
-            // Les touches simulées (par Nacre ou d'autres logiciels) ne comptent pas
-            if ((flags & LLKHF_INJECTED) == 0 || AcceptInjected && vk != VK_MASK)
+            // Les touches simulées (par Nacre ou d'autres logiciels) ne comptent pas, sauf « Ordinateur » : Windows lui-même la
+            // marque « simulée » quand elle vient d'une touche multimédia ou programmable du clavier
+            if ((flags & LLKHF_INJECTED) == 0 || vk == KeyLogic.ComputerKey || AcceptInjected && vk != VK_MASK)
             {
                 KeyDecision d;
                 lock (_lock) d = _logic.Key(vk, (int)wParam is WM_KEYDOWN or WM_SYSKEYDOWN);
