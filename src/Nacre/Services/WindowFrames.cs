@@ -124,7 +124,8 @@ public static class WindowFrames
         if (_corner == 0 && _caption == ColorDefault) return;
         if (!WindowSnap.IsAppWindow(h)) return;
         if (_corner != 0 && !_cornered.Contains(h) && SetInt(h, DWMWA_WINDOW_CORNER_PREFERENCE, _corner)) _cornered.Add(h);
-        if (_caption != ColorDefault && !_captioned.Contains(h) && SetInt(h, DWMWA_CAPTION_COLOR, _caption))
+        // Jamais sur l'explorateur de Nacre : il dessine sa barre lui-même, celle de Windows se verrait derrière les onglets
+        if (_caption != ColorDefault && !WindowTracker.IsOwn(h) && !_captioned.Contains(h) && SetInt(h, DWMWA_CAPTION_COLOR, _caption))
         {
             SetInt(h, DWMWA_TEXT_COLOR, 0x00F2F2F2);
             _captioned.Add(h);
