@@ -894,5 +894,9 @@
   "Quand une appli ouvre un dossier (« Afficher dans le dossier », téléchargements…), il s'ouvre dans l'explorateur de Nacre. La fenêtre de Windows est cachée dès sa création, puis fermée." : "Когда приложение открывает папку («Показать в папке», загрузки…), она открывается в проводнике Nacre. Окно Windows скрывается сразу при создании, а затем закрывается.",
   "Un dossier peut mettre un court instant de plus à s'ouvrir. Ce que Nacre ne sait pas montrer (Panneau de configuration, corbeille, archive zip) reste dans Windows. Éteinte, ou si Nacre se ferme, tout redevient comme avant ; après un plantage, au prochain lancement de Nacre." : "Папка может открываться чуть дольше. То, что Nacre не умеет показывать (Панель управления, корзина, zip-архивы), остаётся в Windows. Если выключить или закрыть Nacre, всё станет как прежде; после сбоя — при следующем запуске Nacre.",
   "Annuler l'action" : "Отменить действие",
-  "Réduire la fenêtre" : "Свернуть окно"
+  "Réduire la fenêtre" : "Свернуть окно",
+  "Plus d'infos" : "Подробнее",
+  "Plus d'infos sur les fichiers" : "Подробнее о файлах",
+  "Cacher les infos des fichiers" : "Скрыть сведения о файлах",
+  "créé : {0}" : "создан: {0}"
 }

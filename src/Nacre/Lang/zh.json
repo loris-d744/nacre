@@ -894,5 +894,9 @@
   "Quand une appli ouvre un dossier (« Afficher dans le dossier », téléchargements…), il s'ouvre dans l'explorateur de Nacre. La fenêtre de Windows est cachée dès sa création, puis fermée." : "当应用打开文件夹（“在文件夹中显示”、下载等）时，会在 Nacre 资源管理器中打开。Windows 的窗口一创建就会被隐藏，然后关闭。",
   "Un dossier peut mettre un court instant de plus à s'ouvrir. Ce que Nacre ne sait pas montrer (Panneau de configuration, corbeille, archive zip) reste dans Windows. Éteinte, ou si Nacre se ferme, tout redevient comme avant ; après un plantage, au prochain lancement de Nacre." : "打开文件夹可能会稍慢一点。Nacre 无法显示的内容（控制面板、回收站、zip 压缩包）仍由 Windows 显示。关闭此选项或退出 Nacre 后，一切恢复原样；若发生崩溃，则在下次启动 Nacre 时恢复。",
   "Annuler l'action" : "撤销",
-  "Réduire la fenêtre" : "最小化"
+  "Réduire la fenêtre" : "最小化",
+  "Plus d'infos" : "更多信息",
+  "Plus d'infos sur les fichiers" : "文件的更多信息",
+  "Cacher les infos des fichiers" : "隐藏文件信息",
+  "créé : {0}" : "创建于：{0}"
 }

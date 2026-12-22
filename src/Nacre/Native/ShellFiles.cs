@@ -85,6 +85,45 @@ internal static class ShellFiles
 
     // ------------------------------------------------------------ dossiers connus
 
+    // --- Dimensions et durée, lues par Windows (comme l'Explorateur) ---
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] private struct PropKey { public Guid Id; public uint Pid; }
+    /// <summary>La place d'un PROPVARIANT : le type, puis la valeur (24 octets en 64 bits).</summary>
+    [StructLayout(LayoutKind.Sequential)] private struct PropValue { public ushort Type, R1, R2, R3; public ulong Value; public IntPtr More; }
+
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPropertyStore
+    {
+        [PreserveSig] int GetCount(out uint n);
+        [PreserveSig] int GetAt(uint i, out PropKey key);
+        [PreserveSig] int GetValue(ref PropKey key, out PropValue value);
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHGetPropertyStoreFromParsingName(string path, IntPtr pbc, int flags, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore? store);
+    [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PropValue v);
+
+    /// <summary>Largeur, hauteur et durée (en 100 ns) d'une image, d'une vidéo ou d'un son ; 0 : Windows ne sait pas.</summary>
+    public static (uint w, uint h, ulong ticks) MediaFacts(string path, bool image, bool sound)
+    {
+        if (SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, 0, typeof(IPropertyStore).GUID, out var store) != 0 || store == null) return default;
+        try
+        {
+            ulong Read(string id, uint pid)
+            {
+                var key = new PropKey { Id = new Guid(id), Pid = pid };
+                if (store.GetValue(ref key, out var v) != 0) return 0;
+                ulong n = v.Type switch { 19 /* VT_UI4 */ => (uint)v.Value, 21 /* VT_UI8 */ => v.Value, _ => 0 };
+                PropVariantClear(ref v);
+                return n;
+            }
+            const string Img = "6444048F-4C8B-11D1-8B70-080036B11A03", Vid = "64440491-4C8B-11D1-8B70-080036B11A03", Snd = "64440490-4C8B-11D1-8B70-080036B11A03";
+            if (image) return ((uint)Read(Img, 3), (uint)Read(Img, 4), 0);
+            return sound ? (0, 0, Read(Snd, 3)) : ((uint)Read(Vid, 3), (uint)Read(Vid, 4), Read(Snd, 3));
+        }
+        finally { Marshal.ReleaseComObject(store); }
+    }
+
     [DllImport("shell32.dll")] private static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);
 
     public static string? KnownFolder(Guid id)

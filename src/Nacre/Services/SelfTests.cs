@@ -1006,6 +1006,12 @@ public static class SelfTests
             for (int i = 0; i < 400; i++) f.Remember("d" + i, false, FileSort.Name, false);
             return Eq(f.Views.Count, 300, "limite") ?? Eq(f.ViewOf("inconnu"), (true, FileSort.Name, false), "départ");
         });
+        yield return Check("Files_Details", () =>
+            Eq(FileRules.MediaText(1920, 1080, 0), "1920 × 1080", "image") ?? Eq(FileRules.MediaText(0, 0, 1_850_000_000), "3:05", "son")
+            ?? Eq(FileRules.MediaText(1280, 720, 36_610_000_000), "1280 × 720 · 1:01:01", "vidéo") ?? Eq(FileRules.MediaText(0, 0, 0), "", "rien de connu")
+            ?? Eq(FileRules.Join("a", null, "", "b"), "a · b", "morceaux")
+            ?? Eq(FileDetails.Get(new FileEntry { Name = "a.txt" }, () => true), "", "rien à chercher dans un texte")
+            ?? Eq(FileDetails.Get(new FileEntry { Name = "a.jpg", Attributes = (FileAttributes)0x00400000 }, () => true), "", "dans le nuage : jamais lu"));
         yield return Check("Files_Key", () =>
         {
             var down = new HashSet<int>();

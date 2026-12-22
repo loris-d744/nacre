@@ -219,7 +219,7 @@ public sealed partial class FilesWindow
         long start = Environment.TickCount64;
         // Lecture longue (disque réseau, dossier énorme) : on le dit, sans clignoter pour les autres
         var slow = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
-        slow.Tick += (_, _) => { slow.Stop(); if (tab == _tab && !tab.Loaded) { _view.Show(Array.Empty<FileEntry>(), true, FileSort.Name, false, Options.Icon, false); _view.Say(T("Lecture du dossier…")); } };
+        slow.Tick += (_, _) => { slow.Stop(); if (tab == _tab && !tab.Loaded) { _view.Show(Array.Empty<FileEntry>(), true, FileSort.Name, false, Options.Icon, Options.Details, false); _view.Say(T("Lecture du dossier…")); } };
         slow.Start();
         FileReader.Content c;
         try
@@ -247,6 +247,7 @@ public sealed partial class FilesWindow
         (_readEnd, _readCost) = (Environment.TickCount64, Environment.TickCount64 - start);
         if (!same) (tab.All, tab.Order, tab.Problem, tab.Loaded) = (c.Items, order, c.Problem, true);
         if (tab != _tab || same && tab.Select == null && _renameWhenRead == null) return; // rien de neuf : rien à redessiner
+        if (!same && !first) SpaceSoon();
         MarkCut(tab.All);
         if (tab.Deep && !first) return; // les résultats d'une recherche ne bougent pas tout seuls
         Present(!first, tab.Offset);
@@ -278,16 +279,40 @@ public sealed partial class FilesWindow
                 items.RemoveAll(e => !FileRules.Matches(e.Label, words) && !FileRules.Matches(e.Name, words));
             }
         }
-        _view.Show(items, grid, sort, desc, Options.Icon, keepPlace, offset);
+        _view.Show(items, grid, sort, desc, Options.Icon, Options.Details, keepPlace, offset);
         _view.Say(items.Count > 0 || !_tab.Loaded && !_tab.Deep ? null
             : _tab.Searching ? null
             : _tab.Problem ?? (_tab.Query.Length == 0 ? T("Ce dossier est vide.") : _tab.Deep ? T("Rien trouvé.") : T("Rien trouvé ici. Appuie sur Entrée pour chercher aussi dans les sous-dossiers.")));
         _modeB.Content = Glyph(grid ? "\uE8FD" : "\uF0E2");
         _modeB.ToolTip = T(grid ? "Afficher en liste" : "Afficher en grille");
+        ShowDetailsButton();
         ShowCount();
     }
 
     // ------------------------------------------------------------ présentation
+
+    /// <summary>« Plus d'infos », pour toutes les fenêtres et tous les dossiers.</summary>
+    private void ToggleDetails()
+    {
+        Options.Details = !Options.Details;
+        App.Current.Settings.Save();
+        foreach (var w in Files.Windows)
+        {
+            w.EndRename(false);
+            w.Present(true);
+        }
+        _view.Arrive(0);
+    }
+
+    /// <summary>Allumé quand les infos sont montrées.</summary>
+    private void ShowDetailsButton()
+    {
+        if (Options.Details) _detailsB.SetResourceReference(BackgroundProperty, "AccentHover"); else _detailsB.Background = Brushes.Transparent;
+        _detailsB.ToolTip = T(Options.Details ? "Cacher les infos des fichiers" : "Plus d'infos sur les fichiers");
+    }
+
+    /// <summary>Le nombre d'éléments d'un dossier dépend des fichiers cachés : à recompter.</summary>
+    private void ForgetCounts() { foreach (var e in _tabs.SelectMany(t => t.All)) if (e.IsFolder) e.More = null; }
 
     private void SetView(bool grid) { EndRename(false); Options.Remember(_tab.Path, grid, _view.SortBy, _view.Descending); AfterView(); }
     private void SetSort(string by, bool desc) { EndRename(false); Options.Remember(_tab.Path, _view.IsGrid, by, desc); AfterView(); }

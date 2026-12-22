@@ -29,11 +29,11 @@ public static class FileReader
     public static FileEntry Entry(FileSystemInfo i, bool hideExt, string? detail = null)
     {
         bool folder = (i.Attributes & FileAttributes.Directory) != 0;
-        DateTime when;
-        try { when = i.LastWriteTime; } catch (ArgumentOutOfRangeException) { when = default; } // date impossible sur le disque
+        DateTime when, born;
+        try { (when, born) = (i.LastWriteTime, i.CreationTime); } catch (ArgumentOutOfRangeException) { when = born = default; } // date impossible sur le disque
         return new FileEntry
         {
-            Path = i.FullName, Name = i.Name, IsFolder = folder, Size = i is FileInfo f ? f.Length : 0, Modified = when, Attributes = i.Attributes,
+            Path = i.FullName, Name = i.Name, IsFolder = folder, Size = i is FileInfo f ? f.Length : 0, Modified = when, Created = born, Attributes = i.Attributes,
             Label = LabelOf(i.Name, folder, hideExt), Detail = detail,
         };
     }

@@ -13,6 +13,7 @@ public sealed class FileEntry
     public bool IsFolder { get; init; }
     public long Size { get; init; }
     public DateTime Modified { get; init; }
+    public DateTime Created { get; init; }
     public FileAttributes Attributes { get; init; }
     /// <summary>Disque ou favori de la page d'accueil : ni renommé, ni déplacé, ni supprimé.</summary>
     public bool IsPlace { get; init; }
@@ -20,6 +21,8 @@ public sealed class FileEntry
     public double? Used { get; init; }
     /// <summary>Petit texte en plus (place libre d'un disque, dossier d'un résultat de recherche).</summary>
     public string? Detail { get; init; }
+    /// <summary>Dimensions, durée ou nombre d'éléments (voir <see cref="FileDetails"/>) ; null : pas encore cherché.</summary>
+    public string? More { get; set; }
 
     public bool Selected { get; set; }
     /// <summary>Coupé (Ctrl + X) : estompé en attendant d'être collé.</summary>
@@ -395,6 +398,19 @@ public static class FileRules
 
     public static string CountText(int n) => n == 0 ? T("Aucun élément") : n == 1 ? T("1 élément") : T("{0} éléments", n.ToString("N0", L.Culture));
 
+    /// <summary>« 1920 × 1080 · 3:05 » : ce qui est connu d'une image, d'une vidéo ou d'un son (durée en 100 ns, comme Windows).</summary>
+    public static string MediaText(uint w, uint h, ulong ticks)
+    {
+        string size = w > 0 && h > 0 ? $"{w} × {h}" : "";
+        if (ticks == 0) return size;
+        long s = (long)Math.Round(ticks / 10_000_000.0);
+        string time = s >= 3600 ? $"{s / 3600}:{s / 60 % 60:00}:{s % 60:00}" : $"{s / 60}:{s % 60:00}";
+        return Join(size, time);
+    }
+
+    /// <summary>Les morceaux qui disent quelque chose, séparés par un point.</summary>
+    public static string Join(params string?[] parts) => string.Join(" · ", parts.Where(p => !string.IsNullOrEmpty(p)));
+
     /// <summary>Recherche : tous les mots, dans n'importe quel ordre, sans tenir compte des accents ni des majuscules.</summary>
     public static bool Matches(string name, string[] words)
     {
@@ -429,6 +445,8 @@ public sealed class FilesSettings
     public Dictionary<string, string> Views { get; set; } = new();
     public bool Preview { get; set; } = true;
     public bool ShowHidden { get; set; }
+    /// <summary>« Plus d'infos » : type, taille, dates, dimensions… sous chaque nom.</summary>
+    public bool Details { get; set; }
     /// <summary>Taille des vignettes de la grille.</summary>
     public double Icon { get; set; } = 96;
     public double Width { get; set; }

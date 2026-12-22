@@ -34,7 +34,7 @@ public sealed partial class FilesWindow : Window
     private readonly TextBlock _count = new() { FontSize = 12, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _news = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Button _undo;
-    private Button _backB = null!, _forwardB = null!, _upB = null!, _modeB = null!, _previewB = null!, _newB = null!, _maxB = null!;
+    private Button _backB = null!, _forwardB = null!, _upB = null!, _modeB = null!, _previewB = null!, _newB = null!, _maxB = null!, _detailsB = null!;
     private IntPtr _hwnd;
     private uint _driveWatch;
 
@@ -62,7 +62,7 @@ public sealed partial class FilesWindow : Window
         FileOps.Changed += OnOps;
         StateChanged += (_, _) => { FitMaximized(); ReadIfStale(); };
         SizeChanged += (_, _) => FitColumns();
-        Activated += (_, _) => { Files.Used(this); CheckClipboard(); };
+        Activated += (_, _) => { Files.Used(this); CheckClipboard(); SpaceSoon(); };
         PreviewKeyDown += OnKeys;
         PreviewMouseDown += (_, e) =>
         {
@@ -194,7 +194,7 @@ public sealed partial class FilesWindow : Window
         FileOps.Changed -= OnOps;
         ShellFiles.Unwatch(_driveWatch);
         ShellFiles.Unwatch(_folderWatch);
-        _readSoon.Stop(); _previewSoon.Stop(); _newsGone.Stop();
+        _readSoon.Stop(); _previewSoon.Stop(); _spaceSoon.Stop(); _newsGone.Stop();
         foreach (var t in _tabs) t.Stop?.Cancel();
         Files.Closed(this, _hwnd);
     }
@@ -276,6 +276,14 @@ public sealed partial class FilesWindow : Window
         var sort = IconButton("\uE8CB", "Trier", ShowSort);
         Right(sort);
         Right(_modeB = IconButton("\uE8FD", "Liste", () => SetView(!_view.IsGrid)));
+        // Avec son nom écrit : une option qu'on doit voir sans la chercher
+        _detailsB = IconButton("\uE946", "Plus d'infos sur les fichiers", ToggleDetails);
+        var infos = new TextBlock { Text = T("Plus d'infos"), FontSize = 13, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        var both = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 10, 0) };
+        var info = Glyph("\uE946"); info.VerticalAlignment = VerticalAlignment.Center;
+        both.Children.Add(info); both.Children.Add(infos);
+        (_detailsB.Content, _detailsB.Width, _detailsB.Margin) = (both, double.NaN, new Thickness(2, 0, 2, 0));
+        Right(_detailsB);
         Right(_newB = IconButton("\uE8F4", "Nouveau dossier", NewFolder));
 
         // Recherche
@@ -294,8 +302,12 @@ public sealed partial class FilesWindow : Window
         SizeChanged += (_, _) =>
         {
             find.Width = ActualWidth < 760 ? 110 : 180;
-            // Très étroite : l'adresse d'abord (ces boutons restent au clic droit, au clavier et dans les colonnes de la liste)
-            foreach (var b in new[] { sort, _newB, _previewB }) b.Visibility = ActualWidth < 560 ? Visibility.Collapsed : Visibility.Visible;
+            infos.Visibility = ActualWidth < 860 ? Visibility.Collapsed : Visibility.Visible;
+            // Étroite : l'adresse d'abord (ces boutons restent au clic droit, au clavier et dans les colonnes de la liste)
+            static Visibility From(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+            _newB.Visibility = From(ActualWidth >= 760);
+            _previewB.Visibility = From(ActualWidth >= 860); // en dessous, il n'y a pas de place pour ce panneau
+            sort.Visibility = _detailsB.Visibility = From(ActualWidth >= 560);
         };
 
         bar.Children.Add(BuildAddress());
@@ -481,7 +493,8 @@ public sealed partial class FilesWindow : Window
         m.Items.Add(new Separator());
         Item("Annuler la dernière action", Undo, FileOps.CanUndo);
         Item("Tout sélectionner", SelectAll);
-        m.Items.Add(Choice("Fichiers cachés", Options.ShowHidden, () => { Options.ShowHidden = !Options.ShowHidden; App.Current.Settings.Save(); foreach (var w in Files.Windows) w.Reload(); }));
+        m.Items.Add(Choice("Plus d'infos sur les fichiers", Options.Details, ToggleDetails));
+        m.Items.Add(Choice("Fichiers cachés", Options.ShowHidden, () => { Options.ShowHidden = !Options.ShowHidden; App.Current.Settings.Save(); foreach (var w in Files.Windows) { w.ForgetCounts(); w.Reload(); } }));
         m.Items.Add(new Separator());
         Item("Ouvrir dans l'Explorateur de Windows", () => Files.OpenInWindows(_tab.Path));
         Popup(m, _modeB);

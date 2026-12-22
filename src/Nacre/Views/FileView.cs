@@ -23,6 +23,9 @@ public sealed class FileView : Grid
     public string SortBy { get; private set; } = FileSort.Name;
     public bool Descending { get; private set; }
     public double IconSize { get; private set; } = 96;
+    /// <summary>« Plus d'infos » : des lignes en plus sous chaque nom.</summary>
+    public bool Details { get; private set; }
+    private bool _hasDisks;
 
     /// <summary>Double-clic, Entrée.</summary>
     public event Action<FileEntry>? Open;
@@ -58,8 +61,8 @@ public sealed class FileView : Grid
         _bar.Scroll += (_, _) => SetOffset(_bar.Value);
         _surface.SizeChanged += (_, _) => Relayout();
         _autoScroll.Tick += (_, _) => AutoScroll();
-        Loaded += (_, _) => { FileThumbs.Ready += OnReady; Theme.Changed += Redraw; Redraw(); };
-        Unloaded += (_, _) => { FileThumbs.Ready -= OnReady; Theme.Changed -= Redraw; _autoScroll.Stop(); };
+        Loaded += (_, _) => { FileThumbs.Ready += OnReady; FileDetails.Ready += OnReady; Theme.Changed += Redraw; Redraw(); };
+        Unloaded += (_, _) => { FileThumbs.Ready -= OnReady; FileDetails.Ready -= OnReady; Theme.Changed -= Redraw; _autoScroll.Stop(); };
         GotKeyboardFocus += (_, _) => Redraw();
         LostKeyboardFocus += (_, _) => Redraw();
         AutomationProperties.SetName(this, T("Fichiers"));
@@ -68,9 +71,10 @@ public sealed class FileView : Grid
     // ------------------------------------------------------------ contenu
 
     /// <summary>Montre une liste. <paramref name="keepPlace"/> : même dossier relu (la place ne bouge pas).</summary>
-    public void Show(IReadOnlyList<FileEntry> items, bool grid, string sort, bool desc, double icon, bool keepPlace, double offset = 0)
+    public void Show(IReadOnlyList<FileEntry> items, bool grid, string sort, bool desc, double icon, bool details, bool keepPlace, double offset = 0)
     {
-        (IsGrid, SortBy, Descending, IconSize) = (grid, sort, desc, icon);
+        (IsGrid, SortBy, Descending, IconSize, Details) = (grid, sort, desc, icon, details);
+        _hasDisks = items.Any(e => e.Used != null);
         if (!keepPlace) Selection.Reset(Array.Empty<FileEntry>());
         Selection.Reset(items);
         _hover = -1;
@@ -130,7 +134,9 @@ public sealed class FileView : Grid
         int first = Items.Count > 0 && _layout.Count > 0 ? _layout.Range(_offset, _offset + 1).first : 0;
         double into = _layout.Count > 0 && first < _layout.Count ? _offset - _layout.Cell(first).Top : 0;
         var old = _layout;
-        _layout = IsGrid ? new FileLayout(true, w, Items.Count, IconSize + 36, IconSize + 54, 12) : new FileLayout(false, w, Items.Count, w, 34, 6);
+        // Plus d'infos : trois lignes sous le nom (grille), une deuxième ligne (liste). Disques : la place libre sous la jauge.
+        double cellW = Math.Max(IconSize + 36, _hasDisks ? 180 : Details ? 156 : 0), cellH = IconSize + 54 + (Details ? 48 : _hasDisks ? 10 : 0);
+        _layout = IsGrid ? new FileLayout(true, w, Items.Count, cellW, cellH, 12) : new FileLayout(false, w, Items.Count, w, Details ? 50 : 34, 6);
         _bar.ViewportSize = ViewHeight;
         _bar.LargeChange = Math.Max(1, ViewHeight * 0.9);
         _bar.Maximum = MaxOffset;
@@ -191,8 +197,11 @@ public sealed class FileView : Grid
     public Rect NamePlace(int i)
     {
         var c = PlaceOf(i);
-        return IsGrid ? new Rect(c.X + 4, c.Y + IconSize + 10, c.Width - 8, 28) : new Rect(c.X + 36, c.Y + 3, Math.Max(120, NameWidth(c.Width) - 40), 28);
+        return IsGrid ? new Rect(c.X + 4, c.Y + IconSize + 10, c.Width - 8, 28) : new Rect(c.X + NameLeft - 4, c.Y + (Details ? 2 : 3), Math.Max(120, NameWidth(c.Width) - NameLeft), 28);
     }
+
+    /// <summary>Où commence le nom dans une ligne de la liste.</summary>
+    private double NameLeft => Details ? 46 : 40;
 
     public FileEntry? At(Point p)
     {
@@ -323,16 +332,18 @@ public sealed class FileView : Grid
                 if (_spare.Count < 64) _spare.Push(gone);
             }
             bool changed = false;
+            // Avant de dessiner : les fils des miniatures et des infos demandent aussitôt si l'élément est à l'écran
+            void Now() { if (!changed) _shown = _v.Items.Skip(first).Take(end - first).ToArray(); changed = true; }
             for (int i = first; i < end && i < _v.Items.Count; i++)
             {
-                if (_cells.TryGetValue(i, out var c)) { if (all || c.Entry != _v.Items[i]) { Draw(i, c); changed = true; } continue; }
+                if (_cells.TryGetValue(i, out var c)) { if (all || c.Entry != _v.Items[i]) { Now(); Draw(i, c); } continue; }
                 c = _spare.Count > 0 ? _spare.Pop() : new Cell();
                 _cells[i] = c;
                 _root.Children.Add(c);
+                Now();
                 Draw(i, c);
-                changed = true;
             }
-            if (changed || _shown.Length != _cells.Count) _shown = _cells.Values.Select(c => c.Entry!).ToArray();
+            if (_shown.Length != _cells.Count) _shown = _cells.Values.Select(c => c.Entry!).ToArray();
             DrawBand();
         }
 
@@ -341,8 +352,8 @@ public sealed class FileView : Grid
         /// <summary>Redessine seulement les éléments dont l'aspect a changé (sélection, élément courant).</summary>
         public void RedrawChanged()
         {
+            _shown = _cells.Keys.Where(i => i < _v.Items.Count).Select(i => _v.Items[i]).ToArray();
             foreach (var (i, c) in _cells) if (i < _v.Items.Count && (c.Entry != _v.Items[i] || c.Look != LookOf(i, _v.Items[i]))) Draw(i, c);
-            _shown = _cells.Values.Select(c => c.Entry!).ToArray();
         }
 
         public void RedrawWaiting(IReadOnlyCollection<FileEntry> ready)
@@ -400,7 +411,7 @@ public sealed class FileView : Grid
             double s = _v.IconSize;
             DrawImage(dc, cell, e, new Rect(r.X + (r.Width - s) / 2, r.Y + 8, s, s), dpi);
             bool detail = e.Detail != null || e.Used != null;
-            var name = Text(e.Label, 12.5, r.Width - 16, detail ? 1 : 2, dpi, align: TextAlignment.Center);
+            var name = Text(e.Label, 12.5, r.Width - 16, detail && !_v.Details || e.Used != null ? 1 : 2, dpi, align: TextAlignment.Center);
             double y = r.Y + s + 13;
             dc.DrawText(name, new Point(r.X + 8, y));
             if (e.Used is double used)
@@ -409,6 +420,18 @@ public sealed class FileView : Grid
                 dc.DrawRoundedRectangle((Brush)FindResource("Pressed"), null, track, 2, 2);
                 track.Width = Math.Max(4, track.Width * Math.Clamp(used, 0, 1));
                 dc.DrawRoundedRectangle(used > 0.9 ? Full : (Brush)FindResource("Accent"), null, track, 2, 2);
+                if (e.Detail != null) dc.DrawText(Text(e.Detail, 11, r.Width - 16, 1, dpi, 0.6, TextAlignment.Center), new Point(r.X + 8, y + 28));
+            }
+            else if (_v.Details)
+            {
+                y += name.Height + 2;
+                string more = FileDetails.Get(e, () => StillShown(e));
+                foreach (var line in new[] { e.Detail ?? (e.IsPlace ? "" : TypeOf(e)), FileRules.Join(e.IsFolder ? null : FileRules.SizeText(e.Size), more), FileRules.DateText(e.Modified, DateTime.Now) })
+                {
+                    if (line.Length == 0) continue;
+                    dc.DrawText(Text(line, 11, r.Width - 16, 1, dpi, 0.6, TextAlignment.Center), new Point(r.X + 8, y));
+                    y += 15;
+                }
             }
             else if (e.Detail != null) dc.DrawText(Text(e.Detail, 11, r.Width - 16, 1, dpi, 0.6, TextAlignment.Center), new Point(r.X + 8, y + 18));
         }
@@ -419,19 +442,36 @@ public sealed class FileView : Grid
         private void DrawRow(DrawingContext dc, Cell cell, FileEntry e, Rect r, double dpi)
         {
             double w = r.Width + 12;
-            DrawImage(dc, cell, e, new Rect(r.X + 8, r.Y + 6, 22, 22), dpi);
+            bool two = _v.Details && e.Used == null;
+            double icon = _v.Details ? 28 : 22;
+            DrawImage(dc, cell, e, new Rect(r.X + 8, r.Y + (r.Height - icon) / 2, icon, icon), dpi);
             void Put(string s, double x, double width, double opacity, TextAlignment align = TextAlignment.Left)
             {
                 if (s.Length == 0) return;
                 var t = Text(s, opacity >= 1 ? 13 : 12, width, 1, dpi, opacity, align);
                 dc.DrawText(t, new Point(x, r.Y + (r.Height - t.Height) / 2));
             }
+            if (e.IsPlace && e.Detail != null)
+            {
+                // Un disque n'a ni date ni type : sa place libre prend toute la moitié droite
+                Put(e.Label, r.X + _v.NameLeft, w / 2 - _v.NameLeft, 1);
+                Put(e.Detail, r.X + w / 2, w / 2 - 26, 0.6, TextAlignment.Right);
+                return;
+            }
             double name = NameWidth(w);
-            Put(e.Label, r.X + 40, name - 48, 1);
+            if (!two) Put(e.Label, r.X + _v.NameLeft, name - _v.NameLeft - 8, 1);
+            else
+            {
+                // La deuxième ligne dit ce qui n'est pas déjà dans les colonnes
+                bool type = ShowType(w), date = ShowDate(w);
+                string under = FileRules.Join(type ? null : e.Detail, type && e.Detail == null || e.IsPlace ? null : TypeOf(e), FileDetails.Get(e, () => StillShown(e)),
+                    !date ? FileRules.DateText(e.Modified, DateTime.Now) : e.Created.Year < 1990 ? null : T("créé : {0}", FileRules.DateText(e.Created, DateTime.Now)));
+                dc.DrawText(Text(e.Label, 13, name - _v.NameLeft - 8, 1, dpi), new Point(r.X + _v.NameLeft, r.Y + 7));
+                if (under.Length > 0) dc.DrawText(Text(under, 11, name - _v.NameLeft - 8, 1, dpi, 0.6), new Point(r.X + _v.NameLeft, r.Y + 27));
+            }
             double at = r.Right - SizeW;
             if (!e.IsFolder) Put(FileRules.SizeText(e.Size), at, SizeW - 14, 0.6, TextAlignment.Right);
-            else if (e.Detail != null) Put(e.Detail, at, SizeW - 14, 0.6, TextAlignment.Right);
-            if (ShowType(w)) { at -= TypeW; Put(e.Detail != null && !e.IsPlace ? e.Detail : TypeOf(e), at, TypeW - 12, 0.6); }
+            if (ShowType(w)) { at -= TypeW; Put(e.Detail ?? TypeOf(e), at, TypeW - 12, 0.6); }
             if (ShowDate(w)) { at -= DateW; Put(FileRules.DateText(e.Modified, DateTime.Now), at, DateW - 12, 0.6); }
         }
 

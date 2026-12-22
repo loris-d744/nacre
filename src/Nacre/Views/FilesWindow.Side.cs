@@ -16,6 +16,9 @@ public sealed partial class FilesWindow
     private readonly List<(Button row, string path)> _rows = new();
     private Border? _dropFavorite;
     private int _sideVersion;
+    /// <summary>Les disques montrés, et comment mettre à jour leur jauge et leur place libre.</summary>
+    private readonly List<(FileEntry drive, Action<FileEntry> show)> _drives = new();
+    private readonly DispatcherTimer _spaceSoon = new() { Interval = TimeSpan.FromSeconds(1) };
 
     private UIElement BuildSide() => new ScrollViewer { Content = _places, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
 
@@ -27,6 +30,7 @@ public sealed partial class FilesWindow
         if (version != _sideVersion || _leaving) return;
         _places.Children.Clear();
         _rows.Clear();
+        _drives.Clear();
         Row(new FileEntry { Label = T("Accueil"), IsFolder = true, IsPlace = true }, null, "\uE80F");
         Head("Favoris");
         foreach (var f in favorites) Row(new FileEntry { Path = f.Path, Name = f.Path, Label = f.Name, IsFolder = true, IsPlace = true }, f.Token);
@@ -34,6 +38,34 @@ public sealed partial class FilesWindow
         Head("Disques");
         foreach (var d in drives) Row(d, null);
         LightSide();
+    }
+
+    /// <summary>La place libre a pu changer (fichiers copiés, supprimés, fenêtre qui revient) : relue une fois, un instant après.</summary>
+    private void SpaceSoon()
+    {
+        if (_spaceSoon.IsEnabled || _leaving) return;
+        _spaceSoon.Tick -= OnSpace;
+        _spaceSoon.Tick += OnSpace;
+        _spaceSoon.Start();
+    }
+
+    private async void OnSpace(object? s, EventArgs e)
+    {
+        _spaceSoon.Stop();
+        int version = _sideVersion;
+        var now = await Task.Run(FileReader.Drives);
+        if (version != _sideVersion || _leaving) return;
+        if (!now.Select(d => d.Label).SequenceEqual(_drives.Select(d => d.drive.Label))) { RefreshSide(); return; }
+        bool changed = false;
+        for (int i = 0; i < now.Count; i++)
+        {
+            if (now[i].Detail == _drives[i].drive.Detail) continue;
+            changed = true;
+            if (now[i].Used == null || _drives[i].drive.Used == null) { RefreshSide(); break; }
+            _drives[i].show(now[i]);
+            _drives[i] = (now[i], _drives[i].show);
+        }
+        if (changed && _tab.Path.Length == 0) ReadSoon();
     }
 
     private void Head(string text) => _places.Children.Add(new TextBlock { Text = T(text), FontSize = 11, FontWeight = FontWeights.SemiBold, Opacity = 0.5, Margin = new Thickness(10, 14, 0, 4) });
@@ -57,25 +89,38 @@ public sealed partial class FilesWindow
         line.Children.Add(icon);
         var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         texts.Children.Add(new TextBlock { Text = e.Label, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
-        if (e.Used is double used)
+        Action<FileEntry> show = _ => { };
+        if (e.Used != null)
         {
             // Jauge de place occupée
             var bar = new Grid { Height = 4, Margin = new Thickness(0, 4, 4, 0) };
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.02, used), GridUnitType.Star) });
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0, 1 - used), GridUnitType.Star) });
+            ColumnDefinition busy = new(), free = new();
+            bar.ColumnDefinitions.Add(busy); bar.ColumnDefinitions.Add(free);
             var track = new Border { CornerRadius = new CornerRadius(2) }; track.SetResourceReference(Border.BackgroundProperty, "Pressed"); Grid.SetColumnSpan(track, 2);
             var full = new Border { CornerRadius = new CornerRadius(2) };
-            if (used > 0.9) full.Background = Ui.B("#F26D6D"); else full.SetResourceReference(Border.BackgroundProperty, "Accent");
             bar.Children.Add(track); bar.Children.Add(full);
             texts.Children.Add(bar);
+            var space = new TextBlock { FontSize = 11, Opacity = 0.65, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap };
+            texts.Children.Add(space);
+            show = d =>
+            {
+                double used = d.Used ?? 0;
+                busy.Width = new GridLength(Math.Max(0.02, used), GridUnitType.Star);
+                free.Width = new GridLength(Math.Max(0, 1 - used), GridUnitType.Star);
+                if (used > 0.9) full.Background = Ui.B("#F26D6D"); else full.SetResourceReference(Border.BackgroundProperty, "Accent");
+                space.Text = d.Detail ?? "";
+            };
+            show(e);
         }
         Grid.SetColumn(texts, 1);
         line.Children.Add(texts);
         var b = new Button
         {
-            Style = (Style)FindResource("Flat"), Content = line, Padding = new Thickness(10, 0, 6, 0), Height = e.Used != null ? 42 : 34, Cursor = Cursors.Arrow, AllowDrop = true, Margin = new Thickness(0, 0, 0, 1),
-            ToolTip = e.Detail ?? (e.Path.Length > 0 ? e.Path : null),
+            Style = (Style)FindResource("Flat"), Content = line, Padding = new Thickness(10, 0, 6, 0), MinHeight = 34, Cursor = Cursors.Arrow, AllowDrop = true, Margin = new Thickness(0, 0, 0, 1),
+            ToolTip = e.Path.Length > 0 ? e.Path : null,
         };
+        if (e.Used != null) b.Padding = new Thickness(10, 6, 6, 7);
+        if (e.IsPlace && e.Path.Length > 0 && favorite == null) _drives.Add((e, show));
         line.Width = SideWidth - 32;
         System.Windows.Automation.AutomationProperties.SetName(b, e.Label);
         b.Click += (_, _) => Navigate(e.Path);

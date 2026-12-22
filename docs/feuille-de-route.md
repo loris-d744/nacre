@@ -345,6 +345,11 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
 - **Calculs purs, testés** : `Services/FilesMath.cs` (tri, grille, choix, historique, noms permis, glisser, annulation).
 - **Affichage** : `Views/FileView.cs` ne dessine que ce qui est à l'écran ; `FileThumbs` fabrique les miniatures à la demande, sur un fil
   à part ; `FileReader` lit le dossier hors de l'interface ; les changements arrivent par Windows (aucune minuterie).
+- **« Plus d'infos »** (demande de l'utilisateur, 22/12/2026) : bouton écrit en toutes lettres dans la barre de l'explorateur, pas dans les
+  paramètres (« on passerait à côté »). Éteint au départ, vaut pour tous les dossiers (`FilesSettings.Details`). `Services/FileDetails.cs` lit
+  dimensions, durée et nombre d'éléments, seulement pour ce qui est à l'écran, sur un fil à part, jamais pour un fichier resté dans le nuage.
+- **Place libre** : écrite sous la jauge des disques (colonne et accueil), relue une seconde après un changement du dossier ou au retour
+  dans la fenêtre (`SpaceSoon`).
 - **Pour la tâche 8 (menus)** : `Views/FileMenu.cs`. Remplacer `FileMenu.Build` suffit : il reçoit `FileMenuContext` (fenêtre, dossier,
   éléments choisis) et rend le menu ; `FileMenu.Standard` donne le menu simple d'aujourd'hui. Les actions sont des méthodes publiques de
   `FilesWindow` (`Copy`, `Paste`, `Trash`…). Le modèle de `MenuItem` d'`App.xaml` n'a pas de sous-menu : à ajouter là-bas.

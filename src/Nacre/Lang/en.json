@@ -894,5 +894,9 @@
   "Quand une appli ouvre un dossier (« Afficher dans le dossier », téléchargements…), il s'ouvre dans l'explorateur de Nacre. La fenêtre de Windows est cachée dès sa création, puis fermée." : "When an app opens a folder (“Show in folder”, downloads…), it opens in the Nacre explorer. The Windows window is hidden as soon as it is created, then closed.",
   "Un dossier peut mettre un court instant de plus à s'ouvrir. Ce que Nacre ne sait pas montrer (Panneau de configuration, corbeille, archive zip) reste dans Windows. Éteinte, ou si Nacre se ferme, tout redevient comme avant ; après un plantage, au prochain lancement de Nacre." : "A folder may take a brief moment longer to open. What Nacre can't show (Control Panel, Recycle Bin, zip archives) stays in Windows. When off, or if Nacre closes, everything goes back to how it was; after a crash, the next time Nacre starts.",
   "Annuler l'action" : "Undo",
-  "Réduire la fenêtre" : "Minimize"
+  "Réduire la fenêtre" : "Minimize",
+  "Plus d'infos" : "More info",
+  "Plus d'infos sur les fichiers" : "More info about files",
+  "Cacher les infos des fichiers" : "Hide file info",
+  "créé : {0}" : "created: {0}"
 }
