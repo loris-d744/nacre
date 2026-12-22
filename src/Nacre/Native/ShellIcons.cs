@@ -204,6 +204,16 @@ internal static class ShellIcons
         return bmp;
     }
 
+    /// <summary>L'icône d'un type de fichier, sans fichier.</summary>
+    public static ImageSource? TypeIcon(string ext)
+    {
+        var info = new NativeMethods.SHFILEINFO();
+        IntPtr res = NativeMethods.SHGetFileInfo("x" + ext, 0x80, ref info, (uint)Marshal.SizeOf(info), NativeMethods.SHGFI_ICON | NativeMethods.SHGFI_LARGEICON | 0x10 /* le fichier n'existe pas */);
+        if (res == IntPtr.Zero || info.hIcon == IntPtr.Zero) return null;
+        try { return FromHIcon(info.hIcon); }
+        finally { NativeMethods.DestroyIcon(info.hIcon); }
+    }
+
     /// <summary>Icône associée à un fichier (exe).</summary>
     public static ImageSource? FromFile(string path)
     {

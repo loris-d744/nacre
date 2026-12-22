@@ -63,7 +63,7 @@ public static class Styles
         nameof(ThemeSettings.WindowAnimations), nameof(ThemeSettings.WindowOpenStyle), nameof(ThemeSettings.WindowMinimizeStyle),
         nameof(ThemeSettings.WindowPlaceAnimation),
         nameof(ThemeSettings.VolumeOsd), nameof(ThemeSettings.BrightnessKeys), nameof(ThemeSettings.CaptureTool),
-        nameof(ThemeSettings.ClipboardHistory), nameof(ThemeSettings.FileExplorer),
+        nameof(ThemeSettings.ClipboardHistory), nameof(ThemeSettings.FileExplorer), nameof(ThemeSettings.Menus),
     };
 
     /// <summary>

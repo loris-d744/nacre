@@ -368,25 +368,18 @@ public partial class DesktopWindow
         var menu = h.ContextMenu!;
         menu.Items.Clear();
         var kind = Widget.KindOf(h.Config.Type)!;
-        var sizeMenu = new MenuItem { Header = T("Taille") };
+        var sizes = menu.Sub("Taille", "\uE740");
         foreach (var (code, label) in new[] { ("s", "Petite"), ("m", "Moyenne (en largeur)"), ("t", "Haute (en hauteur)"), ("l", "Grande") })
         {
             if (!kind.Sizes.Contains(code)) continue;
             var preset = Widget.SizeOf(code);
-            var item = new MenuItem { Header = label, IsCheckable = true, IsChecked = Math.Abs(h.Config.W - preset.Width) < 1 && Math.Abs(h.Config.H - preset.Height) < 1 };
-            item.Click += (_, _) => Resize(h, code);
-            sizeMenu.Items.Add(item);
+            sizes.Add(label, null, () => Resize(h, code), check: Math.Abs(h.Config.W - preset.Width) < 1 && Math.Abs(h.Config.H - preset.Height) < 1);
         }
-        sizeMenu.Items.Add(new MenuItem { Header = T("Ou tire les bords du widget (Disposer les widgets)"), IsEnabled = false });
-        menu.Items.Add(sizeMenu);
+        sizes.Add("Ou tire les bords du widget (Disposer les widgets)", null, () => { }, enabled: false);
         foreach (var extra in h.Widget.MenuItems()) menu.Items.Add(extra);
-        menu.Items.Add(new Separator());
-        var arrange = new MenuItem { Header = _editing ? "Terminer la disposition" : "Disposer les widgets" };
-        arrange.Click += (_, _) => { if (_editing) StopEditing(); else StartEditing(); };
-        menu.Items.Add(arrange);
-        var remove = new MenuItem { Header = T("Retirer le widget") };
-        remove.Click += (_, _) => RemoveWidget(h);
-        menu.Items.Add(remove);
+        menu.Line();
+        menu.Add(_editing ? "Terminer la disposition" : "Disposer les widgets", "\uE7C2", () => { if (_editing) StopEditing(); else StartEditing(); });
+        menu.Add("Retirer le widget", "\uE74D", () => RemoveWidget(h));
     }
 
     // ------------------------------------------------------------ mode disposition
@@ -494,20 +487,61 @@ public partial class DesktopWindow
         // Seulement sur le fond (pas sur un widget, le dock ou un bouton)
         if (e.OriginalSource != Wallpaper && e.OriginalSource != Root && e.OriginalSource != WidgetLayer && e.OriginalSource is not Rectangle) return;
         if (_expanded) return;
-        var menu = new ContextMenu();
-        void Add(string header, Action a)
-        {
-            var m = new MenuItem { Header = header };
-            m.Click += (_, _) => a();
-            menu.Items.Add(m);
-        }
-        Add("Ajouter un widget…", ShowGallery);
-        if (_hosts.Count > 0) Add(_editing ? "Terminer la disposition" : "Disposer les widgets", () => { if (_editing) StopEditing(); else StartEditing(); });
-        menu.Items.Add(new Separator());
-        Add("Toutes les applis et les jeux", () => Expand(focusSearch: false));
-        Add("Paramètres de Nacre", App.Current.OpenSettings);
-        menu.IsOpen = true;
+        BuildMenu().Show(Root);
         e.Handled = true;
+    }
+
+    /// <summary>Le menu du bureau (court si l'interrupteur « Menus complets » est coupé).</summary>
+    internal ContextMenu BuildMenu()
+    {
+        var menu = new ContextMenu();
+        bool full = Theme.Current.Menus;
+        menu.Add("Ajouter un widget…", "\uE710", ShowGallery);
+        if (_hosts.Count > 0) menu.Add(_editing ? "Terminer la disposition" : "Disposer les widgets", "\uE7C2", () => { if (_editing) StopEditing(); else StartEditing(); });
+        menu.Line();
+        if (full)
+        {
+            AddLooks(menu.Sub("Ambiance", "\uE790"));
+            AddWallpapers(menu.Sub("Fond d'écran", "\uE91B"));
+            menu.Line();
+            menu.Add("Explorateur de fichiers", "\uE8B7", () => Files.Open(newWindow: true), "Windows+E");
+            // Une fois le menu effacé : la capture photographie l'écran
+            menu.Add("Capture d'écran", "\uE7A8", async () => { await Task.Delay(200); CaptureWindow.Start(); }, Theme.Current.CaptureTool ? "Windows+Maj+S" : null);
+            menu.Add("Paramètres d'affichage", "\uE7F4", () => ShellUi.Open("ms-settings:display"));
+            menu.Line();
+        }
+        menu.Add("Toutes les applis et les jeux", "\uE71D", () => Expand(focusSearch: false));
+        menu.Add("Paramètres de Nacre", "\uE713", App.Current.OpenSettings);
+        return menu.Done();
+    }
+
+    private void AddLooks(MenuItem menu)
+    {
+        foreach (var look in Styles.Ambiances)
+            menu.Add(look.Name, null, () => { Styles.Apply(look, S); Theme.Apply(S.Theme); S.Save(); }, check: Styles.IsCurrent(look, S.Theme));
+        menu.Line();
+        menu.Add("Régler les ambiances…", "\uE713", () => SettingsWindow.Open(page: "Ambiances"));
+    }
+
+    private void AddWallpapers(MenuItem menu)
+    {
+        // Le fond choisi passe devant celui de l'ambiance ; le fond de Windows et Wallpaper Engine ne sont jamais modifiés
+        void Use(string? image, bool mine)
+        {
+            S.WallpaperPath = image;
+            if (S.Theme.Backdrop.Length > 0) S.Theme.KeepWallpaper = mine;
+            Theme.Apply(S.Theme);
+            S.Save();
+            ReloadWallpaper();
+        }
+        bool drawn = S.Theme.BackdropNow.Length > 0;
+        menu.Add("Fond d'écran Windows", null, () => Use(null, true), check: !drawn && S.WallpaperPath == null);
+        if (S.Theme.Backdrop.Length > 0) menu.Add("Fond de l'ambiance", null, () => Use(S.WallpaperPath, false), check: drawn);
+        menu.Add("Image perso…", null, () =>
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = T("Image perso…"), Filter = "Images|*.jpg;*.jpeg;*.png;*.bmp;*.webp" };
+            if (dlg.ShowDialog(this) == true) Use(dlg.FileName, true);
+        }, check: !drawn && S.WallpaperPath != null);
     }
 
     private void Root_LeftDown(object sender, MouseButtonEventArgs e)

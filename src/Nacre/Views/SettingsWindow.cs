@@ -1078,11 +1078,15 @@ public static partial class SettingsWindow
             SwitchRow("Rangement et agrandissement en douceur", "La fenêtre glisse jusqu'à sa place : zones avec Maj, Windows + flèches, bouton Agrandir.", t.WindowPlaceAnimation, v => { t.WindowPlaceAnimation = v; Preview(); }),
             Hint("Effet génie, sortie de l'icône et bascule en fermant : dans « Options avancées ». Le réglage « Animations » (normales, réduites, aucune) compte aussi.")));
         // =========================================================== Outils
-        Page("Outils", "\uE90F", "Fichiers, volume, luminosité, capture d'écran et presse-papiers.");
+        Page("Outils", "\uE90F", "Fichiers, menus, volume, luminosité, capture d'écran et presse-papiers.");
         panel.Children.Add(Card("Explorateur de fichiers", null,
             SwitchRow("Explorateur de Nacre", "Windows + E, l'Explorateur du dock et les dossiers ouverts depuis Nacre s'ouvrent dans sa fenêtre. Éteint, c'est celui de Windows.", t.FileExplorer, v => { t.FileExplorer = v; Preview(); }),
             Hint("Espace : voir un fichier en grand sans l'ouvrir. Ctrl + Z : annuler la dernière action. Supprimer met à la corbeille."),
             Hint("Pour les dossiers ouverts par les autres applis : « Options avancées ».")));
+        panel.Children.Add(Card("Menus clic droit", null,
+            SwitchRow("Menus complets de Nacre", "Sur le bureau et dans l'explorateur de Nacre. Éteint : un menu court sur le bureau, et celui de Windows sur les fichiers.", t.Menus, v => { t.Menus = v; Preview(); }),
+            Hint("Les lignes ajoutées par tes autres applis sont dans « Autres applis ». Maj + clic droit sur un fichier ouvre directement le menu de Windows."),
+            Hint("Dans les autres applis, les menus restent ceux de Windows : Nacre ne peut pas les changer proprement.")));
         panel.Children.Add(Card("Volume et luminosité", "Le niveau s'affiche dans l'île, en haut de l'écran, à la place de l'indicateur de Windows.",
             SwitchRow("Touches de volume par Nacre", "Éteint, c'est l'indicateur de Windows. Pendant un jeu ou une vidéo en plein écran, Windows garde ces touches.", t.VolumeOsd, v => { t.VolumeOsd = v; Preview(); }),
             SwitchRow("Luminosité au clavier", "Ctrl + Windows + ↑ ou ↓ montent ou baissent la luminosité de l'écran, par crans de 10 %.", t.BrightnessKeys, v => { t.BrightnessKeys = v; Preview(); }),

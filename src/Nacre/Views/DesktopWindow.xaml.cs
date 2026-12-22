@@ -38,6 +38,7 @@ public partial class DesktopWindow : Window
         };
         Closing += OnClosing;
         PreviewKeyDown += OnPreviewKeyDown;
+        PreviewKeyUp += MenuByKey;
         PreviewTextInput += OnPreviewTextInput;
 
         _timer.Tick += (_, _) => Tick();
@@ -309,12 +310,30 @@ public partial class DesktopWindow : Window
         e.Handled = true;
     }
 
+    /// <summary>Touche Menu ou Maj + F10 : le menu du bureau, au milieu (sauf sur un widget, une appli ou un texte, qui ont le leur).</summary>
+    private void MenuByKey(object sender, KeyEventArgs e)
+    {
+        if (Menus.IsMenuKey(e) && !_expanded && _gallery == null && Keyboard.FocusedElement is not TextBox && WidgetUnder(Keyboard.FocusedElement as DependencyObject) == null)
+        {
+            e.Handled = true;
+            BuildMenu().Show(Root, new Rect(Root.ActualWidth / 2 - 130, Root.ActualHeight * 0.3, 1, 1));
+        }
+    }
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        MenuByKey(sender, e);
+        if (e.Handled) return;
         if (e.Key != Key.Escape) return;
         if (SearchBox.Text.Length > 0) SearchBox.Clear();
         else if (_expanded) Collapse();
         else if (_editing) StopEditing();
+    }
+
+    private static WidgetHost? WidgetUnder(DependencyObject? d)
+    {
+        while (d is System.Windows.Media.Visual && d is not WidgetHost) d = System.Windows.Media.VisualTreeHelper.GetParent(d);
+        return d as WidgetHost;
     }
 
     // ------------------------------------------------------------ actions sur les applis

@@ -129,17 +129,16 @@ public sealed partial class FilesWindow
         {
             m.Handled = true;
             var menu = new ContextMenu();
-            void Add(string text, Action act) { var mi = new MenuItem { Header = T(text) }; mi.Click += (_, _) => act(); menu.Items.Add(mi); }
-            Add("Ouvrir dans un nouvel onglet", () => OpenTab(e.Path));
-            Add("Ouvrir dans une nouvelle fenêtre", () => Files.Open(e.Path, newWindow: true));
+            menu.Add("Ouvrir dans un nouvel onglet", "\uE7C3", () => OpenTab(e.Path));
+            menu.Add("Ouvrir dans une nouvelle fenêtre", "\uE78B", () => Files.Open(e.Path, newWindow: true));
             if (favorite != null)
             {
-                menu.Items.Add(new Separator());
-                Add("Monter", () => MoveFavorite(favorite, -1));
-                Add("Descendre", () => MoveFavorite(favorite, 1));
-                Add("Retirer des favoris", () => RemoveFavorite(favorite));
+                menu.Line();
+                menu.Add("Monter", "\uE70E", () => MoveFavorite(favorite, -1));
+                menu.Add("Descendre", "\uE70D", () => MoveFavorite(favorite, 1));
+                menu.Add("Retirer des favoris", "\uE8D9", () => RemoveFavorite(favorite));
             }
-            if (e.Path.Length > 0) { menu.Items.Add(new Separator()); Add("Propriétés", () => Properties(e.Path)); }
+            if (e.Path.Length > 0) { menu.Line(); menu.Add("Propriétés", "\uE946", () => Properties(e.Path)); }
             menu.IsOpen = true;
         };
         if (e.Path.Length > 0) DropOn(b, () => e.Path);

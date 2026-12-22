@@ -298,6 +298,8 @@ public sealed class ThemeSettings
     public bool ClipboardHistory { get; set; } = true;
     /// <summary>L'explorateur de fichiers de Nacre (Windows + E, dock, dossiers ouverts par Nacre) à la place de celui de Windows.</summary>
     public bool FileExplorer { get; set; } = true;
+    /// <summary>Les menus clic droit complets de Nacre (bureau et explorateur) ; éteint : menu court sur le bureau, menu de Windows sur les fichiers.</summary>
+    public bool Menus { get; set; } = true;
 
     // --- Dynamic Island ---
     public bool IslandEnabled { get; set; } = true;

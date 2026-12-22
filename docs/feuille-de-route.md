@@ -42,7 +42,7 @@
 | 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait et optimisé (21/12/2026, pas encore publié) |
 | 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | Fait et optimisé (22/12/2026, pas encore publié) |
 | 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | Fait et optimisé (22/12/2026, pas encore publié) |
-| 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | À faire |
+| 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | Fait (passe d'optimisation à faire une fois validée) |
 | 9 | **Assemblage final** | Premier lancement « nouveau PC », cohérence de l'ensemble, légèreté, vérification de tous les interrupteurs | À faire |
 
 **Dépendances :** la 1 passe avant toutes les autres ; la 3 réutilise la vue d'ensemble de la 2 ; la 5 vient après la 4 ;
@@ -350,9 +350,6 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
   dimensions, durée et nombre d'éléments, seulement pour ce qui est à l'écran, sur un fil à part, jamais pour un fichier resté dans le nuage.
 - **Place libre** : écrite sous la jauge des disques (colonne et accueil), relue une seconde après un changement du dossier ou au retour
   dans la fenêtre (`SpaceSoon`).
-- **Pour la tâche 8 (menus)** : `Views/FileMenu.cs`. Remplacer `FileMenu.Build` suffit : il reçoit `FileMenuContext` (fenêtre, dossier,
-  éléments choisis) et rend le menu ; `FileMenu.Standard` donne le menu simple d'aujourd'hui. Les actions sont des méthodes publiques de
-  `FilesWindow` (`Copy`, `Paste`, `Trash`…). Le modèle de `MenuItem` d'`App.xaml` n'a pas de sous-menu : à ajouter là-bas.
 - **Une fenêtre de Nacre qui compte comme une appli** : `WindowTracker.SetOwn(h, true)` ; dock, Alt+Tab, rangement, habillage et
   animations la prennent alors comme les autres (icône de l'Explorateur). `WindowAnimations.Born` puis `Drawn` pour son ouverture.
 - **Reprise des autres applis** (`Services/ExplorerTakeover.cs`, option `files.takeover`) : la fenêtre de Windows est rendue invisible, on
@@ -379,6 +376,39 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
   Une copie directe serait plus rapide, mais perdrait les questions en cas de conflit et l'annulation : écartée.
   Un changement fait par un autre programme s'affiche après ~1,15 s (avant comme après) : Windows regroupe ses avis.
 - **À la prochaine version** : présenter l'explorateur dans le `README.md`.
+
+## Menus clic droit (tâche 8) : comment s'en servir
+
+- **Choix de l'utilisateur** : menu d'un fichier en « boutons + liste » (couper, copier, renommer, partager, corbeille en haut) ; les
+  lignes des autres applis dans un sous-menu « Autres applis », avec « Menu complet de Windows » en bas ; Maj + clic droit : le menu de
+  Windows tout de suite ; menu du bureau complet et rangé ; ailleurs, seulement les coins des menus classiques (option avancée, éteinte).
+- **Faire un menu** : `new ContextMenu()` puis `menu.Add / Sub / Tile / Line / Fill / Done` et `menu.Show(...)` (`Views/Menus.cs`). Le dessin
+  (icône ou coche, raccourci, sous-menus, ombre) est dans `App.xaml` et vaut pour **tous** les menus de Nacre ; apparition (`Motion`) et
+  clavier sont branchés par `Menus.Init`. `Fill` : lignes cherchées à l'ouverture du sous-menu (« Chargement… » en attendant).
+- **Noms d'applis ou de fichiers dans un menu** : toujours `MenuMath.Plain` (sinon un « _ » devient un raccourci souligné).
+- **Clavier** : touche Menu (au relâchement) ou Maj + F10, flèches, Entrée, Échap (`Menus.IsMenuKey`, branché sur PreviewKeyDown et PreviewKeyUp).
+- **Lignes des autres applis** : `Services/ShellMenu.cs` parle à un second `Nacre.exe --menu-windows` (`Native/ShellMenuHost.cs`), lancé à
+  la demande et arrêté avec le menu : une extension qui plante ou se bloque (8 s au plus) n'emporte pas Nacre. Les lignes que Nacre a
+  déjà sont retirées par `MenuMath.Others` (calcul pur, testé). « Ouvrir avec », « Nouveau » et « Partager » : `Services/FileApps.cs`.
+- **Interrupteur** « Menus complets de Nacre » (Paramètres › Outils, `ThemeSettings.Menus`) : coupé, le menu des fichiers est celui de
+  Windows et celui du bureau redevient court.
+- **Ailleurs** (`Services/MenuCorners.cs`, option `menus.corners`) : Windows laisse changer les coins des menus classiques, rien d'autre
+  (essayé : la couleur du contour est acceptée mais ne se voit pas). Les menus modernes (Explorateur de Windows, navigateurs, applis du
+  Store) sont dessinés par leur appli. Les remplacer demanderait d'injecter du code dans chaque appli : écarté (antivirus, plantages).
+- **Essai** : `Nacre.exe --menus <dossier> [fond]` photographie les menus (bureau, appli, fichier, ouvrir avec, vide d'un dossier) dans
+  chaque ambiance, en Dock et en Barre.
+- **Vérifié à l'écran** (copie de debug, 3440×1440, dossier d'essai) : les trois ambiances en Dock et en Barre ; touche Menu, Maj + F10,
+  flèches entre boutons et lignes, sous-menus, Échap ; nouveau fichier texte prêt à renommer ; « Créer un raccourci » lancé depuis « Autres
+  applis » ; corbeille puis annuler ; fenêtre Partager ; menu de Windows par Maj + clic droit ; menu du bureau, y compris dans un coin de
+  l'écran ; interrupteur coupé ; coins droits sur le menu d'un programme d'essai. `--tests` : 81/81.
+- **Pas vérifié** : petit écran et écran agrandi (125 %, 150 %), plusieurs écrans, changer d'ambiance ou de fond depuis le menu du bureau,
+  ouvrir un fichier par « Ouvrir avec », envoi réel par « Partager », menus des widgets et de l'île (même dessin, pas ouverts un par un),
+  extensions d'antivirus ou de OneDrive.
+- **Limites** : un menu ouvert à la souris ne réagit pas à Début et Fin tant qu'une flèche n'a pas choisi une ligne ; le premier
+  « Autres applis » met 0,4 à 0,9 s à se remplir.
+- **Pour la tâche 9** : partir de `Menus` pour tout menu, et de `--menus` pour en vérifier l'aspect. Si le verrouillage Nacre se
+  fait, fermer d'abord les menus ouverts : ils passent devant les autres fenêtres.
+- **À la prochaine version** : présenter les menus dans le `README.md`.
 
 ## Limites à garder en tête
 

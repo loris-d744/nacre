@@ -459,10 +459,9 @@ public sealed class IslandWindow : Window
             DragOut(tile, new List<string> { path });
         };
         var menu = new ContextMenu();
-        void Add(string header, Action a) { var m = new MenuItem { Header = header }; m.Click += (_, _) => a(); menu.Items.Add(m); }
-        Add("Ouvrir", () => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }));
-        Add("Afficher dans l'Explorateur", () => Files.Reveal(path));
-        Add("Retirer de l'étagère", () => { S.IslandShelf.Remove(path); S.Save(); Rebuild(animate: true); });
+        menu.Add("Ouvrir", "\uE8E5", () => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }));
+        menu.Add("Afficher dans l'Explorateur", "\uE838", () => Files.Reveal(path));
+        menu.Add("Retirer de l'étagère", "\uE711", () => { S.IslandShelf.Remove(path); S.Save(); Rebuild(animate: true); });
         menu.Opened += (_, _) => _menuOpen = true;
         menu.Closed += (_, _) => _menuOpen = false;
         tile.ContextMenu = menu;
@@ -533,9 +532,9 @@ public sealed class IslandWindow : Window
             };
             b.Click += (_, _) => { Close_(); lib.Launch(a); };
             var menu = new ContextMenu();
-            var remove = new MenuItem { Header = T("Retirer de l'île") };
+            var remove = new MenuItem { Header = T("Retirer de l'île"), Icon = BarWindow.GlyphText("\uE711", 14) };
             remove.Click += (_, _) => { S.IslandApps.Remove(a.Id); S.Save(); Rebuild(animate: true); };
-            var left = new MenuItem { Header = T("Déplacer vers la gauche"), IsEnabled = S.IslandApps.IndexOf(a.Id) > 0 };
+            var left = new MenuItem { Header = T("Déplacer vers la gauche"), Icon = BarWindow.GlyphText("\uE72B", 14), IsEnabled = S.IslandApps.IndexOf(a.Id) > 0 };
             left.Click += (_, _) => { int i = S.IslandApps.IndexOf(a.Id); S.IslandApps.RemoveAt(i); S.IslandApps.Insert(i - 1, a.Id); S.Save(); Rebuild(animate: false); };
             menu.Items.Add(left);
             menu.Items.Add(remove);

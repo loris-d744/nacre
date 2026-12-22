@@ -50,6 +50,15 @@ public static class FileOps
     public static Task<Result> NewFolder(IntPtr owner, string parent, string name) => Run(owner, UndoKind.New, AllowUndo | NoConfirmMkDir, Array.Empty<string>(),
         (op, s, items) => op.NewItem(Item(parent), 0x10 /* dossier */, name, null, null), parent);
 
+    /// <summary>Crée un fichier vide, ou d'après le modèle ou le contenu de départ de son type.</summary>
+    public static async Task<Result> NewFile(IntPtr owner, string parent, string name, NewFileType type)
+    {
+        var r = await Run(owner, UndoKind.New, AllowUndo, Array.Empty<string>(), (op, s, items) => op.NewItem(Item(parent), 0x80 /* fichier ordinaire */, name, type.Template, null), parent);
+        if (type.Data != null && r.Ok && r.Created.FirstOrDefault() is { } file)
+            try { await File.WriteAllBytesAsync(file, type.Data); } catch (Exception ex) { return r with { Error = Message(ex.HResult) }; }
+        return r;
+    }
+
     /// <summary>Met à la corbeille.</summary>
     public static Task<Result> Delete(IntPtr owner, IReadOnlyList<string> paths) => Run(owner, UndoKind.Delete, ToBin, paths, (op, s, items) =>
     {

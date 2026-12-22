@@ -297,6 +297,74 @@ public partial class App
         }
     }
 
+    /// <summary>
+    /// <c>Nacre.exe --menus dossier [fond]</c> : photographie les menus clic droit (bureau, fichier, vide d'un dossier, dock ou
+    /// barre) dans chaque ambiance, en mode Dock et en mode Barre. Rien n'est enregistré dans les réglages. Puis quitte.
+    /// </summary>
+    private async Task RunMenuShotsAsync(string dir, string? only = null)
+    {
+        Directory.CreateDirectory(dir);
+        var minimized = new List<IntPtr>();
+        var before = Services.Theme.Current.Copy();
+        var root = Path.Combine(Path.GetTempPath(), "nacre-menus-" + Environment.ProcessId);
+        var files = Path.Combine(root, "Mes fichiers");
+        async Task Shot(System.Windows.Controls.ContextMenu menu, string name, string? open = null, int wait = 700)
+        {
+            await Task.Delay(500);
+            if (open != null && menu.Items.OfType<System.Windows.Controls.MenuItem>().FirstOrDefault(m => (m.Header as string) == T(open)) is { } sub)
+            {
+                sub.IsSubmenuOpen = true;
+                await Task.Delay(wait);
+            }
+            if (!menu.IsOpen) name += "-REFERME";
+            Grab(dir, name);
+            menu.IsOpen = false;
+            await Task.Delay(250);
+        }
+        try
+        {
+            minimized = MinimizeAppWindows();
+            Directory.CreateDirectory(Path.Combine(files, "Projets"));
+            foreach (var f in new[] { "Liste de courses.txt", "Notes.txt", "Recette.txt" }) File.WriteAllText(Path.Combine(files, f), "Un exemple de texte.");
+            _bar!.TestFreeze = true;
+            await Task.Delay(5000);
+            foreach (var a in Services.Styles.Ambiances.Where(x => only == null || x.Theme.Backdrop == only))
+                foreach (var mode in new[] { "dock", "bar" })
+                {
+                    var t = Services.Styles.MergeTheme(a, before);
+                    t.BarMode = mode;
+                    Services.Theme.Apply(t);
+                    _bar.RebuildBar();
+                    _bar.Reveal(instant: true);
+                    await Task.Delay(2000);
+                    string name = $"{Services.Styles.Ambiances.ToList().IndexOf(a) + 1}-{(t.Backdrop.Length > 0 ? t.Backdrop : "nacre")}-{mode}";
+                    var menu = _desktop!.BuildMenu();
+                    menu.Show(_desktop, new Rect(500, 250, 1, 1));
+                    await Shot(menu, name + "-bureau", "Ambiance");
+                    menu = _bar.TestMenu();
+                    await Shot(menu, name + "-appli");
+                    Services.Files.Open(files, new[] { Path.Combine(files, "Notes.txt") }, newWindow: true);
+                    await Task.Delay(1500);
+                    if (Windows.OfType<FilesWindow>().LastOrDefault() is { } w)
+                    {
+                        await Shot(w.TestMenu(false), name + "-fichier", "Autres applis", 4000);
+                        await Shot(w.TestMenu(false), name + "-avec", "Ouvrir avec", 1500);
+                        await Shot(w.TestMenu(true), name + "-vide", "Nouveau", 1500);
+                    }
+                    Services.Files.CloseAll();
+                    await Task.Delay(400);
+                }
+        }
+        catch (Exception ex) { Log(ex); File.WriteAllText(Path.Combine(dir, "erreur.txt"), ex.ToString()); }
+        finally
+        {
+            Services.Theme.Apply(before);
+            try { Services.Files.CloseAll(); Directory.Delete(root, true); } catch { }
+            for (int i = minimized.Count - 1; i >= 0; i--) { ShowWindow(minimized[i], 9 /* SW_RESTORE */); await Task.Delay(60); }
+            Quit();
+        }
+    }
+
     /// <summary>Des notifications inventées pour les captures (jamais les vraies).</summary>
     private static List<Services.NotificationItem> DemoNotifications()
     {

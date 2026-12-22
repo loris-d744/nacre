@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using Nacre.Models;
+using Nacre.Views;
 
 namespace Nacre.Services;
 
@@ -19,33 +20,25 @@ public static class AppActions
     public static ContextMenu Menu(object item, Action done)
     {
         var menu = new ContextMenu();
-        MenuItem Add(string header, Action act, bool enabled = true)
-        {
-            var mi = new MenuItem { Header = header, IsEnabled = enabled };
-            mi.Click += (_, _) => { try { act(); } catch (Exception ex) { App.Log(ex); } };
-            menu.Items.Add(mi);
-            return mi;
-        }
-
         if (item is AppItem a)
         {
             string? file = FilePath(a);
             bool packaged = IsPackaged(a);
-            Add(T("Ouvrir"), () => { done(); Lib.Launch(a); });
+            menu.Add("Ouvrir", "\uE8E5", () => { done(); Lib.Launch(a); });
             if (file != null && file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                Add(T("Exécuter en tant qu'administrateur"), () => { done(); RunAsAdmin(file); });
-            Add(T("Ouvrir l'emplacement du fichier"), () => { done(); ShowInFolder(file!); }, file != null);
-            menu.Items.Add(new Separator());
-            Add(Lib.InDock(a) ? T("Retirer du dock") : T("Ajouter au dock"), () => Lib.SetInDock(a, !Lib.InDock(a)));
-            Add(a.IsHome ? T("Retirer de Mes applis") : T("Ajouter à Mes applis"), () => Lib.SetHome(a, !a.IsHome));
-            Add(T("Copier le chemin"), () => Clipboard.SetText(file ?? a.AppPath));
-            menu.Items.Add(new Separator());
-            Add(T("Désinstaller…"), () => { done(); Uninstall(a, file, packaged); });
+                menu.Add("Exécuter en tant qu'administrateur", "\uE7EF", () => { done(); RunAsAdmin(file); });
+            menu.Add("Ouvrir l'emplacement du fichier", "\uE838", () => { done(); ShowInFolder(file!); }, enabled: file != null);
+            menu.Line();
+            menu.Add(Lib.InDock(a) ? "Retirer du dock" : "Ajouter au dock", "\uE718", () => Lib.SetInDock(a, !Lib.InDock(a)));
+            menu.Add(a.IsHome ? "Retirer de Mes applis" : "Ajouter à Mes applis", "\uE80F", () => Lib.SetHome(a, !a.IsHome));
+            menu.Add("Copier le chemin", "\uE71B", () => Clipboard.SetText(file ?? a.AppPath));
+            menu.Line();
+            menu.Add("Désinstaller…", "\uE74D", () => { done(); Uninstall(a, file, packaged); });
         }
         else if (item is GameItem g)
         {
-            Add(g.Installed ? T("Jouer") : T("Installer"), () => { done(); Lib.Launch(g); });
-            Add(T("Ouvrir le dossier du jeu"), () => { done(); Library.OpenFolder(g.InstallDir); }, g.InstallDir != null && Directory.Exists(g.InstallDir));
+            menu.Add(g.Installed ? "Jouer" : "Installer", "\uE768", () => { done(); Lib.Launch(g); });
+            menu.Add("Ouvrir le dossier du jeu", "\uE838", () => { done(); Library.OpenFolder(g.InstallDir); }, enabled: g.InstallDir != null && Directory.Exists(g.InstallDir));
         }
         return menu;
     }

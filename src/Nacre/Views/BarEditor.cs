@@ -843,22 +843,7 @@ internal sealed class BarEditor
         var menu = new ContextMenu { Placement = PlacementMode.MousePoint, PlacementTarget = Surface };
         MenuItem Add(string header, Action action, bool? check = null, bool enabled = true)
         {
-            var m = new MenuItem { Header = header, IsEnabled = enabled };
-            if (check != null)
-            {
-                // Le style des menus n'affiche pas de coche : on la dessine devant le texte
-                m.Header = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Children =
-                    {
-                        new TextBlock { Text = check.Value ? "" : "", Width = 22, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, FontFamily = (FontFamily)Application.Current.Resources["IconFont"] },
-                        new TextBlock { Text = header },
-                    },
-                };
-            }
-            m.Click += (_, _) => { try { action(); } catch (Exception ex) { App.Log(ex); } };
-            menu.Items.Add(m);
+            var m = menu.Add(header, null, action, enabled: enabled, check: check);
             return m;
         }
         switch (item.Type)

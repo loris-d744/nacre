@@ -26,10 +26,8 @@ public partial class DesktopWindow
         {
             if (_expanded || _editing) return;
             var menu = new ContextMenu();
-            var item = new MenuItem { Header = T("Personnaliser l'horloge…") };
-            item.Click += (_, _) => SettingsWindow.Open(page: "Bureau");
-            menu.Items.Add(item);
-            menu.IsOpen = true;
+            menu.Add("Personnaliser l'horloge…", "\uE713", () => SettingsWindow.Open(page: "Bureau"));
+            menu.Show(ClockPanel);
             e.Handled = true;
         };
     }

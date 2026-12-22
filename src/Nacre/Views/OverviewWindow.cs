@@ -619,20 +619,20 @@ public sealed class OverviewWindow : Window
     {
         Select(c);
         var menu = new ContextMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
-        var to = new MenuItem { Header = T("Déplacer vers") };
+        var to = new MenuItem { Header = T("Déplacer vers"), Icon = BarWindow.GlyphText("\uE7C4", 14) };
         for (int i = 0; i < Desks.All.Count; i++)
         {
             var d = Desks.All[i];
             if (d.Id == _shownDesk) continue;
-            var item = new MenuItem { Header = DeskMath.Name(d.Name, i) };
+            var item = new MenuItem { Header = MenuMath.Plain(DeskMath.Name(d.Name, i)) };
             item.Click += (_, _) => SendTo(c, d.Id);
             to.Items.Add(item);
         }
         if (to.Items.Count > 0) to.Items.Add(new Separator());
-        var fresh = new MenuItem { Header = T("Nouveau bureau") };
+        var fresh = new MenuItem { Header = T("Nouveau bureau"), Icon = BarWindow.GlyphText("\uE710", 14) };
         fresh.Click += (_, _) => { var id = Desks.New(go: false); if (id != Guid.Empty) SendTo(c, id); };
         to.Items.Add(fresh);
-        var shut = new MenuItem { Header = T("Fermer la fenêtre") };
+        var shut = new MenuItem { Header = T("Fermer la fenêtre"), Icon = BarWindow.GlyphText("\uE711", 14) };
         shut.Click += (_, _) => Shut(c);
         menu.Items.Add(to);
         menu.Items.Add(shut);

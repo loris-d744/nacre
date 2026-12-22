@@ -510,7 +510,7 @@ public partial class BarWindow : Window
 
         var app = d.App;
         var wins = d.Windows.ToList();
-        yield return Item(wins.Count > 0 ? T("Nouvelle fenêtre de {0}", d.Name) : T("Ouvrir {0}", d.Name), "", () => LaunchNew(d));
+        yield return Item(wins.Count > 0 ? T("Nouvelle fenêtre de {0}", MenuMath.Plain(d.Name)) : T("Ouvrir {0}", MenuMath.Plain(d.Name)), "", () => LaunchNew(d));
         if (app != null)
         {
             bool docked = Lib.InDock(app);
@@ -575,29 +575,31 @@ public partial class BarWindow : Window
     internal ContextMenu BuildAppsMenu()
     {
         var menu = new ContextMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
-        MenuItem Entry(string header, Action action)
-        {
-            var item = new MenuItem { Header = T(header) };
-            item.Click += (_, _) => { try { action(); } catch (Exception ex) { App.Log(ex); } };
-            menu.Items.Add(item);
-            return item;
-        }
-        Entry("Afficher le bureau", WindowTracker.MinimizeAll);
-        Entry("Menu jeux", () => App.Current.OpenGameMenu());
-        var all = Entry("Vue d'ensemble des fenêtres", () => App.Current.ToggleOverview());
+        menu.Add("Afficher le bureau", "\uE7F4", WindowTracker.MinimizeAll);
+        menu.Add("Menu jeux", "\uE7FC", () => App.Current.OpenGameMenu());
+        var all = menu.Add("Vue d'ensemble des fenêtres", "\uE7C4", () => App.Current.ToggleOverview());
         menu.Items.Add(new Separator());
         // Seulement en mode Barre (le dock n'a pas de disposition à modifier)
-        var edit = Entry("Modifier la barre", () => BarEditor.Open(this));
+        var edit = menu.Add("Modifier la barre", "\uE70F", () => BarEditor.Open(this));
         menu.Opened += (_, _) => { edit.Visibility = IsBarMode && !BarEditor.IsOpen ? Visibility.Visible : Visibility.Collapsed; all.Visibility = Theme.Current.Overview ? Visibility.Visible : Visibility.Collapsed; };
-        Entry("Paramètres de Nacre", () => App.Current.OpenSettings());
-        Entry("Actualiser les applis et les jeux", () => _ = App.Current.Library.LoadAsync());
-        Entry("Gestionnaire des tâches", () => Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }));
+        menu.Add("Paramètres de Nacre", "\uE713", () => App.Current.OpenSettings());
+        menu.Add("Actualiser les applis et les jeux", "\uE72C", () => _ = App.Current.Library.LoadAsync());
+        menu.Add("Gestionnaire des tâches", "\uE9D9", () => Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }));
         menu.Items.Add(new Separator());
-        Entry("Quitter Nacre (remettre le bureau Windows)", () => App.Current.Quit());
+        menu.Add("Quitter Nacre (remettre le bureau Windows)", "\uE7E8", () => App.Current.Quit());
         return menu;
     }
 
     // ------------------------------------------------------------ mode test (--capture)
+
+    /// <summary>Captures (<c>--menus</c>) : le menu d'une appli du dock ou de la barre, au milieu.</summary>
+    internal ContextMenu TestMenu()
+    {
+        var menu = new ContextMenu { Placement = IsBarMode && BarOnTop ? System.Windows.Controls.Primitives.PlacementMode.Bottom : System.Windows.Controls.Primitives.PlacementMode.Top, PlacementTarget = Shell };
+        if (_pinned.FirstOrDefault() is { } d) foreach (var item in BuildMenu(d)) menu.Items.Add(item);
+        menu.IsOpen = true;
+        return menu;
+    }
 
     internal IEnumerable<string> TestDock()
     {

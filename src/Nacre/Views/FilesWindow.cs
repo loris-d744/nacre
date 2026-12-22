@@ -63,6 +63,8 @@ public sealed partial class FilesWindow : Window
         StateChanged += (_, _) => { FitMaximized(); ReadIfStale(); };
         SizeChanged += (_, _) => FitColumns();
         Activated += (_, _) => { Files.Used(this); CheckClipboard(); SpaceSoon(); };
+        PreviewKeyDown += MenuByKey;
+        PreviewKeyUp += MenuByKey;
         PreviewKeyDown += OnKeys;
         PreviewMouseDown += (_, e) =>
         {
@@ -466,37 +468,47 @@ public sealed partial class FilesWindow : Window
         menu.IsOpen = true;
     }
 
-    private static MenuItem Choice(string text, bool on, Action act)
+    internal void AddSortChoices(ItemsControl m)
     {
-        var mi = new MenuItem { Header = (on ? "✓  " : "     ") + T(text) };
-        mi.Click += (_, _) => act();
-        return mi;
+        foreach (var (by, name) in new[] { (FileSort.Name, "Nom"), (FileSort.Date, "Modifié"), (FileSort.Type, "Type"), (FileSort.Size, "Taille") })
+            m.Add(name, null, () => { if (_view.SortBy != by) SortBy(by); }, check: _view.SortBy == by);
+        m.Line();
+        m.Add("Croissant", null, () => SetSort(_view.SortBy, false), check: !_view.Descending);
+        m.Add("Décroissant", null, () => SetSort(_view.SortBy, true), check: _view.Descending);
+    }
+
+    internal void AddViewChoices(ItemsControl m)
+    {
+        m.Add("Grille", null, () => SetView(true), check: _view.IsGrid);
+        m.Add("Liste", null, () => SetView(false), check: !_view.IsGrid);
+        m.Line();
+        AddInfoChoices(m);
+    }
+
+    private void AddInfoChoices(ItemsControl m)
+    {
+        m.Add("Plus d'infos sur les fichiers", null, ToggleDetails, check: Options.Details);
+        m.Add("Fichiers cachés", null, () => { Options.ShowHidden = !Options.ShowHidden; App.Current.Settings.Save(); foreach (var w in Files.Windows) { w.ForgetCounts(); w.Reload(); } }, check: Options.ShowHidden);
     }
 
     private void ShowSort()
     {
         var m = new ContextMenu();
-        foreach (var (by, name) in new[] { (FileSort.Name, "Nom"), (FileSort.Date, "Modifié"), (FileSort.Type, "Type"), (FileSort.Size, "Taille") })
-            m.Items.Add(Choice(name, _view.SortBy == by, () => { if (_view.SortBy != by) SortBy(by); }));
-        m.Items.Add(new Separator());
-        m.Items.Add(Choice("Croissant", !_view.Descending, () => SetSort(_view.SortBy, false)));
-        m.Items.Add(Choice("Décroissant", _view.Descending, () => SetSort(_view.SortBy, true)));
+        AddSortChoices(m);
         Popup(m, _modeB);
     }
 
     private void ShowMore()
     {
         var m = new ContextMenu();
-        MenuItem Item(string text, Action act, bool on = true) { var mi = new MenuItem { Header = T(text), IsEnabled = on }; mi.Click += (_, _) => act(); m.Items.Add(mi); return mi; }
-        Item("Nouvel onglet", () => OpenTab(""));
-        Item("Nouvelle fenêtre", () => Files.Open(_tab.Path, newWindow: true));
-        m.Items.Add(new Separator());
-        Item("Annuler la dernière action", Undo, FileOps.CanUndo);
-        Item("Tout sélectionner", SelectAll);
-        m.Items.Add(Choice("Plus d'infos sur les fichiers", Options.Details, ToggleDetails));
-        m.Items.Add(Choice("Fichiers cachés", Options.ShowHidden, () => { Options.ShowHidden = !Options.ShowHidden; App.Current.Settings.Save(); foreach (var w in Files.Windows) { w.ForgetCounts(); w.Reload(); } }));
-        m.Items.Add(new Separator());
-        Item("Ouvrir dans l'Explorateur de Windows", () => Files.OpenInWindows(_tab.Path));
+        m.Add("Nouvel onglet", "\uE710", () => OpenTab(""), "Ctrl+T");
+        m.Add("Nouvelle fenêtre", "\uE78B", () => Files.Open(_tab.Path, newWindow: true), "Ctrl+N");
+        m.Line();
+        m.Add("Annuler la dernière action", "\uE7A7", Undo, "Ctrl+Z", FileOps.CanUndo);
+        m.Add("Tout sélectionner", "\uE8B3", SelectAll, "Ctrl+A");
+        AddInfoChoices(m);
+        m.Line();
+        m.Add("Ouvrir dans l'Explorateur de Windows", "\uE8A7", () => Files.OpenInWindows(_tab.Path));
         Popup(m, _modeB);
     }
 }

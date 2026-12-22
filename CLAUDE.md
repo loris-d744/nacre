@@ -38,7 +38,11 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - Explorateur de fichiers : `App.Files.cs`, `Services/Files.cs` (**toujours** ouvrir un dossier par `Files.Open` / `Files.Reveal`),
     `FilesMath.cs` (calculs purs, testés), `FileOps.cs` (opérations de Windows, corbeille, annulation), `FileReader.cs`, `FileThumbs.cs`,
     `ExplorerTakeover.cs` (option avancée), `Native/ShellFiles.cs`, `Views/FilesWindow*.cs`, `FileView.cs` (grille et liste),
-    `QuickLook.cs` (Espace), `FileMenu.cs` (point d'accroche du clic droit). Mode d'emploi dans `docs/feuille-de-route.md`.
+    `QuickLook.cs` (Espace), `FileMenu.cs` (son menu clic droit). Mode d'emploi dans `docs/feuille-de-route.md`.
+  - Menus clic droit : `Views/Menus.cs` (**toujours** passer par lui pour un menu ; dessin dans `App.xaml`), `Services/MenuMath.cs` (calculs
+    purs, testés), `ShellMenu.cs` + `Native/ShellMenuHost.cs` (lignes des autres applis, lues par un second `Nacre.exe --menu-windows`),
+    `FileApps.cs` (ouvrir avec, nouveau, partager), `MenuCorners.cs` (option avancée). `Program.cs` : le point d'entrée, qui choisit
+    entre Nacre et ce second programme. Mode d'emploi dans `docs/feuille-de-route.md`.
   - Volume, luminosité, capture, presse-papiers : `App.Tools.cs`, `Services/ToolsMath.cs` (calculs purs, testés), `Brightness.cs`,
     `ScreenGrab.cs`, `ClipboardHistory.cs`, `Views/CaptureWindow.cs`, `CaptureEditor.cs`, `ClipboardWindow.cs`. Mode d'emploi dans
     `docs/feuille-de-route.md`. L'historique du presse-papiers ne quitte jamais le PC et n'est jamais écrit dans un journal.
@@ -85,6 +89,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
     (bureau, widgets en disposition, île, notifications, dock, son, réglages rapides, icônes cachées, applis, jeux, apparence, réglages de l'île, barre en aperçu, menu de jeux) avec musique et notifications de démo, puis quitte.
   - `--parametres <dossier>` : image de chaque onglet des paramètres (jamais « Jeux », qui contient la clé Steam), fenêtre de Nacre
     seule (sans le reste de l'écran) et page entière ; n'enregistre rien, puis quitte. Sert aux captures `docs/captures/parametres-*.png`.
+  - `--menus <dossier> [retro]` : photographie les menus clic droit dans chaque ambiance, en Dock et en Barre ; n'enregistre rien, puis quitte.
   - `--ambiances <dossier> [retro]` : photographie chaque ambiance en mode Dock et en mode Barre ; n'enregistre rien, puis quitte.
 - Avant un test qui change les réglages, sauvegarder `settings.json` et le remettre après.
 - Pour tester d'autres résolutions : changer la résolution juste le temps du test (ChangeDisplaySettings,
@@ -109,7 +114,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 74/74`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 81/81`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
@@ -215,6 +220,12 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - Cadre de verre (`GlassFrameThickness = -1`) : les boutons de Windows se voient derrière les nôtres, d'où `WS_SYSMENU` retiré.
 - Nos propres fenêtres se cachent par `DWMWA_CLOAK` (permis sur les nôtres), pas par `WS_EX_LAYERED` (WPF l'enlève).
 - Essais : toujours dans un dossier créé pour ça, jamais sur les fichiers de l'utilisateur.
+
+### Menus clic droit (`Views/Menus.cs`, `Native/ShellMenuHost.cs`)
+- La touche Menu s'écoute **au relâchement** : ouvert à l'appui, le menu était refermé par WPF dès qu'on relâchait la touche.
+- Les extensions des autres applis ne sont jamais chargées dans Nacre, seulement dans `Nacre.exe --menu-windows`. Deux `Nacre.exe` dans le
+  Gestionnaire des tâches pendant qu'un menu est ouvert : normal.
+- Pas de `DropShadowEffect` sur le menu lui-même : son texte devient flou. L'ombre est un cadre à part, derrière.
 
 ### Tests à l'écran
 - Les captures de l'outil de contrôle de l'ordinateur masquent par un rectangle gris les fenêtres non

@@ -1040,6 +1040,7 @@ public static class SelfTests
             return k.Key(KeyLogic.E, true) == default ? null : "interrupteur coupé";
         });
         yield return Check("Files_Operations", () => FileOpsTest());
+        foreach (var t in MenuTests()) yield return t;
         yield return Check("Lang_SameKeys", () =>
         {
             Dictionary<string, string> Read(string code)
@@ -1055,6 +1056,53 @@ public static class SelfTests
             foreach (var (code, d) in langs)
                 if (all.FirstOrDefault(k => !d.ContainsKey(k)) is { } missing) return $"{code} : « {missing} » non traduit";
             return null;
+        });
+    }
+
+    private static ShellMenuNode Node(string text, string? verb = null, params ShellMenuNode[] sub) =>
+        new() { Text = text, Verb = verb, Id = sub.Length == 0 ? 1 : 0, Sub = sub.Length == 0 ? null : sub.ToList() };
+
+    private static IEnumerable<(string, bool, string)> MenuTests()
+    {
+        yield return Check("Menu_Label", () =>
+            Eq(MenuMath.Label("&Ouvrir\tCtrl+O"), ("_Ouvrir", "Ctrl+O"), "raccourci")
+            ?? Eq(MenuMath.Label("Copier en t&ant que chemin"), ("Copier en t_ant que chemin", ""), "lettre")
+            ?? Eq(MenuMath.Label("Noir && blanc").text, "Noir & blanc", "vrai &")
+            ?? Eq(MenuMath.Label("mon_fichier &x").text, "mon__fichier _x", "souligné")
+            ?? Eq(MenuMath.Label("fin &").text, "fin ", "& seul") ?? Eq(MenuMath.Plain("a_b"), "a__b", "nom"));
+        yield return Check("Menu_OthersOnly", () =>
+        {
+            var line = new ShellMenuNode { Line = true };
+            var off = Node("Recherche…"); off.Enabled = false;
+            var l = MenuMath.Others(new[] { line, Node("&Ouvrir", "open"), line, Node("7-Zip", null, Node("Extraire"), line, Node("Copier", "COPY")), line, line, Node("Vide", null, off), Node("", "x"),
+                Node("Ouvrir avec", null, Node("Paint")), line, Node("Imprimer", "print"), Node("P&ropriétés", "properties"), line }, n => n.Text == "Ouvrir avec");
+            return Eq(string.Join("|", l.Select(n => n.Line ? "-" : n.Text)), "7-Zip|-|Imprimer", "lignes") ?? Eq(l[0].Sub!.Count, 1, "sous-menu");
+        });
+        yield return Check("Menu_TrimLines", () =>
+            Eq(string.Concat(MenuMath.Trim("--a--b-", c => c == '-')), "a-b", "traits") ?? Eq(MenuMath.Trim("---", c => c == '-').Count, 0, "que des traits"));
+        yield return Check("Menu_Tiles", () =>
+            Eq(MenuMath.Tiles(5, 54, 300), (60, 300), "rangée remplie") ?? Eq(MenuMath.Tiles(5, 70, 300), (70, 350), "menu élargi") ?? Eq(MenuMath.Tiles(0, 0, 220), (0, 220), "sans boutons"));
+        yield return Check("Menu_GrowsFromPointer", () =>
+            Eq(MenuMath.Origin(100, 100, 200, 300, 95, 98), (0, 0), "vers le bas") ?? Eq(MenuMath.Origin(100, 100, 200, 300, 105, 402), (0, 1), "vers le haut") ?? Eq(MenuMath.Origin(100, 100, 200, 300, 301, 98), (1, 0), "vers la gauche"));
+        yield return Check("Menu_NewTypes", () =>
+            Eq(string.Join(" ", MenuMath.NewTypes(new[] { ".LNK", ".docx", "Folder", ".library-ms", ".DOCX", ".txt" })), ".txt .docx", "types") ?? Eq(MenuMath.NewTypes(Array.Empty<string>()).Count, 1, "texte toujours là")
+            ?? Eq(FileRules.SafeName("Feuille A/B : essai"), "Feuille A B   essai", "nom permis"));
+        yield return Check("Menu_WindowsReader", () =>
+        {
+            // Le vrai petit programme à part, sur un dossier créé pour l'essai
+            var root = Path.Combine(Path.GetTempPath(), "nacre-essai-" + Guid.NewGuid().ToString("N")[..8]);
+            Directory.CreateDirectory(root);
+            try
+            {
+                var file = Path.Combine(root, "é_1.txt");
+                File.WriteAllText(file, "a");
+                var read = Task.Run(() => ShellMenu.ReadAsync(root, new[] { file })).Result;
+                if (read is not var (menu, items)) return "pas de réponse";
+                menu.Dispose();
+                if (!items.Any(n => n.Verb == "properties" && n.Id > 0)) return "« Propriétés » absent";
+                return MenuMath.Others(items).Any(n => MenuMath.IsOurs(n.Verb)) ? "ligne en double" : null;
+            }
+            finally { Directory.Delete(root, true); }
         });
     }
 
@@ -1079,6 +1127,9 @@ public static class SelfTests
             string P(string name) => Path.Combine(root, name);
             File.WriteAllText(P("a.txt"), "contenu");
             if (!Go(FileOps.NewFolder(IntPtr.Zero, root, "sous")).Ok || !Directory.Exists(P("sous"))) return "nouveau dossier";
+            var made = Go(FileOps.NewFile(IntPtr.Zero, root, "neuf.rtf", new NewFileType(".rtf", "", null, new byte[] { 1, 2 }, null)));
+            if (!made.Ok || !File.Exists(P("neuf.rtf")) || File.ReadAllBytes(P("neuf.rtf")).Length != 2) return "nouveau fichier : " + made.Error;
+            File.Delete(P("neuf.rtf"));
             var r = Go(FileOps.Rename(IntPtr.Zero, P("a.txt"), "b.txt"));
             if (!r.Ok || !File.Exists(P("b.txt"))) return "renommer : " + r.Error;
             Go(FileOps.Undo(IntPtr.Zero));

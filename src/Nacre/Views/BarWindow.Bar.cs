@@ -608,12 +608,8 @@ public partial class BarWindow
         }
         catch (Exception ex) { App.Log(ex); }
         if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-        var show = new MenuItem { Header = T("Afficher le widget") };
-        show.Click += (_, _) => { if (!(_flyout?.IsOpen == true && _flyoutKind == WidgetFlyoutKind(id))) ToggleWidgetFlyout(id); };
-        menu.Items.Add(show);
-        var edit = new MenuItem { Header = T("Modifier la barre") };
-        edit.Click += (_, _) => BarEditor.Open(this);
-        menu.Items.Add(edit);
+        menu.Add("Afficher le widget", "\uE8A7", () => { if (!(_flyout?.IsOpen == true && _flyoutKind == WidgetFlyoutKind(id))) ToggleWidgetFlyout(id); });
+        menu.Add("Modifier la barre", "\uE70F", () => BarEditor.Open(this));
         menu.IsOpen = true;
     }
 

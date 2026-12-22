@@ -96,6 +96,7 @@ public partial class App : Application
         Library = new Library(Settings);
         Taskbar = new TaskbarService(Settings);
         Services.Theme.Init(Settings.Theme);
+        Menus.Init();
 
         DispatcherUnhandledException += (_, ev) =>
         {
@@ -154,6 +155,10 @@ public partial class App : Application
             "Quand une appli ouvre un dossier (« Afficher dans le dossier », téléchargements…), il s'ouvre dans l'explorateur de Nacre. La fenêtre de Windows est cachée dès sa création, puis fermée.",
             "Un dossier peut mettre un court instant de plus à s'ouvrir. Ce que Nacre ne sait pas montrer (Panneau de configuration, corbeille, archive zip) reste dans Windows. Éteinte, ou si Nacre se ferme, tout redevient comme avant ; après un plantage, au prochain lancement de Nacre.",
             ExplorerTakeover.Set));
+        Advanced.All.Add(new AdvancedOption("menus.corners", "Coins des menus des autres applis",
+            "Les menus classiques des autres applis prennent des coins droits ou petits selon l'arrondi de l'ambiance (visible surtout en Rétro). Leurs couleurs et leur contenu ne changent pas.",
+            "Aucun pour les applis : seul le contour change, par Windows. Les menus modernes (Explorateur de Windows, navigateurs) restent comme avant. Éteinte, chaque menu redevient comme avant.",
+            MenuCorners.Set));
         StartSwitching(); // avant FullScreen, qui prévient des changements de premier plan
         StartTools();
         StartFiles();
@@ -177,6 +182,8 @@ public partial class App : Application
         if (vit >= 0 && vit + 1 < e.Args.Length) _ = RunShowcaseAsync(e.Args[vit + 1]);
         int amb = Array.IndexOf(e.Args, "--ambiances");
         if (amb >= 0 && amb + 1 < e.Args.Length) _ = RunAmbianceShotsAsync(e.Args[amb + 1], e.Args.ElementAtOrDefault(amb + 2));
+        int men = Array.IndexOf(e.Args, "--menus");
+        if (men >= 0 && men + 1 < e.Args.Length) _ = RunMenuShotsAsync(e.Args[men + 1], e.Args.ElementAtOrDefault(men + 2));
         int par = Array.IndexOf(e.Args, "--parametres");
         if (par >= 0 && par + 1 < e.Args.Length) _ = RunSettingsShotsAsync(e.Args[par + 1]);
     }

@@ -44,10 +44,10 @@ public sealed class AiUsageWidget : Widget
 
     public override IEnumerable<MenuItem> MenuItems()
     {
-        var m = new MenuItem { Header = T("Changer de source…") };
+        var m = new MenuItem { Header = T("Changer de source…"), Icon = BarWindow.GlyphText("\uE8AB", 14) };
         m.Click += (_, _) => { _asking = true; Invalidate(); };
         yield return m;
-        var r = new MenuItem { Header = T("Actualiser") };
+        var r = new MenuItem { Header = T("Actualiser"), Icon = BarWindow.GlyphText("\uE72C", 14) };
         r.Click += (_, _) => _ = LoadAsync();
         yield return r;
     }
@@ -369,7 +369,7 @@ public sealed class WorldClockWidget : Widget
 
     public override IEnumerable<MenuItem> MenuItems()
     {
-        var menu = new MenuItem { Header = T("Villes") };
+        var menu = new MenuItem { Header = T("Villes"), Icon = BarWindow.GlyphText("\uE774", 14) };
         foreach (var (city, _) in Cities)
         {
             var item = new MenuItem { Header = city, IsCheckable = true, IsChecked = Chosen.Contains(city), StaysOpenOnClick = true };
@@ -476,7 +476,7 @@ public sealed class CountdownWidget : Widget
 
     public override IEnumerable<MenuItem> MenuItems()
     {
-        var m = new MenuItem { Header = T("Changer l'événement…") };
+        var m = new MenuItem { Header = T("Changer l'événement…"), Icon = BarWindow.GlyphText("\uE787", 14) };
         m.Click += (_, _) => Ask();
         yield return m;
     }
@@ -584,7 +584,7 @@ public sealed class ClipboardWidget : Widget
 
     public override IEnumerable<MenuItem> MenuItems()
     {
-        var m = new MenuItem { Header = T("Effacer l'historique") };
+        var m = new MenuItem { Header = T("Effacer l'historique"), Icon = BarWindow.GlyphText("\uE74D", 14) };
         m.Click += (_, _) => { History.Clear(); Copied?.Invoke(); };
         yield return m;
     }

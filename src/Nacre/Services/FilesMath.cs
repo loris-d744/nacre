@@ -299,6 +299,9 @@ public static class FileRules
     }
 
     /// <summary>« Nouveau dossier », puis « Nouveau dossier (2) »…</summary>
+    /// <summary>Un nom de type (« Document texte ») sans les signes qu'un nom de fichier refuse.</summary>
+    public static string SafeName(string name) => string.Concat(name.Select(c => c is '\\' or '/' or ':' or '*' or '?' or '"' or '<' or '>' or '|' || char.IsControl(c) ? ' ' : c)).Trim();
+
     public static string FreeName(string name, Func<string, bool> taken)
     {
         if (!taken(name)) return name;

@@ -17,6 +17,7 @@
     <Description>Nacre - un bureau Windows épuré et moderne</Description>
     <ApplicationIcon>Assets\Nacre.ico</ApplicationIcon>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <StartupObject>Nacre.Program</StartupObject>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 

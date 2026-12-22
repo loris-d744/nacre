@@ -12,12 +12,12 @@
             <Button Style="{StaticResource Flat}" Width="132" Height="132" Margin="4" Click="App_Click" ToolTip="{Binding Name}">
                 <Button.ContextMenu>
                     <ContextMenu Opened="AppMenu_Opened">
-                        <MenuItem Header="Ouvrir" Click="App_Click"/>
-                        <MenuItem Header="Ajouter à Mes applis" Click="AppHome_Click"/>
-                        <MenuItem Header="Ajouter au dock" Click="AppDock_Click"/>
-                        <MenuItem Header="Ranger dans les jeux" Click="AppToGame_Click"/>
+                        <MenuItem Header="Ouvrir" Click="App_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE8E5;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Ajouter à Mes applis" Click="AppHome_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE80F;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Ajouter au dock" Click="AppDock_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE718;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Ranger dans les jeux" Click="AppToGame_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE7FC;"/></MenuItem.Icon></MenuItem>
                         <Separator/>
-                        <MenuItem Header="Masquer" Click="AppHide_Click"/>
+                        <MenuItem Header="Masquer" Click="AppHide_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xED1A;"/></MenuItem.Icon></MenuItem>
                     </ContextMenu>
                 </Button.ContextMenu>
                 <StackPanel>
@@ -44,12 +44,12 @@
             <Button Style="{StaticResource Flat}" Width="168" Height="164" Margin="10,8" Click="App_Click" ToolTip="{Binding Name}">
                 <Button.ContextMenu>
                     <ContextMenu Opened="AppMenu_Opened">
-                        <MenuItem Header="Ouvrir" Click="App_Click"/>
-                        <MenuItem Header="Retirer de Mes applis" Click="AppHome_Click"/>
-                        <MenuItem Header="Ajouter au dock" Click="AppDock_Click"/>
-                        <MenuItem Header="Ranger dans les jeux" Click="AppToGame_Click"/>
+                        <MenuItem Header="Ouvrir" Click="App_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE8E5;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Retirer de Mes applis" Click="AppHome_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE80F;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Ajouter au dock" Click="AppDock_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE718;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Ranger dans les jeux" Click="AppToGame_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE7FC;"/></MenuItem.Icon></MenuItem>
                         <Separator/>
-                        <MenuItem Header="Masquer" Click="AppHide_Click"/>
+                        <MenuItem Header="Masquer" Click="AppHide_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xED1A;"/></MenuItem.Icon></MenuItem>
                     </ContextMenu>
                 </Button.ContextMenu>
                 <StackPanel>
@@ -80,14 +80,14 @@
             <Button Style="{StaticResource Flat}" Width="184" Height="318" Margin="6" Padding="0,8,0,0" Click="Game_Click" ToolTip="{Binding Name}">
                 <Button.ContextMenu>
                     <ContextMenu Opened="GameMenu_Opened">
-                        <MenuItem Header="Jouer" Click="Game_Click"/>
-                        <MenuItem Header="Renommer…" Click="GameRename_Click"/>
-                        <MenuItem Header="Changer la cover…" Click="GameCover_Click"/>
-                        <MenuItem Header="Ouvrir le dossier du jeu" Click="GameFolder_Click"/>
+                        <MenuItem Header="Jouer" Click="Game_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE768;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Renommer…" Click="GameRename_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE8AC;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Changer la cover…" Click="GameCover_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE8B9;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Ouvrir le dossier du jeu" Click="GameFolder_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE838;"/></MenuItem.Icon></MenuItem>
                         <Separator/>
-                        <MenuItem Header="Ranger dans les applications" Click="GameToApp_Click"/>
-                        <MenuItem Header="Masquer" Click="GameHide_Click"/>
-                        <MenuItem Header="Retirer ce jeu ajouté à la main" Click="GameRemove_Click" Visibility="Collapsed"/>
+                        <MenuItem Header="Ranger dans les applications" Click="GameToApp_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE71D;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Masquer" Click="GameHide_Click"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xED1A;"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Retirer ce jeu ajouté à la main" Click="GameRemove_Click" Visibility="Collapsed"><MenuItem.Icon><TextBlock Style="{StaticResource MenuGlyph}" Text="&#xE74D;"/></MenuItem.Icon></MenuItem>
                     </ContextMenu>
                 </Button.ContextMenu>
                 <StackPanel Width="168" VerticalAlignment="Top">

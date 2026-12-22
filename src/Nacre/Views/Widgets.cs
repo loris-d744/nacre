@@ -365,7 +365,7 @@ public sealed class WeatherWidget : Widget
 
     public override IEnumerable<MenuItem> MenuItems()
     {
-        var m = new MenuItem { Header = T("Changer de ville…") };
+        var m = new MenuItem { Header = T("Changer de ville…"), Icon = BarWindow.GlyphText("\uE707", 14) };
         m.Click += (_, _) => { _asking = true; Invalidate(); };
         yield return m;
     }

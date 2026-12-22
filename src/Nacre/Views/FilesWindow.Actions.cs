@@ -23,14 +23,7 @@ public sealed partial class FilesWindow
         _view.Open += e => OpenEntry(e);
         _view.OpenAside += e => { if (e.IsFolder) OpenTab(e.Path); };
         _view.SelectionChanged += () => { ShowCount(); PreviewSoon(); _quick?.Follow(Current()); };
-        _view.MenuAsked += _ =>
-        {
-            EndRename(true);
-            var menu = FileMenu.Build(new FileMenuContext(this, _tab.Path, _view.Selection.Selected()));
-            menu.PlacementTarget = _view;
-            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-            menu.IsOpen = true;
-        };
+        _view.MenuAsked += _ => ShowMenu(null);
         _view.SortAsked += SortBy;
         _view.ZoomAsked += Zoom;
         _view.DragStarted += StartDrag;
@@ -41,6 +34,43 @@ public sealed partial class FilesWindow
         PreviewDragEnter += (_, e) => { if (_dropFavorite != null && Dropped(e.Data).Any(Directory.Exists)) _dropFavorite.Visibility = Visibility.Visible; };
         PreviewDragLeave += (_, e) => { var p = e.GetPosition(this); if (p.X <= 0 || p.Y <= 0 || p.X >= ActualWidth - 1 || p.Y >= ActualHeight - 1) HideDropFavorite(); };
         PreviewDrop += (_, _) => Dispatcher.BeginInvoke(HideDropFavorite);
+    }
+
+    /// <summary>Le menu du clic droit, sous la souris ou (au clavier) sous l'élément courant.</summary>
+    private void ShowMenu(Rect? at)
+    {
+        EndRename(true);
+        var context = new FileMenuContext(this, _tab.Path, _view.Selection.Selected());
+        if (!FileMenu.WantsWindows(context, at == null && Keyboard.Modifiers == ModifierKeys.Shift)) { FileMenu.Build(context).Show(_view, at); return; }
+        if (at is not { } r) { ShellMenu.Show(context.Folder, context.Paths); return; }
+        var p = _view.PointToScreen(r.BottomLeft);
+        ShellMenu.ShowAt(context.Folder, context.Paths, (int)p.X, (int)p.Y);
+    }
+
+    /// <summary>Captures (<c>--menus</c>) : le menu du fichier choisi, ou du vide.</summary>
+    internal ContextMenu TestMenu(bool background)
+    {
+        var menu = FileMenu.Build(new FileMenuContext(this, _tab.Path, background ? new List<FileEntry>() : _view.Selection.Selected()));
+        menu.Show(_view, new Rect(60, 30, 1, 1));
+        return menu;
+    }
+
+    /// <summary>Touche Menu ou Maj + F10.</summary>
+    private void MenuByKey(object sender, KeyEventArgs e)
+    {
+        if (!Menus.IsMenuKey(e) || Keyboard.FocusedElement is TextBox || !_view.IsKeyboardFocusWithin) return;
+        e.Handled = true;
+        OpenMenuByKey();
+    }
+
+    private void OpenMenuByKey()
+    {
+        int i = _view.Selection.Focus;
+        if (Current() is not { } e) { ShowMenu(new Rect(24, 24, 1, 1)); return; }
+        if (i < 0 || i >= _view.Items.Count || _view.Items[i] != e) i = _view.Items.ToList().IndexOf(e);
+        _view.Reveal(i);
+        var name = _view.NamePlace(i);
+        ShowMenu(new Rect(name.X, name.Y, 1, Math.Min(name.Height, 28)));
     }
 
     private void HideDropFavorite() { if (_dropFavorite != null) _dropFavorite.Visibility = Visibility.Collapsed; }
@@ -81,6 +111,22 @@ public sealed partial class FilesWindow
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1155) { OpenWith(file); } // aucune appli pour ce type
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { } // « Non » dans la fenêtre de Windows
         catch (Exception ex) { Say(T("Impossible d'ouvrir ce fichier.")); App.Log(new InvalidOperationException("Ouverture : " + ex.GetType().Name)); }
+    }
+
+    public async void OpenWith(string path, FileApp app)
+    {
+        bool ok = false;
+        try { ok = await FileApps.OpenWithAsync(path, app.Id); } catch (Exception ex) { App.Log(new InvalidOperationException("Ouvrir avec : " + ex.GetType().Name)); }
+        if (!ok) Say(T("Impossible d'ouvrir ce fichier."));
+    }
+
+    /// <summary>La fenêtre « Partager » de Windows (fichiers seulement : elle refuse les dossiers).</summary>
+    public void Share()
+    {
+        var files = Chosen.Where(e => !e.IsFolder && !e.IsPlace).Select(e => e.Path).ToList();
+        if (files.Count == 0) return;
+        try { FileApps.Share(_hwnd, files); }
+        catch (Exception ex) { Say(T("Windows n'a pas pu ouvrir le partage.")); App.Log(new InvalidOperationException("Partage : " + ex.GetType().Name)); }
     }
 
     public void OpenWith(string path) => ShellFiles.Verb(_hwnd, path, "openas");
@@ -157,6 +203,17 @@ public sealed partial class FilesWindow
         if (_tab.Query.Length > 0) _search.Text = "";
         _renameWhenRead = Path.Combine(parent, name);
         Do(() => FileOps.NewFolder(_hwnd, parent, name), null);
+    }
+
+    /// <summary>Un fichier vide du type choisi, prêt à être renommé.</summary>
+    public void NewFile(NewFileType type)
+    {
+        if (_tab.Path.Length == 0) return;
+        string parent = _tab.Path;
+        string name = FileRules.FreeName(T("Nouveau") + " " + FileRules.SafeName(type.Name), n => Directory.Exists(Path.Combine(parent, n + type.Ext)) || File.Exists(Path.Combine(parent, n + type.Ext))) + type.Ext;
+        if (_tab.Query.Length > 0) _search.Text = "";
+        _renameWhenRead = Path.Combine(parent, name);
+        Do(() => FileOps.NewFile(_hwnd, parent, name, type), null);
     }
 
     private bool Confirm(string title, string text, string yes)
