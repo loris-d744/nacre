@@ -70,8 +70,7 @@ public static class AppActions
         return File.Exists(p) ? p : null;
     }
 
-    private static void ShowInFolder(string file) =>
-        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true });
+    private static void ShowInFolder(string file) => Files.Reveal(file);
 
     private static void RunAsAdmin(string file)
     {

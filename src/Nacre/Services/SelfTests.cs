@@ -888,6 +888,117 @@ public static class SelfTests
             ?? Eq(ClipRules.Preview(new string('a', 300), 10), "aaaaaaaaaa…", "aperçu coupé")
             ?? Eq(ClipRules.Age(new DateTime(2026, 12, 21, 10, 0, 0), new DateTime(2026, 12, 21, 10, 5, 30)), ("Il y a {0} min", 5), "âge")
             ?? Eq(ClipRules.Age(new DateTime(2026, 12, 20, 23, 0, 0), new DateTime(2026, 12, 21, 10, 0, 0)).text, "Hier", "hier"));
+        yield return Check("Files_Names", () =>
+        {
+            foreach (var bad in new[] { "", "  ", "a:b", "a/b", "fin.", "fin ", "CON", "nul.txt", new string('a', 256) })
+                if (FileRules.NameProblem(bad) == null) return $"« {bad} » accepté";
+            foreach (var good in new[] { "photo.jpg", ".gitignore", "Été 2026", "console.txt", "a.b.c" })
+                if (FileRules.NameProblem(good) != null) return $"« {good} » refusé";
+            var taken = new HashSet<string> { "Nouveau dossier", "Nouveau dossier (2)" };
+            return Eq(FileRules.FreeName("Nouveau dossier", taken.Contains), "Nouveau dossier (3)", "nom libre")
+                ?? Eq(FileRules.BaseLength("photo.jpg", false), 5, "sans extension") ?? Eq(FileRules.BaseLength(".gitignore", false), 10, "nom qui commence par un point")
+                ?? Eq(FileRules.BaseLength("v1.2", true), 4, "dossier")
+                ?? Eq(FileReader.LabelOf("a.txt", false, true), "a", "extension cachée") ?? Eq(FileReader.LabelOf("a.txt", false, false), "a.txt", "extension montrée")
+                ?? Eq(FileReader.LabelOf("a.lnk", false, false), "a", "raccourci") ?? Eq(FileReader.LabelOf(".env", false, true), ".env", "rien que l'extension");
+        });
+        yield return Check("Files_Paths", () =>
+            Eq(FileRules.Clean("\"C:/a/b/\""), @"C:\a\b", "nettoyé") ?? Eq(FileRules.Clean("C:"), @"C:\", "disque") ?? Eq(FileRules.Clean(@"C:\"), @"C:\", "racine")
+            ?? Eq(FileRules.Parent(@"C:\a\b"), @"C:\a", "parent") ?? Eq(FileRules.Parent(@"C:\a"), @"C:\", "parent d'un dossier de la racine")
+            ?? Eq(FileRules.Parent(@"C:\"), "", "au-dessus d'un disque : l'accueil") ?? Eq(FileRules.Parent(""), "", "accueil")
+            ?? Eq(FileRules.IsInside(@"C:\a\b", @"C:\a"), true, "dedans") ?? Eq(FileRules.IsInside(@"C:\ab", @"C:\a"), false, "nom qui commence pareil")
+            ?? Eq(FileRules.IsInside(@"C:\a", @"C:\"), true, "dans le disque") ?? Eq(FileRules.IsInside(@"C:\a", @"C:\a"), false, "lui-même")
+            ?? Eq(string.Join("|", FileRules.Crumbs(@"C:\a\b").Select(c => c.name)), "C:|a|b", "adresse"));
+        yield return Check("Files_Drop", () =>
+        {
+            var one = new[] { @"C:\a\f.txt" };
+            return Eq(FileRules.DropEffect(one, @"C:\b", false, false), FileRules.Drop.Move, "même disque")
+                ?? Eq(FileRules.DropEffect(one, @"D:\b", false, false), FileRules.Drop.Copy, "autre disque")
+                ?? Eq(FileRules.DropEffect(one, @"D:\b", false, true), FileRules.Drop.Move, "Maj") ?? Eq(FileRules.DropEffect(one, @"C:\b", true, false), FileRules.Drop.Copy, "Ctrl")
+                ?? Eq(FileRules.DropEffect(one, @"C:\a", false, false), FileRules.Drop.None, "déjà là") ?? Eq(FileRules.DropEffect(one, @"C:\a", true, false), FileRules.Drop.Copy, "Ctrl sur place : un double")
+                ?? Eq(FileRules.DropEffect(new[] { @"C:\a" }, @"C:\a\b", true, false), FileRules.Drop.None, "dossier dans lui-même")
+                ?? Eq(FileRules.DropEffect(one, "", false, false), FileRules.Drop.None, "accueil");
+        });
+        yield return Check("Files_Undo", () =>
+        {
+            // Ce qui a remplacé un fichier existant ne se défait pas : on perdrait ce qui était là
+            var step = FileRules.Plan(UndoKind.Move, new[] { new FileRules.Done("a", "b", false), new FileRules.Done("c", "d", true) });
+            if (step is not { Items.Count: 1 } || step.Items[0].From != "a") return "déplacement";
+            if (FileRules.Plan(UndoKind.Copy, new[] { new FileRules.Done("a", "b", true) }) != null) return "copie par-dessus";
+            if (FileRules.Plan(UndoKind.Delete, new[] { new FileRules.Done("a", "", false) }) != null) return "suppression sans corbeille";
+            return FileRules.Plan(UndoKind.Copy, new[] { new FileRules.Done("a", "b", false) })!.Items[0].From == "" ? null : "copie";
+        });
+        yield return Check("Files_Sort", () =>
+        {
+            FileEntry F(string n, long size = 0, int day = 1, bool folder = false) => new() { Name = n, Label = n, Path = n, Size = size, Modified = new DateTime(2026, 1, day), IsFolder = folder };
+            var all = new[] { F("f10.txt", 5, 3), F("f2.txt", 9, 1), F("z", folder: true), F("a.jpg", 5, 2) };
+            string By(string by, bool desc) => string.Join(" ", FileSort.Sort(all, by, desc).Select(e => e.Name));
+            return Eq(By(FileSort.Name, false), "z a.jpg f2.txt f10.txt", "nom") ?? Eq(By(FileSort.Name, true), "z f10.txt f2.txt a.jpg", "nom, sens inverse")
+                ?? Eq(By(FileSort.Size, true), "z f2.txt a.jpg f10.txt", "taille") ?? Eq(By(FileSort.Date, true), "z f10.txt a.jpg f2.txt", "date");
+        });
+        yield return Check("Files_Layout", () =>
+        {
+            var g = new FileLayout(true, 1000, 50_000, 120, 140, 10); // 8 colonnes
+            var (first, end) = g.Range(100_000, 100_800);
+            if (end - first > 64) return $"{end - first} éléments pour un écran";
+            if (Eq(g.Columns, 8, "colonnes") is { } e1) return e1;
+            for (int i = 0; i < 40; i++) { var c = g.Cell(i); if (g.IndexAt(c.X + 5, c.Y + 5) != i) return $"élément {i}"; }
+            var few = new FileLayout(true, 1000, 10, 120, 140, 10);
+            return Eq(few.IndexAt(990 - 5, 10 + 140 + 5), -1, "vide de la dernière ligne") ?? Eq(few.Step(5, 0, 1), 9, "bas vers une ligne incomplète") ?? Eq(few.Step(9, 0, 1), 9, "déjà en bas")
+                ?? Eq(few.Step(9, 0, -1), 1, "haut") ?? Eq(few.Step(-1, 0, 1), 0, "rien de choisi") ?? Eq(new FileLayout(false, 500, 3, 500, 34, 6).Step(2, 0, -2), 0, "liste");
+        });
+        yield return Check("Files_Selection", () =>
+        {
+            var s = new FileSelection();
+            s.Reset(Enumerable.Range(0, 6).Select(i => new FileEntry { Name = "f" + i, Label = "f" + i, Path = "f" + i }).ToList());
+            string Now() => string.Concat(s.Items.Select(i => i.Selected ? "1" : "0"));
+            s.Click(1, false, false); s.Click(4, false, true);
+            if (Eq(Now(), "011110", "Maj") is { } a) return a;
+            s.Click(2, true, false);
+            if (Eq(Now(), "010110", "Ctrl") is { } b) return b;
+            s.Band(s.Items.Where(i => i.Selected).ToHashSet(), new[] { 0, 1 });
+            if (Eq(Now(), "100110", "cadre") is { } c) return c;
+            s.Only(5);
+            s.Reset(s.Items.Take(5).ToList()); // l'élément courant a été supprimé
+            if (Eq(s.Focus, 4, "voisin") is { } d) return d;
+            s.Click(-1, false, false);
+            return Eq(Now(), "00000", "clic dans le vide") ?? Eq(s.Find("f3"), 3, "lettres tapées") ?? Eq(s.Find("f"), 0, "lettre répétée");
+        });
+        yield return Check("Files_History", () =>
+        {
+            var h = new FileHistory();
+            h.Go("a"); h.Go("b"); h.Go("B"); h.Go("c");
+            if (h.Back() != "b" || h.Back() != "a" || h.CanBack) return "précédent";
+            if (h.Forward() != "b") return "suivant";
+            h.Go("d");
+            return h.CanForward ? "l'ancienne suite est restée" : Eq(h.Back(), "b", "après un détour");
+        });
+        yield return Check("Files_Views", () =>
+        {
+            var f = new FilesSettings();
+            f.Remember(@"C:\A", false, FileSort.Date, true);
+            if (f.ViewOf(@"c:\a") != (false, FileSort.Date, true)) return "retenue";
+            f.Remember(@"C:\a", true, FileSort.Name, false);
+            if (f.Views.Count != 0) return "comme au départ : rien à retenir";
+            for (int i = 0; i < 400; i++) f.Remember("d" + i, false, FileSort.Name, false);
+            return Eq(f.Views.Count, 300, "limite") ?? Eq(f.ViewOf("inconnu"), (true, FileSort.Name, false), "départ");
+        });
+        yield return Check("Files_Key", () =>
+        {
+            var down = new HashSet<int>();
+            var k = new KeyLogic(down.Contains, () => false, () => false) { Files = true };
+            down.Add(KeyLogic.LWin);
+            k.Key(KeyLogic.LWin, true);
+            var d = k.Key(KeyLogic.E, true);
+            if (d != new KeyDecision(true, true, KeyCommand.Files)) return $"Windows + E : {d}";
+            if (k.Key(KeyLogic.E, true) != new KeyDecision(true, false, KeyCommand.None)) return "touche gardée enfoncée";
+            k.Key(KeyLogic.E, false);
+            down.Add(KeyLogic.Shift);
+            if (k.Key(KeyLogic.E, true) != default) return "avec Maj : à Windows";
+            down.Remove(KeyLogic.Shift);
+            k.Files = false;
+            return k.Key(KeyLogic.E, true) == default ? null : "interrupteur coupé";
+        });
+        yield return Check("Files_Operations", () => FileOpsTest());
         yield return Check("Lang_SameKeys", () =>
         {
             Dictionary<string, string> Read(string code)
@@ -904,6 +1015,55 @@ public static class SelfTests
                 if (all.FirstOrDefault(k => !d.ContainsKey(k)) is { } missing) return $"{code} : « {missing} » non traduit";
             return null;
         });
+    }
+
+    /// <summary>
+    /// Les vraies opérations de Windows, dans un dossier créé pour l'essai et effacé ensuite : créer, renommer, copier,
+    /// déplacer, corbeille, et tout défaire. Ne touche à aucun autre fichier.
+    /// </summary>
+    private static string? FileOpsTest()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "nacre-essai-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(root);
+        try
+        {
+            FileOps.Result Go(Task<FileOps.Result> t)
+            {
+                // L'opération finit sur le fil de l'interface : on le laisse tourner en l'attendant
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                t.ContinueWith(_ => frame.Continue = false);
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                return t.Result;
+            }
+            string P(string name) => Path.Combine(root, name);
+            File.WriteAllText(P("a.txt"), "contenu");
+            if (!Go(FileOps.NewFolder(IntPtr.Zero, root, "sous")).Ok || !Directory.Exists(P("sous"))) return "nouveau dossier";
+            var r = Go(FileOps.Rename(IntPtr.Zero, P("a.txt"), "b.txt"));
+            if (!r.Ok || !File.Exists(P("b.txt"))) return "renommer : " + r.Error;
+            Go(FileOps.Undo(IntPtr.Zero));
+            if (!File.Exists(P("a.txt")) || File.Exists(P("b.txt"))) return "annuler renommer";
+            r = Go(FileOps.Copy(IntPtr.Zero, new[] { P("a.txt") }, root));
+            if (!r.Ok || Directory.GetFiles(root).Length != 2) return "copie à côté de l'original : " + r.Error;
+            foreach (var bin0 in Go(FileOps.Undo(IntPtr.Zero)).Created.Where(b => b.Contains(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase)))
+            {
+                File.Delete(bin0); // la copie d'essai ne reste pas dans la corbeille de l'utilisateur
+                File.Delete(Path.Combine(Path.GetDirectoryName(bin0)!, "$I" + Path.GetFileName(bin0)[2..]));
+            }
+            if (Directory.GetFiles(root).Length != 1) return "annuler la copie";
+            r = Go(FileOps.Move(IntPtr.Zero, new[] { P("a.txt") }, P("sous")));
+            if (!r.Ok || !File.Exists(P(@"sous\a.txt"))) return "déplacer : " + r.Error;
+            Go(FileOps.Undo(IntPtr.Zero));
+            if (!File.Exists(P("a.txt")) || File.Exists(P(@"sous\a.txt"))) return "annuler déplacer";
+            r = Go(FileOps.Delete(IntPtr.Zero, new[] { P("a.txt"), P("sous") }));
+            if (!r.Ok || File.Exists(P("a.txt")) || Directory.Exists(P("sous"))) return "corbeille : " + r.Error;
+            if (r.Step is not { Items.Count: 2 } || !r.Step.Items.All(i => i.To.Contains("$R", StringComparison.OrdinalIgnoreCase))) return "pas retrouvé dans la corbeille";
+            var bin = r.Step.Items.Select(i => i.To).ToList();
+            r = Go(FileOps.Undo(IntPtr.Zero));
+            if (!File.Exists(P("a.txt")) || !Directory.Exists(P("sous"))) return "reprendre de la corbeille : " + r.Error;
+            if (File.ReadAllText(P("a.txt")) != "contenu") return "contenu changé";
+            return bin.Any(b => File.Exists(b) || File.Exists(b.Replace("$R", "$I"))) ? "reste dans la corbeille" : null;
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
     }
 
     /// <summary>Lance un test avec un fichier temporaire (effacé ensuite).</summary>

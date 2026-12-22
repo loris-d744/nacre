@@ -461,7 +461,7 @@ public sealed class IslandWindow : Window
         var menu = new ContextMenu();
         void Add(string header, Action a) { var m = new MenuItem { Header = header }; m.Click += (_, _) => a(); menu.Items.Add(m); }
         Add("Ouvrir", () => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }));
-        Add("Afficher dans l'Explorateur", () => Process.Start("explorer.exe", $"/select,\"{path}\""));
+        Add("Afficher dans l'Explorateur", () => Files.Reveal(path));
         Add("Retirer de l'étagère", () => { S.IslandShelf.Remove(path); S.Save(); Rebuild(animate: true); });
         menu.Opened += (_, _) => _menuOpen = true;
         menu.Closed += (_, _) => _menuOpen = false;

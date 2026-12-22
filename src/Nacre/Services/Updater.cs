@@ -118,6 +118,7 @@ public static class Updater
             string? installer = Directory.GetFiles(files, "installer.ps1", SearchOption.AllDirectories).FirstOrDefault();
             if (installer == null) { Say(""); return; }
 
+            while (FileOps.Busy) await Task.Delay(1000); // l'installateur ferme Nacre de force : jamais au milieu d'une copie
             Notifications.Post(L.T("Mise à jour de Nacre"), L.T("Installation de la version {0}. Nacre revient tout seul dans quelques secondes.", version), "");
             Say(L.T("Installation de la version {0}…", version));
             await Task.Delay(2500);

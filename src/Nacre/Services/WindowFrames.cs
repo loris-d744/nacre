@@ -110,7 +110,7 @@ public static class WindowFrames
     {
         if (!_started || h == IntPtr.Zero) return;
         // Une fenêtre de Nacre (recherche, volet…) passe devant : la fenêtre d'avant garde son contour
-        if (GetWindowThreadProcessId(h, out uint pid) != 0 && pid == (uint)Environment.ProcessId) return;
+        if (GetWindowThreadProcessId(h, out uint pid) != 0 && pid == (uint)Environment.ProcessId && !WindowTracker.IsOwn(h)) return;
         if (h != _bordered) ResetBorder();
         if (!WindowSnap.IsAppWindow(h) || FullScreen.Active && h == FullScreen.Window) return;
         Dress(h);

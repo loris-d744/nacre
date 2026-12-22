@@ -216,7 +216,7 @@ public partial class BarWindow : Window
     {
         var fg = GetForegroundWindow();
         GetWindowThreadProcessId(fg, out uint fgPid);
-        if (fgPid != (uint)Environment.ProcessId) _lastForeground = fg;
+        if (fgPid != (uint)Environment.ProcessId || WindowTracker.IsOwn(fg)) _lastForeground = fg;
 
         // 1. Applis épinglées, dans l'ordre du dock
         var dock = Lib.Dock;
@@ -470,6 +470,7 @@ public partial class BarWindow : Window
         try
         {
             if (d.App != null) { App.Current.Library.Launch(d.App); return; }
+            if (Files.On && (Files.IsExplorer(d.Aumid) || Files.IsExplorer(d.ExePath))) { Files.Open(newWindow: true); return; }
             if (!string.IsNullOrEmpty(d.Aumid)) { Process.Start("explorer.exe", @"shell:AppsFolder\" + d.Aumid); return; }
             if (d.ExePath != null) Process.Start(new ProcessStartInfo(d.ExePath) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(d.ExePath) });
         }
@@ -523,7 +524,7 @@ public partial class BarWindow : Window
         }
         var exe = d.ExePath ?? (app != null ? KnownFolders.Resolve(app.AppPath) : null);
         if (exe != null && File.Exists(exe))
-            yield return Item("Ouvrir l'emplacement du fichier", "", () => Process.Start("explorer.exe", $"/select,\"{exe}\""));
+            yield return Item("Ouvrir l'emplacement du fichier", "", () => Files.Reveal(exe));
         if (wins.Count == 0) yield break;
 
         yield return new Separator();

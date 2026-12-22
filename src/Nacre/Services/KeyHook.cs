@@ -58,6 +58,9 @@ public sealed class KeyHook : IDisposable
         lock (_lock) (_logic.Volume, _logic.Brightness, _logic.Capture, _logic.Clipboard) = (volume, brightness, capture, clipboard);
     }
 
+    /// <summary>Windows + E par Nacre, ou par Windows. S'applique tout de suite.</summary>
+    public void ConfigureFiles(bool files) { lock (_lock) _logic.Files = files; }
+
     /// <summary>Le choix d'une fenêtre est fini sans le clavier (clic).</summary>
     public void StopChoosing()
     {

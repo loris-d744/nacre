@@ -123,7 +123,7 @@ internal static class WindowAnimations
     {
         var c = _cfg;
         if (!c.Running || c.Still || h == IntPtr.Zero || _threadId == 0 || IsIconic(h) || !IsWindowVisible(h)) return;
-        if (GetWindowThreadProcessId(h, out uint pid) == 0 || pid == (uint)Environment.ProcessId) return;
+        if (GetWindowThreadProcessId(h, out uint pid) == 0 || pid == (uint)Environment.ProcessId && !WindowTracker.IsOwn(h)) return;
         long now = Environment.TickCount64;
         if (_lastShot.h == h && now - _lastShot.at < 800) return; // Alt + F4 gardé enfoncé
         _lastShot = (h, now);
@@ -218,7 +218,7 @@ internal static class WindowAnimations
                 (EVENT_SYSTEM_CAPTURESTART, EVENT_SYSTEM_CAPTURESTART), (EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND),
                 (EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND), (EVENT_OBJECT_UNCLOAKED, EVENT_OBJECT_UNCLOAKED),
             })
-                _hooks.Add(SetWinEventHook(min, max, IntPtr.Zero, _proc, 0, 0, WINEVENT_SKIPOWNPROCESS));
+                _hooks.Add(SetWinEventHook(min, max, IntPtr.Zero, _proc, 0, 0, 0)); // Nacre compris (fenêtres de fichiers) : le reste est écarté dans OnEvent
             if (_cfg.Running) QuietAll();
             Front(GetForegroundWindow());
         }
@@ -319,12 +319,14 @@ internal static class WindowAnimations
     private static void OnEvent(IntPtr hook, uint ev, IntPtr h, int idObject, int idChild, uint thread, uint time)
     {
         if (idObject != 0 || idChild != 0 || h == IntPtr.Zero) return; // OBJID_WINDOW seulement
+        // Les fenêtres de Nacre ne s'animent pas ici, sauf celles de l'explorateur de fichiers
+        if (GetWindowThreadProcessId(h, out uint pid) != 0 && pid == (uint)Environment.ProcessId && !WindowTracker.IsOwn(h)) return;
         try
         {
             switch (ev)
             {
                 case EVENT_OBJECT_CREATE: Created(h); break;
-                case EVENT_OBJECT_SHOW: Opened(h); break;
+                case EVENT_OBJECT_SHOW: if (!WindowTracker.IsOwn(h) && !ExplorerTakeover.Claim(h, shown: true)) Opened(h); break;
                 case EVENT_OBJECT_HIDE or EVENT_OBJECT_DESTROY: Closed(h, ev == EVENT_OBJECT_DESTROY); break;
                 case EVENT_SYSTEM_MINIMIZESTART: Minimized(h); break;
                 case EVENT_SYSTEM_MINIMIZEEND: Restored(h); break;
@@ -343,10 +345,25 @@ internal static class WindowAnimations
     private static void Created(IntPtr h)
     {
         var c = _cfg;
+        if (ExplorerTakeover.Claim(h, shown: false)) return; // reprise par l'explorateur de Nacre : elle ne doit jamais se montrer
+        if (WindowTracker.IsOwn(h)) return; // voir Born
         if (!c.Running || c.Still || !AppLike(h) || !Quiet(h)) return;
         // cachée dès maintenant : le temps que l'évènement « montrée » nous arrive, elle aurait déjà paru une image en entier
         if (Hidden.Make(h) is { } x) { _waiting[h] = (x, Environment.TickCount64); WakeSweep(); }
     }
+
+    /// <summary>Une fenêtre de fichiers de Nacre va se montrer : voilée jusqu'à ce qu'elle soit dessinée (<see cref="Drawn"/>).</summary>
+    public static void Born(IntPtr h)
+    {
+        var c = _cfg;
+        if (!c.Running) { int still = Theme.NoAnimation ? 1 : 0; DwmSetWindowAttribute(h, 3 /* TRANSITIONS_FORCEDISABLED */, ref still, 4); return; }
+        if (!Quiet(h) || c.Still || _threadId == 0 || Hidden.Make(h) is not { } x) return;
+        _waiting[h] = (x, Environment.TickCount64);
+        Post(WakeSweep);
+    }
+
+    /// <summary>Son premier dessin est fait : elle s'ouvre.</summary>
+    public static void Drawn(IntPtr h) => Post(() => { if (_waiting.ContainsKey(h)) Opened(h); });
 
     private static bool Animating(IntPtr h) => _anims.Any(a => a.Window == h && !a.Ending);
 
@@ -484,7 +501,7 @@ internal static class WindowAnimations
         Trace($"premier plan {Describe(h)} agrandie={_frontZoomed}");
         if (pid == _locationPid && _locationHook != IntPtr.Zero) return;
         Unfollow();
-        _locationHook = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, _proc!, pid, 0, WINEVENT_SKIPOWNPROCESS);
+        _locationHook = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, _proc!, pid, 0, 0);
         _locationPid = pid;
     }
 
@@ -594,12 +611,12 @@ internal static class WindowAnimations
     /// <summary>Une fenêtre réduite (donc pas « appli » au sens de <see cref="WindowSnap.IsAppWindow"/>) qui en a l'air.</summary>
     private static bool AppLike(IntPtr h)
     {
-        if (GetWindowThreadProcessId(h, out uint pid) == 0 || pid == (uint)Environment.ProcessId) return false;
+        if (GetWindowThreadProcessId(h, out uint pid) == 0 || pid == (uint)Environment.ProcessId && !WindowTracker.IsOwn(h)) return false;
         long style = GetWindowLongPtr(h, GWL_STYLE).ToInt64(), ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
         return (style & WS_CAPTION) == WS_CAPTION && (style & WS_CHILD) == 0 && ((ex & WS_EX_TOOLWINDOW) == 0 || (ex & WS_EX_APPWINDOW) != 0);
     }
 
-    private static bool IsCloaked(IntPtr h) => DwmGetWindowAttribute(h, 14 /* DWMWA_CLOAKED */, out int c, 4) == 0 && c != 0;
+    private static bool IsCloaked(IntPtr h) => DwmGetWindowAttribute(h, 14 /* DWMWA_CLOAKED */, out int c, 4) == 0 && (WindowTracker.IsOwn(h) ? c & ~1 : c) != 0; // 1 : voilée par nous (voir Hidden)
 
     // ------------------------------------------------------------ où va la fenêtre
 
@@ -846,12 +863,16 @@ internal static class WindowAnimations
         private readonly uint _key, _flags;
         private readonly byte _alpha;
         private int _shown;
+        /// <summary>Fenêtre de Nacre : WPF enlèverait « superposée », mais Windows nous laisse voiler nos propres fenêtres (leur vignette reste visible).</summary>
+        private readonly bool _own;
+        private static bool Cloak(IntPtr h, bool on) { int v = on ? 1 : 0; return DwmSetWindowAttribute(h, 13 /* DWMWA_CLOAK */, ref v, 4) == 0; }
 
-        private Hidden(IntPtr h, bool was, uint key, byte alpha, uint flags) { _h = h; _was = was; _key = key; _alpha = alpha; _flags = flags; }
+        private Hidden(IntPtr h, bool was, uint key, byte alpha, uint flags) { _h = h; _was = was; _key = key; _alpha = alpha; _flags = flags; _own = WindowTracker.IsOwn(h); }
 
         public static Hidden? Make(IntPtr h)
         {
             if (_hidden.ContainsKey(h)) return null;
+            if (WindowTracker.IsOwn(h)) return Cloak(h, true) ? _hidden[h] = new Hidden(h, false, 0, 255, 0) : null;
             long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
             bool was = (ex & WS_EX_LAYERED) != 0;
             uint key = 0, flags = 0;
@@ -871,7 +892,7 @@ internal static class WindowAnimations
         /// <summary>Certaines applis refont leurs styles juste après s'être montrées (WinForms…) et redeviennent visibles sous leur vignette : on les recache.</summary>
         public bool Keep()
         {
-            if (_shown == 1) return true;
+            if (_shown == 1 || _own) return true;
             long ex = GetWindowLongPtr(_h, GWL_EXSTYLE).ToInt64();
             if ((ex & WS_EX_LAYERED) != 0 && GetLayeredWindowAttributes(_h, out _, out byte a, out uint f) && a == 0 && (f & LWA_ALPHA) != 0) return true;
             if ((ex & WS_EX_LAYERED) == 0) SetWindowLongPtr(_h, GWL_EXSTYLE, new IntPtr(ex | WS_EX_LAYERED));
@@ -884,6 +905,7 @@ internal static class WindowAnimations
             if (Interlocked.Exchange(ref _shown, 1) == 1) return;
             _hidden.TryRemove(_h, out _);
             if (!IsWindow(_h)) return;
+            if (_own) { Cloak(_h, false); return; }
             if (_was) { SetLayeredWindowAttributes(_h, _key, _alpha, _flags); return; }
             SetLayeredWindowAttributes(_h, 0, 255, LWA_ALPHA);
             long ex = GetWindowLongPtr(_h, GWL_EXSTYLE).ToInt64();
@@ -1014,7 +1036,7 @@ internal static class WindowAnimations
     private const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
     private const long WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_CAPTION = 0x00C00000, WS_CHILD = 0x40000000;
     private const uint LWA_ALPHA = 0x2;
-    private const uint WM_APP = 0x8000, WM_TIMER = 0x0113, WM_QUIT = 0x0012, WM_PAINT = 0x000F, PM_REMOVE = 1, WINEVENT_SKIPOWNPROCESS = 2;
+    private const uint WM_APP = 0x8000, WM_TIMER = 0x0113, WM_QUIT = 0x0012, WM_PAINT = 0x000F, PM_REMOVE = 1;
     private const uint EVENT_SYSTEM_FOREGROUND = 0x0003, EVENT_SYSTEM_CAPTURESTART = 0x0008, EVENT_SYSTEM_MOVESIZESTART = 0x000A, EVENT_SYSTEM_MOVESIZEEND = 0x000B,
         EVENT_SYSTEM_MINIMIZESTART = 0x0016, EVENT_SYSTEM_MINIMIZEEND = 0x0017,
         EVENT_OBJECT_CREATE = 0x8000, EVENT_OBJECT_DESTROY = 0x8001, EVENT_OBJECT_SHOW = 0x8002, EVENT_OBJECT_HIDE = 0x8003, EVENT_OBJECT_LOCATIONCHANGE = 0x800B, EVENT_OBJECT_UNCLOAKED = 0x8018;

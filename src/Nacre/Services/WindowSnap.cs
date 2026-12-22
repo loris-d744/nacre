@@ -43,7 +43,7 @@ internal static class WindowSnap
             try { if (ev == EVENT_SYSTEM_MOVESIZESTART) Begin(h); else End(h); }
             catch (Exception ex) { App.Log(ex); }
         };
-        _hook = SetWinEventHook(EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND, IntPtr.Zero, _proc, 0, 0, 2 /* WINEVENT_SKIPOWNPROCESS */);
+        _hook = SetWinEventHook(EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND, IntPtr.Zero, _proc, 0, 0, 0 /* Nacre compris : ses fenêtres de fichiers se rangent aussi */);
         _follow.Tick += (_, _) => { try { Follow(); } catch (Exception ex) { App.Log(ex); Cancel(); } };
         _release.Tick += (_, _) =>
         {
@@ -260,7 +260,7 @@ internal static class WindowSnap
     internal static bool IsAppWindow(IntPtr h)
     {
         if (h == IntPtr.Zero || !IsWindowVisible(h) || IsIconic(h)) return false;
-        if (GetWindowThreadProcessId(h, out uint pid) == 0 || pid == (uint)Environment.ProcessId) return false;
+        if (GetWindowThreadProcessId(h, out uint pid) == 0 || pid == (uint)Environment.ProcessId && !WindowTracker.IsOwn(h)) return false;
         long style = GetWindowLongPtr(h, GWL_STYLE).ToInt64(), ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
         if ((style & WS_CAPTION) != WS_CAPTION || (style & WS_CHILD) != 0) return false;
         if ((ex & WS_EX_TOOLWINDOW) != 0 && (ex & WS_EX_APPWINDOW) == 0) return false;

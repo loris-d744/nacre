@@ -96,7 +96,7 @@ public static class FullScreen
     {
         var h = GetForegroundWindow();
         // Nacre ouvert par-dessus un jeu (recherche, volet…) : le jeu est toujours là derrière
-        if (h != IntPtr.Zero && GetWindowThreadProcessId(h, out uint pid) != 0 && pid == Environment.ProcessId) h = Window;
+        if (h != IntPtr.Zero && GetWindowThreadProcessId(h, out uint pid) != 0 && pid == Environment.ProcessId && !WindowTracker.IsOwn(h)) h = Window;
         if (h != IntPtr.Zero && Read(h, out var f, out bool primary)) Set(Judge(f), h, primary);
         else Set(false, IntPtr.Zero, false);
     }

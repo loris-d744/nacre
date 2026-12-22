@@ -101,6 +101,8 @@ public sealed class Settings
 
     /// <summary>Onglet « Personnaliser ».</summary>
     public ThemeSettings Theme { get; set; } = new();
+    /// <summary>L'explorateur de fichiers : favoris, présentation de chaque dossier… (jamais dans un style exporté).</summary>
+    public FilesSettings Files { get; set; } = new();
     /// <summary>Options avancées choisies (identifiants, voir <see cref="Advanced"/>). Vide par défaut : toutes éteintes.</summary>
     public HashSet<string> AdvancedOn { get; set; } = new();
 
@@ -294,6 +296,8 @@ public sealed class ThemeSettings
     public bool CaptureTool { get; set; } = true;
     /// <summary>Windows + V ouvre l'historique du presse-papiers de Nacre.</summary>
     public bool ClipboardHistory { get; set; } = true;
+    /// <summary>L'explorateur de fichiers de Nacre (Windows + E, dock, dossiers ouverts par Nacre) à la place de celui de Windows.</summary>
+    public bool FileExplorer { get; set; } = true;
 
     // --- Dynamic Island ---
     public bool IslandEnabled { get; set; } = true;

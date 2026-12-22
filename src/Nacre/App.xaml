@@ -278,6 +278,8 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Dans un menu, WPF prend ce style-là et ignore celui du dessus -->
+        <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator" BasedOn="{StaticResource {x:Type Separator}}"/>
 
         <!-- ===== Tooltips ===== -->
         <Style TargetType="ToolTip">

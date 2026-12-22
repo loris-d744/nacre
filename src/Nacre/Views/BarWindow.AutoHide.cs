@@ -52,7 +52,7 @@ public partial class BarWindow
     {
         var hwnd = GetForegroundWindow();
         // Clic sur le dock ou le bureau : on regarde l'appli qui était devant juste avant
-        if (hwnd != IntPtr.Zero && GetWindowThreadProcessId(hwnd, out uint pid) != 0 && pid == Environment.ProcessId) hwnd = _lastForeground;
+        if (hwnd != IntPtr.Zero && GetWindowThreadProcessId(hwnd, out uint pid) != 0 && pid == Environment.ProcessId && !WindowTracker.IsOwn(hwnd)) hwnd = _lastForeground;
         if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
         // Seulement une vraie fenêtre d'appli (pas le fond d'écran, la barre Windows…)
         if (!IsAppWindow(hwnd)) return false;
@@ -69,7 +69,7 @@ public partial class BarWindow
         if ((ex & WS_EX_TOOLWINDOW) != 0 && (ex & WS_EX_APPWINDOW) == 0) return false;
         if (Native.NativeMethods.DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return false;
         GetWindowThreadProcessId(h, out uint pid);
-        if (pid == Environment.ProcessId || GetWindowTextLength(h) == 0) return false;
+        if (pid == Environment.ProcessId && !WindowTracker.IsOwn(h) || GetWindowTextLength(h) == 0) return false;
         var cls = new System.Text.StringBuilder(64);
         GetClassName(h, cls, cls.Capacity);
         return cls.ToString() is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd");

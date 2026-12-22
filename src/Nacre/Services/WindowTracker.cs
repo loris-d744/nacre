@@ -32,6 +32,15 @@ public static class WindowTracker
         else Ignored.TryRemove(hwnd, out _);
     }
 
+    /// <summary>
+    /// Les fenêtres de Nacre qui se comportent comme celles d'une appli (l'explorateur de fichiers) : dock, Alt+Tab,
+    /// rangement et animations les traitent comme les autres. Elles se rangent sous l'icône de l'Explorateur.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, byte> Own = new();
+    public static void SetOwn(IntPtr hwnd, bool on) { if (on) Own[hwnd] = 0; else Own.TryRemove(hwnd, out _); }
+    public static bool IsOwn(IntPtr hwnd) => Own.ContainsKey(hwnd);
+    private static readonly string ExplorerExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+
     /// <param name="allDesktops">Aussi les fenêtres des autres bureaux virtuels (cachées par Windows tant qu'on n'y est pas).</param>
     public static List<(IntPtr hwnd, string title)> Enumerate(bool allDesktops = false)
     {
@@ -45,7 +54,7 @@ public static class WindowTracker
             // Cachée par Windows : 2 = « par l'interface », c'est le cas des fenêtres d'un autre bureau virtuel
             if (DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0 && !(allDesktops && cloaked == 2)) return true;
             GetWindowThreadProcessId(h, out uint pid);
-            if (pid == OwnPid) return true;
+            if (pid == OwnPid && !IsOwn(h)) return true;
             int len = GetWindowTextLength(h);
             if (len == 0) return true;
             var sb = new StringBuilder(len + 1);
@@ -67,7 +76,7 @@ public static class WindowTracker
 
         // L'exe du processus donne en général la meilleure icône
         GetWindowThreadProcessId(hwnd, out uint pid);
-        var exe = GetProcessPath(pid);
+        var exe = IsOwn(hwnd) ? ExplorerExe : GetProcessPath(pid);
         if (exe != null && !exe.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase))
             img = ShellIcons.FromFile(exe);
 
@@ -112,6 +121,7 @@ public static class WindowTracker
 
     public static string? ProcessPath(IntPtr hwnd)
     {
+        if (IsOwn(hwnd)) return ExplorerExe;
         GetWindowThreadProcessId(hwnd, out uint pid);
         return GetProcessPath(pid);
     }
@@ -119,6 +129,7 @@ public static class WindowTracker
     /// <summary>Identifiant d'appli (AppUserModelID) que la fenêtre déclare, s'il y en a un.</summary>
     public static string? AppUserModelId(IntPtr hwnd)
     {
+        if (IsOwn(hwnd)) return "Microsoft.Windows.Explorer";
         try
         {
             var iid = typeof(IPropertyStore).GUID;

@@ -40,7 +40,7 @@ public static class ScreenGrab
             if (!IsWindowVisible(h) || IsIconic(h)) return true;
             if (DwmGetWindowAttribute(h, 14 /* DWMWA_CLOAKED */, out int cloaked, 4) == 0 && cloaked != 0) return true;
             GetWindowThreadProcessId(h, out uint pid);
-            if (pid == own) return true;
+            if (pid == own && !WindowTracker.IsOwn(h)) return true;
             if (DwmGetWindowAttribute(h, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out RECT r, Marshal.SizeOf<RECT>()) != 0 && !GetWindowRect(h, out r)) return true;
             if (r.Right - r.Left < 40 || r.Bottom - r.Top < 40) return true;
             list.Add(new PixRect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top));

@@ -502,6 +502,7 @@ public sealed class Library
     public void Launch(AppItem app)
     {
         Settings.RecordLaunch(app.Id);
+        if (Files.On && Files.IsExplorer(app.AppPath)) { Files.Open(newWindow: true); return; }
         var target = app.AppPath.Contains("://") || File.Exists(app.AppPath) ? app.AppPath : @"shell:AppsFolder\" + app.AppPath;
         Start(target, null, null);
     }
@@ -521,8 +522,7 @@ public sealed class Library
 
     public static void OpenFolder(string? dir)
     {
-        if (dir != null && Directory.Exists(dir))
-            Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = true });
+        if (dir != null && Directory.Exists(dir)) Files.Open(dir);
     }
 
     private static void Start(string target, string? args, string? workingDir)

@@ -237,16 +237,21 @@ public partial class App
 
     /// <summary>
     /// <c>Nacre.exe --ambiances dossier [fond]</c> : photographie chaque ambiance en mode Dock et en mode Barre
-    /// (bureau, île, notifications). Essais en mémoire seulement : rien n'est enregistré dans les réglages. Puis quitte.
+    /// (bureau, île, notifications, fichiers). Essais en mémoire seulement : rien n'est enregistré dans les réglages. Puis quitte.
     /// </summary>
     private async Task RunAmbianceShotsAsync(string dir, string? only = null)
     {
         Directory.CreateDirectory(dir);
         var minimized = new List<IntPtr>();
         var before = Services.Theme.Current.Copy();
+        var root = Path.Combine(Path.GetTempPath(), "nacre-ambiances-" + Environment.ProcessId);
+        var files = Path.Combine(root, "Mes fichiers");
         try
         {
             minimized = MinimizeAppWindows();
+            // Un faux dossier pour la fenêtre des fichiers (jamais les vrais)
+            foreach (var d in new[] { "Musique", "Projets", "Vacances" }) Directory.CreateDirectory(Path.Combine(files, d));
+            foreach (var f in new[] { "Liste de courses.txt", "Notes.txt", "Recette.txt" }) File.WriteAllText(Path.Combine(files, f), "Un exemple de texte.");
             _bar!.TestFreeze = true;
             _bar.Reveal(instant: true);
             await Task.Delay(7000);
@@ -273,6 +278,11 @@ public partial class App
                     _island.TestHold = false;
                     _island.Close_();
                     await Task.Delay(1200);
+                    Services.Files.Open(files, new[] { Path.Combine(files, "Notes.txt") }, newWindow: true);
+                    await Task.Delay(1800);
+                    Grab(dir, name + "-fichiers");
+                    Services.Files.CloseAll();
+                    await Task.Delay(500);
                 }
         }
         catch (Exception ex) { Log(ex); File.WriteAllText(Path.Combine(dir, "erreur.txt"), ex.ToString()); }
@@ -281,6 +291,7 @@ public partial class App
             Services.NowPlaying.SetDemo(null, null);
             Services.Notifications.Demo = null;
             Services.Theme.Apply(before);
+            try { Services.Files.CloseAll(); Directory.Delete(root, true); } catch { }
             for (int i = minimized.Count - 1; i >= 0; i--) { ShowWindow(minimized[i], 9 /* SW_RESTORE */); await Task.Delay(60); }
             Quit();
         }

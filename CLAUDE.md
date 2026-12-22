@@ -35,6 +35,10 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - `Services/SelfTests.cs` : `Nacre.exe --tests <fichier>` écrit PASS / FAIL par test puis `TOTAL x/y` (logique de la grille et des styles, sans fenêtre).
   - `Views/DesktopWindow*` : le bureau (heure, widgets, panneau applis et jeux).
   - `Views/GameMenuWindow*` : le menu de jeux plein écran (manette et clavier).
+  - Explorateur de fichiers : `App.Files.cs`, `Services/Files.cs` (**toujours** ouvrir un dossier par `Files.Open` / `Files.Reveal`),
+    `FilesMath.cs` (calculs purs, testés), `FileOps.cs` (opérations de Windows, corbeille, annulation), `FileReader.cs`, `FileThumbs.cs`,
+    `ExplorerTakeover.cs` (option avancée), `Native/ShellFiles.cs`, `Views/FilesWindow*.cs`, `FileView.cs` (grille et liste),
+    `QuickLook.cs` (Espace), `FileMenu.cs` (point d'accroche du clic droit). Mode d'emploi dans `docs/feuille-de-route.md`.
   - Volume, luminosité, capture, presse-papiers : `App.Tools.cs`, `Services/ToolsMath.cs` (calculs purs, testés), `Brightness.cs`,
     `ScreenGrab.cs`, `ClipboardHistory.cs`, `Views/CaptureWindow.cs`, `CaptureEditor.cs`, `ClipboardWindow.cs`. Mode d'emploi dans
     `docs/feuille-de-route.md`. L'historique du presse-papiers ne quitte jamais le PC et n'est jamais écrit dans un journal.
@@ -105,7 +109,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 61/61`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 72/72`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
@@ -199,6 +203,16 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   `EVENT_OBJECT_UNCLOAKED`.
 - Essai : copie de debug avec `NACRE_TEST_ANIMATIONS=<fichier>` (images, durée, plus grand trou pour chaque animation). Pour
   filmer, capturer une petite zone de l'écran en vraie taille : une capture de tout l'écran prend ~35 ms et mélange les images.
+
+### Explorateur de fichiers (`Services/ExplorerTakeover.cs`, `Views/FilesWindow.cs`)
+- Windows garde une fenêtre d'Explorateur **prête d'avance**, invisible, et la montre sans la créer : `EVENT_OBJECT_CREATE` ne suffit
+  pas. Il lui donne la main (`EVENT_SYSTEM_FOREGROUND`) ~10 ms avant de la montrer : c'est là qu'on la cache. Ne jamais la cacher
+  d'avance : si Nacre plantait, le prochain dossier s'ouvrirait dans une fenêtre invisible.
+- Miniatures de Windows : rangées tantôt de haut en bas, tantôt de bas en haut, avec la même annonce (`biHeight` > 0). Les lire par
+  `GetDIBits` (`ShellIcons.Upright`), sinon elles sont à l'envers.
+- Cadre de verre (`GlassFrameThickness = -1`) : les boutons de Windows se voient derrière les nôtres, d'où `WS_SYSMENU` retiré.
+- Nos propres fenêtres se cachent par `DWMWA_CLOAK` (permis sur les nôtres), pas par `WS_EX_LAYERED` (WPF l'enlève).
+- Essais : toujours dans un dossier créé pour ça, jamais sur les fichiers de l'utilisateur.
 
 ### Tests à l'écran
 - Les captures de l'outil de contrôle de l'ordinateur masquent par un rectangle gris les fenêtres non

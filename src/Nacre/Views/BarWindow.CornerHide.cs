@@ -115,7 +115,7 @@ public partial class BarWindow
             if ((ex & WS_EX_TOOLWINDOW) != 0 && (ex & WS_EX_APPWINDOW) == 0) return true;
             if (Native.NativeMethods.DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return true;
             GetWindowThreadProcessId(h, out uint pid);
-            if (pid == own) return true;
+            if (pid == own && !WindowTracker.IsOwn(h)) return true;
             cls.Clear();
             GetClassName(h, cls, cls.Capacity);
             if (cls.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return true;

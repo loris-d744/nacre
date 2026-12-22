@@ -372,7 +372,7 @@ public sealed class CaptureThumb : Window
             folder.Click += (_, _) =>
             {
                 Leave();
-                try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }); } catch (Exception ex) { App.Log(ex); }
+                Files.Reveal(path);
             };
             buttons.Children.Add(folder);
         }

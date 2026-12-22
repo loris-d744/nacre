@@ -78,7 +78,54 @@ internal static class ShellIcons
 
     public static ImageSource? FromParsingName(string parsingName, int size) => WithImage(parsingName, size, HBitmapToSource);
 
-    private static ImageSource? WithImage(string parsingName, int size, Func<IntPtr, ImageSource?> convert)
+    // ------------------------------------------------------------ explorateur de fichiers
+
+    private const int SIIGBF_THUMBNAILONLY = 0x8, SIIGBF_INCACHEONLY = 0x10;
+
+    /// <summary>La miniature d'un fichier (image, vidéo, PDF…), ou null s'il n'en a pas. <paramref name="cacheOnly"/> : ne pas ouvrir le fichier.</summary>
+    public static ImageSource? Thumbnail(string path, int size, bool cacheOnly = false) =>
+        WithImage(path, size, h => Opaque(Upright(h)), SIIGBF_THUMBNAILONLY | (cacheOnly ? SIIGBF_INCACHEONLY : 0));
+
+    /// <summary>L'icône d'un fichier ou d'un dossier à la taille voulue.</summary>
+    public static ImageSource? Icon(string path, int size) => WithImage(path, size, HBitmapToSource, SIIGBF_ICONONLY);
+
+    [DllImport("gdi32.dll")] private static extern int GetDIBits(IntPtr hdc, IntPtr hbm, uint start, uint lines, byte[] bits, ref BITMAPINFOHEADER bi, uint usage);
+    [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr h, IntPtr dc);
+
+    /// <summary>
+    /// Les miniatures sont rangées tantôt de haut en bas, tantôt de bas en haut, et Windows annonce la même chose dans les deux
+    /// cas : on lui demande de les recopier lui-même dans le bon sens (la transparence est gardée).
+    /// </summary>
+    private static BitmapSource? Upright(IntPtr hbm)
+    {
+        if (GetObject(hbm, Marshal.SizeOf<DIBSECTION>(), out var ds) == 0) return null;
+        int w = ds.dsBm.bmWidth, h = ds.dsBm.bmHeight;
+        if (w <= 0 || h <= 0) return null;
+        var bi = new BITMAPINFOHEADER { biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(), biWidth = w, biHeight = -h, biPlanes = 1, biBitCount = 32 };
+        var px = new byte[w * h * 4];
+        var dc = GetDC(IntPtr.Zero);
+        try { if (GetDIBits(dc, hbm, 0, (uint)h, px, ref bi, 0) == 0) return null; }
+        finally { ReleaseDC(IntPtr.Zero, dc); }
+        var b = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, px, w * 4);
+        b.Freeze();
+        return b;
+    }
+
+    /// <summary>Certaines miniatures n'ont pas de transparence mais la déclarent nulle partout : elles seraient invisibles.</summary>
+    private static ImageSource? Opaque(BitmapSource? src)
+    {
+        if (src == null || src.Format != PixelFormats.Pbgra32) return src;
+        int stride = src.PixelWidth * 4;
+        var px = new byte[stride * src.PixelHeight];
+        src.CopyPixels(px, stride, 0);
+        for (int i = 3; i < px.Length; i += 4) if (px[i] != 0) return src;
+        var b = BitmapSource.Create(src.PixelWidth, src.PixelHeight, 96, 96, PixelFormats.Bgr32, null, px, stride);
+        b.Freeze();
+        return b;
+    }
+
+    private static ImageSource? WithImage(string parsingName, int size, Func<IntPtr, ImageSource?> convert, int flags = SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK)
     {
         try
         {
@@ -86,7 +133,7 @@ internal static class ShellIcons
             SHCreateItemFromParsingName(parsingName, IntPtr.Zero, ref iid, out var factory);
             try
             {
-                int hr = factory.GetImage(new SIZE { cx = size, cy = size }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, out IntPtr hbm);
+                int hr = factory.GetImage(new SIZE { cx = size, cy = size }, flags, out IntPtr hbm);
                 if (hr != 0 || hbm == IntPtr.Zero) return null;
                 try { return convert(hbm); }
                 finally { DeleteObject(hbm); }

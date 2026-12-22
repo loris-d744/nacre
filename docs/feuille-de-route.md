@@ -41,7 +41,7 @@
 | 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait et optimisé (21/12/2026, pas encore publié) |
 | 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | Fait et optimisé (22/12/2026, pas encore publié) |
-| 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | À faire |
+| 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | Fait (22/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | À faire |
 | 9 | **Assemblage final** | Premier lancement « nouveau PC », cohérence de l'ensemble, légèreté, vérification de tous les interrupteurs | À faire |
 
@@ -329,6 +329,40 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
 - **Pas vérifié** : vrai jeu en plein écran, fenêtre administrateur, écran agrandi (125 %, 150 %), plusieurs écrans, portable (WMI),
   interrupteurs de l'onglet « Outils » coupés un par un.
 - **À la prochaine version** : présenter ces outils dans le `README.md`.
+
+## Explorateur de fichiers (tâche 7) : comment s'en servir
+
+- **Choix de l'utilisateur** : Windows+E, l'Explorateur du dock et les dossiers ouverts depuis Nacre ouvrent la fenêtre de Nacre ;
+  option avancée (éteinte au départ) pour les dossiers ouverts par les autres applis, sans jamais voir la fenêtre de Windows ;
+  grille ou liste, retenue pour chaque dossier (grille au départ) ; aperçu par Espace et panneau à droite ; colonne de gauche :
+  favoris et disques seulement (ni récents, ni corbeille).
+- **Ouvrir** : toujours par `Services/Files.cs` (`Files.Open(dossier)`, `Files.Reveal(fichier)`), jamais `explorer.exe` : il choisit entre
+  Nacre et Windows selon l'interrupteur (`ThemeSettings.FileExplorer`, onglet « Outils »). Un dossier s'ouvre en onglet dans la fenêtre
+  la plus récente du bureau où l'on est ; Windows+E ouvre une nouvelle fenêtre. Aucune association n'est changée dans le registre.
+- **Sécurité** : toute action passe par `Services/FileOps.cs` (`IFileOperation` de Windows, fil à part) : corbeille, questions de Windows si
+  un nom existe déjà, annulation (Ctrl+Z, 50 étapes au plus). Maj+Suppr demande confirmation. Ce qui a remplacé un fichier ne s'annule
+  pas. Nacre ne se ferme pas (et ne se met pas à jour) au milieu d'une copie (`WaitForFiles`, `FileOps.Busy`).
+- **Calculs purs, testés** : `Services/FilesMath.cs` (tri, grille, choix, historique, noms permis, glisser, annulation).
+- **Affichage** : `Views/FileView.cs` ne dessine que ce qui est à l'écran ; `FileThumbs` fabrique les miniatures à la demande, sur un fil
+  à part ; `FileReader` lit le dossier hors de l'interface ; les changements arrivent par Windows (aucune minuterie).
+- **Pour la tâche 8 (menus)** : `Views/FileMenu.cs`. Remplacer `FileMenu.Build` suffit : il reçoit `FileMenuContext` (fenêtre, dossier,
+  éléments choisis) et rend le menu ; `FileMenu.Standard` donne le menu simple d'aujourd'hui. Les actions sont des méthodes publiques de
+  `FilesWindow` (`Copy`, `Paste`, `Trash`…). Le modèle de `MenuItem` d'`App.xaml` n'a pas de sous-menu : à ajouter là-bas.
+- **Une fenêtre de Nacre qui compte comme une appli** : `WindowTracker.SetOwn(h, true)` ; dock, Alt+Tab, rangement, habillage et
+  animations la prennent alors comme les autres (icône de l'Explorateur). `WindowAnimations.Born` puis `Drawn` pour son ouverture.
+- **Reprise des autres applis** (`Services/ExplorerTakeover.cs`, option `files.takeover`) : la fenêtre de Windows est rendue invisible, on
+  lui demande son dossier, Nacre l'ouvre et la ferme. Voir « Points délicats » du `CLAUDE.md`.
+- **Vérifié à l'écran** (copie de debug, dossier d'essai) : 3440×1440 et 1280×720, fenêtre étroite ; Nacre, Aurore et Rétro, en Dock et en
+  Barre (`--ambiances` photographie aussi la fenêtre de fichiers) ; créer, renommer, copier, déplacer à la souris, corbeille, et tout
+  annuler ; nom déjà pris : Windows demande, rien n'est écrasé ; dossier de 20 000 fichiers ; recherche dans les sous-dossiers ; aperçu
+  d'image, de texte et de son ; onglets ; réduire, Alt+Tab, agrandir, ranger, fermer, avec leurs animations (plus grand trou 6 ms) ;
+  quitter pendant une copie de 20 000 fichiers : Nacre attend la fin ; reprise : 4 ouvertures, fenêtre de Windows jamais visible (relevé
+  toutes les 15 ms environ) ; corbeille laissée à Windows ; interrupteur coupé et arrêt forcé : Windows reprend la main. `--tests` : 72/72.
+- **Pas vérifié** : clé USB, disque réseau, OneDrive, vidéo, suppression définitive, glisser vers ou depuis une autre appli, clic sur
+  l'icône de l'Explorateur dans le dock, écran agrandi (125 %, 150 %), plusieurs écrans.
+- **Pas prévu pour l'instant** : changer l'ordre des onglets, glisser des fichiers depuis une archive zip ou un e-mail.
+- **Reste à faire** : la passe d'optimisation, quand l'utilisateur aura validé (mémoire à l'ouverture et à la fermeture, copie de
+  milliers de petits fichiers dans le dossier affiché). **À la prochaine version** : présenter l'explorateur dans le `README.md`.
 
 ## Limites à garder en tête
 
