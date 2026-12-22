@@ -935,6 +935,30 @@ public static class SelfTests
             return Eq(By(FileSort.Name, false), "z a.jpg f2.txt f10.txt", "nom") ?? Eq(By(FileSort.Name, true), "z f10.txt f2.txt a.jpg", "nom, sens inverse")
                 ?? Eq(By(FileSort.Size, true), "z f2.txt a.jpg f10.txt", "taille") ?? Eq(By(FileSort.Date, true), "z f10.txt a.jpg f2.txt", "date");
         });
+        yield return Check("Files_Renew", () =>
+        {
+            FileEntry F(string n, long size = 1, bool folder = false) => new() { Name = n, Label = n, Path = n, Size = size, IsFolder = folder };
+            string Names(IEnumerable<FileEntry> l) => string.Join(" ", l.Select(e => e.Name));
+            var old = FileSort.Sort(new[] { F("f10"), F("f2"), F("b"), F("z", folder: true) }, FileSort.Name, false); // z b f2 f10
+            old[2].Selected = true;
+            List<FileEntry> Read(params FileEntry[] now) => FileSort.Renew(old, now.ToList(), FileSort.Name, false, true);
+            if (Read(F("f10"), F("f2"), F("b"), F("z", folder: true)) != old) return "rien de changé : la même liste";
+            var r = Read(F("f3"), F("f10"), F("a", folder: true), F("f2", 7), F("z", folder: true), F("zz")); // b parti, f2 plus gros, trois nouveaux
+            if (Eq(Names(r), "a z f2 f3 f10 zz", "ordre") is { } e1) return e1;
+            if (!r[2].Selected || r[2].Size != 7) return "le fichier changé garde sa sélection";
+            if (r[4] != old[3]) return "le fichier inchangé garde son objet";
+            // Au hasard : toujours comme un tri complet, quel que soit l'ordre choisi
+            var rnd = new Random(7);
+            foreach (var (by, desc) in new[] { (FileSort.Name, false), (FileSort.Name, true), (FileSort.Size, true), (FileSort.Type, false) })
+                for (int k = 0; k < 30; k++)
+                {
+                    var before = FileSort.Sort(Enumerable.Range(0, 60).Where(_ => rnd.Next(3) > 0).Select(i => F("n" + i + (i % 3 == 0 ? ".txt" : ".jpg"), i % 7, i % 11 == 0)), by, desc);
+                    var now = Enumerable.Range(0, 60).Where(_ => rnd.Next(3) > 0).Select(i => F("n" + i + (i % 3 == 0 ? ".txt" : ".jpg"), rnd.Next(5) == 0 ? 9 : i % 7, i % 11 == 0)).ToList();
+                    string want = Names(FileSort.Sort(now, by, desc));
+                    if (Eq(Names(FileSort.Renew(before, now, by, desc, true)), want, $"{by} {desc}") is { } e2) return e2;
+                }
+            return Eq(Names(FileSort.Renew(old, new() { F("y"), F("c") }, null, false, true)), "y c", "accueil : ordre gardé");
+        });
         yield return Check("Files_Layout", () =>
         {
             var g = new FileLayout(true, 1000, 50_000, 120, 140, 10); // 8 colonnes

@@ -109,7 +109,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 72/72`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 73/73`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`

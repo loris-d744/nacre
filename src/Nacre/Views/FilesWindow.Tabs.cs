@@ -14,8 +14,9 @@ internal sealed class FileTab
 {
     public readonly FileHistory History = new();
     public string Path => History.Current;
-    /// <summary>Tout ce que contient le dossier (avant la recherche).</summary>
+    /// <summary>Tout ce que contient le dossier (avant la recherche), rangé dans l'ordre noté par <see cref="Order"/>.</summary>
     public List<FileEntry> All = new();
+    public (string? by, bool desc) Order;
     public string? Problem;
     public string Query = "";
     /// <summary>La recherche regarde aussi dans les sous-dossiers.</summary>
@@ -180,13 +181,25 @@ public sealed partial class FilesWindow
 
     // ------------------------------------------------------------ lecture
 
-    /// <summary>Windows signale un changement : on attend un instant que la rafale se calme, puis on relit.</summary>
+    private bool _stale;
+    private long _readEnd, _readCost;
+
+    /// <summary>
+    /// Windows signale un changement : on relit un instant après. Dans une longue rafale (téléchargement, grosse copie), un gros
+    /// dossier est relu moins souvent, selon ce que coûte une lecture. Fenêtre réduite : seulement quand elle revient.
+    /// </summary>
     private void ReadSoon()
     {
+        if (WindowState == WindowState.Minimized) { _stale = true; return; }
+        if (_readSoon.IsEnabled) return;
+        _readSoon.Interval = TimeSpan.FromMilliseconds(Math.Clamp(_readCost * 30 - (Environment.TickCount64 - _readEnd), 120, 2000));
         _readSoon.Tick -= OnReadSoon;
         _readSoon.Tick += OnReadSoon;
-        if (!_readSoon.IsEnabled) _readSoon.Start();
+        _readSoon.Start();
     }
+
+    /// <summary>La fenêtre revient : ce qui a changé pendant qu'elle était réduite.</summary>
+    private void ReadIfStale() { if (_stale && WindowState != WindowState.Minimized && !_leaving) Read(); }
 
     private void OnReadSoon(object? s, EventArgs e) { _readSoon.Stop(); Read(); }
 
@@ -195,10 +208,15 @@ public sealed partial class FilesWindow
     private async void Read()
     {
         var tab = _tab;
+        _stale = false;
         int version = ++tab.Version;
         string path = tab.Path;
         bool hidden = Options.ShowHidden;
         var old = tab.All;
+        var (_, sort, desc) = Options.ViewOf(path);
+        (string? by, bool desc) order = path.Length == 0 ? default : (sort, desc); // l'accueil garde son ordre
+        bool sorted = tab.Order == order;
+        long start = Environment.TickCount64;
         // Lecture longue (disque réseau, dossier énorme) : on le dit, sans clignoter pour les autres
         var slow = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         slow.Tick += (_, _) => { slow.Stop(); if (tab == _tab && !tab.Loaded) { _view.Show(Array.Empty<FileEntry>(), true, FileSort.Name, false, Options.Icon, false); _view.Say(T("Lecture du dossier…")); } };
@@ -209,7 +227,7 @@ public sealed partial class FilesWindow
             c = await Task.Run(() =>
             {
                 var r = FileReader.Read(path, hidden);
-                return r with { Items = Merge(old, r.Items) };
+                return r with { Items = FileSort.Renew(old, r.Items, order.by, order.desc, sorted) };
             });
         }
         catch (Exception ex) { App.Log(new InvalidOperationException("Lecture d'un dossier : " + ex.GetType().Name)); c = new FileReader.Content(new(), T("Impossible de lire ce dossier."), false); }
@@ -225,9 +243,10 @@ public sealed partial class FilesWindow
             else tab.Loaded = false;
             return;
         }
-        bool first = !tab.Loaded;
-        (tab.All, tab.Problem, tab.Loaded) = (c.Items, c.Problem, true);
-        if (tab != _tab) return;
+        bool first = !tab.Loaded, same = !first && c.Items == old && tab.All == old && c.Problem == tab.Problem;
+        (_readEnd, _readCost) = (Environment.TickCount64, Environment.TickCount64 - start);
+        if (!same) (tab.All, tab.Order, tab.Problem, tab.Loaded) = (c.Items, order, c.Problem, true);
+        if (tab != _tab || same && tab.Select == null && _renameWhenRead == null) return; // rien de neuf : rien à redessiner
         MarkCut(tab.All);
         if (tab.Deep && !first) return; // les résultats d'une recherche ne bougent pas tout seuls
         Present(!first, tab.Offset);
@@ -241,21 +260,6 @@ public sealed partial class FilesWindow
         if (first) { _view.Arrive(_arriving); _arriving = 0; }
     }
 
-    /// <summary>Les fichiers inchangés gardent leur objet : sélection et miniatures restent en place.</summary>
-    private static List<FileEntry> Merge(List<FileEntry> old, List<FileEntry> now)
-    {
-        if (old.Count == 0) return now;
-        var known = new Dictionary<string, FileEntry>(old.Count, StringComparer.Ordinal);
-        foreach (var e in old) known[e.Path] = e;
-        for (int i = 0; i < now.Count; i++)
-        {
-            if (!known.TryGetValue(now[i].Path, out var o)) continue;
-            if (o.SameAs(now[i])) now[i] = o;
-            else (now[i].Selected, now[i].Cut) = (o.Selected, o.Cut);
-        }
-        return now;
-    }
-
     /// <summary>Montre l'onglet courant : tri, présentation retenue pour ce dossier, recherche.</summary>
     private void Present(bool keepPlace, double offset = 0)
     {
@@ -265,9 +269,11 @@ public sealed partial class FilesWindow
         else
         {
             var words = _tab.Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            items = _tab.Path.Length == 0 ? _tab.All.ToList() : FileSort.Sort(_tab.All, sort, desc); // l'accueil garde son ordre
+            if (_tab.Path.Length > 0 && _tab.Order != (sort, desc)) (_tab.All, _tab.Order) = (FileSort.Sort(_tab.All, sort, desc), (sort, desc));
+            items = _tab.All;
             if (words.Length > 0)
             {
+                items = items.ToList();
                 foreach (var e in items) e.Selected &= FileRules.Matches(e.Label, words); // jamais une sélection qu'on ne voit pas
                 items.RemoveAll(e => !FileRules.Matches(e.Label, words) && !FileRules.Matches(e.Name, words));
             }

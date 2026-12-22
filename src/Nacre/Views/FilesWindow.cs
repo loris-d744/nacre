@@ -60,7 +60,7 @@ public sealed partial class FilesWindow : Window
 
         Theme.Changed += OnTheme;
         FileOps.Changed += OnOps;
-        StateChanged += (_, _) => FitMaximized();
+        StateChanged += (_, _) => { FitMaximized(); ReadIfStale(); };
         SizeChanged += (_, _) => FitColumns();
         Activated += (_, _) => { Files.Used(this); CheckClipboard(); };
         PreviewKeyDown += OnKeys;

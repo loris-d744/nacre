@@ -69,6 +69,46 @@ public static class FileSort
         return list;
     }
 
+    /// <summary>
+    /// Un dossier relu : les fichiers inchangés gardent leur objet (sélection, miniature) et leur place ; seuls les nouveaux sont
+    /// triés, puis glissés parmi les autres. Rien n'a changé : la même liste <paramref name="old"/> est rendue.
+    /// <paramref name="by"/> null : l'ordre de <paramref name="now"/> est gardé. <paramref name="sorted"/> : old est déjà dans cet ordre.
+    /// </summary>
+    public static List<FileEntry> Renew(List<FileEntry> old, List<FileEntry> now, string? by, bool descending, bool sorted)
+    {
+        if (old.Count == 0) return now.Count == 0 ? old : by == null ? now : Sort(now, by, descending);
+        var known = new Dictionary<string, int>(old.Count, StringComparer.Ordinal);
+        for (int i = 0; i < old.Count; i++) known[old[i].Path] = i;
+        var kept = new FileEntry?[old.Count];
+        var fresh = new List<FileEntry>();
+        for (int i = 0; i < now.Count; i++)
+        {
+            var e = now[i];
+            if (known.TryGetValue(e.Path, out int at))
+            {
+                var o = old[at];
+                if (o.SameAs(e)) { now[i] = kept[at] = o; continue; }
+                (e.Selected, e.Cut) = (o.Selected, o.Cut);
+            }
+            fresh.Add(e);
+        }
+        bool same = fresh.Count == 0 && now.Count == old.Count;
+        if (by == null) return same ? old : now;
+        if (!sorted) return Sort(now, by, descending);
+        if (same) return old;
+        fresh = Sort(fresh, by, descending);
+        var all = new List<FileEntry>(now.Count);
+        int next = 0;
+        foreach (var o in kept)
+        {
+            if (o == null) continue;
+            while (next < fresh.Count && Compare(fresh[next], o, by, descending) < 0) all.Add(fresh[next++]);
+            all.Add(o);
+        }
+        while (next < fresh.Count) all.Add(fresh[next++]);
+        return all;
+    }
+
     /// <summary>Sens de départ quand on choisit un critère : les plus récents et les plus gros d'abord.</summary>
     public static bool StartsDescending(string by) => by is Date or Size;
 }

@@ -41,7 +41,7 @@
 | 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait et optimisé (21/12/2026, pas encore publié) |
 | 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | Fait et optimisé (22/12/2026, pas encore publié) |
-| 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | Fait (22/12/2026, à essayer par l'utilisateur, pas encore publié) |
+| 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | Fait et optimisé (22/12/2026, pas encore publié) |
 | 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | À faire |
 | 9 | **Assemblage final** | Premier lancement « nouveau PC », cohérence de l'ensemble, légèreté, vérification de tous les interrupteurs | À faire |
 
@@ -361,8 +361,19 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
 - **Pas vérifié** : clé USB, disque réseau, OneDrive, vidéo, suppression définitive, glisser vers ou depuis une autre appli, clic sur
   l'icône de l'Explorateur dans le dock, écran agrandi (125 %, 150 %), plusieurs écrans.
 - **Pas prévu pour l'instant** : changer l'ordre des onglets, glisser des fichiers depuis une archive zip ou un e-mail.
-- **Reste à faire** : la passe d'optimisation, quand l'utilisateur aura validé (mémoire à l'ouverture et à la fermeture, copie de
-  milliers de petits fichiers dans le dossier affiché). **À la prochaine version** : présenter l'explorateur dans le `README.md`.
+- **Passe d'optimisation (22/12/2026)**, même scénario avant → après, copie de debug, 3440×1440 (processeur consommé) :
+  fichier qui grossit pendant 10 s dans un dossier ouvert de 20 000 fichiers 1,03 → 0,50 s, et fenêtre réduite 1,19 → 0,08 s ;
+  60 crans de molette 0,56 → 0,27 s ; 40 flèches 0,86 → 0,53 s ; 200 photos parcourues 1,02 → 0,48 s ; 10 changements de dossier
+  2,84 → 2,58 s (surtout la frappe de l'adresse). Inchangés : repos fenêtre ouverte (0,09 s en 15 s), ouverture + fermeture
+  (~0,1 s), dossier de 20 000 fichiers (0,38 s). Mémoire privée stable après 20 ouvertures (~311 Mo, ~300 Mo au démarrage).
+  Une seule série avant et après : les petits écarts sont dans le bruit. Moyens : `FileSort.Renew` (les fichiers inchangés gardent
+  leur place, seuls les nouveaux sont triés, hors du fil de l'interface ; rien de neuf = rien de redessiné) ; `ReadSoon` espace les
+  relectures selon leur coût et attend le retour d'une fenêtre réduite ; `RedrawChanged` ne redessine que ce qui change d'aspect.
+- **Ce qui ne s'améliore pas** : copier des milliers de petits fichiers (4 000 en 20 s, ~4,8 ms chacun). C'est `IFileOperation` :
+  même coût dans un programme témoin sans Nacre, un par un ou en un lot, avec ou sans fenêtre d'avancement, avec d'autres options.
+  Une copie directe serait plus rapide, mais perdrait les questions en cas de conflit et l'annulation : écartée.
+  Un changement fait par un autre programme s'affiche après ~1,15 s (avant comme après) : Windows regroupe ses avis.
+- **À la prochaine version** : présenter l'explorateur dans le `README.md`.
 
 ## Limites à garder en tête
 

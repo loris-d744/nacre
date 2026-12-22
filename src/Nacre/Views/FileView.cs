@@ -75,9 +75,9 @@ public sealed class FileView : Grid
         Selection.Reset(items);
         _hover = -1;
         BuildHeader();
-        Relayout();
-        SetOffset(keepPlace ? _offset : offset);
-        Redraw();
+        if (!keepPlace) _offset = offset; // tout de suite au bon endroit : rien n'est dessiné pour rien
+        Relayout(all: !keepPlace);
+        if (!keepPlace) SetOffset(offset);
         SelectionChanged?.Invoke();
     }
 
@@ -109,7 +109,7 @@ public sealed class FileView : Grid
 
     public void SelectAll() { Selection.All(); Changed(); }
 
-    private void Changed() { Redraw(); SelectionChanged?.Invoke(); }
+    private void Changed() { _surface.RedrawChanged(); SelectionChanged?.Invoke(); }
 
     // ------------------------------------------------------------ place des éléments
 
@@ -124,7 +124,7 @@ public sealed class FileView : Grid
     private double _target;
     private bool _sliding;
 
-    private void Relayout()
+    private void Relayout(bool all = true)
     {
         double w = Math.Max(1, _surface.ActualWidth);
         int first = Items.Count > 0 && _layout.Count > 0 ? _layout.Range(_offset, _offset + 1).first : 0;
@@ -138,7 +138,8 @@ public sealed class FileView : Grid
         // Largeur ou taille changée : le premier élément visible le reste
         bool reflow = old.Count == _layout.Count && old.Count > 0 && (old.Columns != _layout.Columns || old.CellH != _layout.CellH || old.Grid != _layout.Grid);
         SetOffset(reflow && first < _layout.Count && _offset > 0 ? _layout.Cell(first).Top + into : _offset);
-        _surface.Refresh(true);
+        if (all || old != _layout) _surface.Refresh(true);
+        else _surface.RedrawChanged();
     }
 
     private void SetOffset(double y)
@@ -288,7 +289,10 @@ public sealed class FileView : Grid
         private volatile FileEntry[] _shown = Array.Empty<FileEntry>();
         private static readonly Dictionary<string, string> Types = new();
 
-        private sealed class Cell : DrawingVisual { public FileEntry? Entry; public bool Waiting; }
+        private sealed class Cell : DrawingVisual { public FileEntry? Entry; public bool Waiting; public (bool, bool, bool, bool, bool) Look; }
+
+        /// <summary>Ce qui change l'aspect d'un élément sans changer le fichier.</summary>
+        private (bool, bool, bool, bool, bool) LookOf(int i, FileEntry e) => (e.Selected, e.Cut, i == _v.Selection.Focus, i == _v._hover, i == _v._drop);
 
         public Surface(FileView v)
         {
@@ -334,6 +338,13 @@ public sealed class FileView : Grid
 
         public void Redraw(int i) { if (_cells.TryGetValue(i, out var c) && i < _v.Items.Count) Draw(i, c); }
 
+        /// <summary>Redessine seulement les éléments dont l'aspect a changé (sélection, élément courant).</summary>
+        public void RedrawChanged()
+        {
+            foreach (var (i, c) in _cells) if (i < _v.Items.Count && (c.Entry != _v.Items[i] || c.Look != LookOf(i, _v.Items[i]))) Draw(i, c);
+            _shown = _cells.Values.Select(c => c.Entry!).ToArray();
+        }
+
         public void RedrawWaiting(IReadOnlyCollection<FileEntry> ready)
         {
             var set = ready.ToHashSet();
@@ -344,6 +355,7 @@ public sealed class FileView : Grid
         {
             var e = _v.Items[i];
             cell.Entry = e;
+            cell.Look = LookOf(i, e);
             var r = _v._layout.Cell(i);
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             using var dc = cell.RenderOpen();
