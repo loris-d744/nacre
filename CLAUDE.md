@@ -122,9 +122,9 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 
 ## Où on en est
 
-- Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
+- Dernière version publiée : **v1.4** (fin du projet « un nouveau PC » : ambiances, fichiers, Alt+Tab, bureaux, menus, capture, gardien…). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
   `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 90/90`.
-- **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
+- **Grand projet terminé** (tâches 1 à 9) : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
   (entre autres : un seul écran géré, plusieurs écrans à venir).
@@ -180,6 +180,11 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - **Plein écran** : ne jamais se fier au seul message `ABN_FULLSCREENAPP` de Windows : en sortant d'une vidéo YouTube (Chrome), il
   n'arrive pas toujours comme prévu et la barre de la v1.3.2 restait derrière le bureau. `FullScreen` regarde la vraie fenêtre, et
   `BarWindow.KeepInFront` remet la barre devant si elle n'y est plus.
+
+- **Mettre une fenêtre de Nacre devant** : toujours `PutInFront` (`NativeMethods.cs`). WPF rattache nos fenêtres à une propriétaire
+  invisible ; `SetWindowPos(HWND_TOPMOST)` sans `NOOWNERZORDER` peut répondre « fait » **sans rien faire** : la barre restait derrière le
+  bureau après une vidéo en plein écran, seulement chez l'utilisateur, jamais dans une Chrome d'essai.
+- **Taille de l'écran** : au premier avertissement, WPF donne encore l'ancienne taille. Passer par `Screens.OnResize` (rappelle 0,7 s après).
 
 ### Alt+Tab (`Services/KeyLogic.cs`, `Views/SwitcherWindow.cs`)
 - Tab est retenu par Nacre : Windows ne voit alors que « Alt + Maj », et **change la langue du clavier** quand on les relâche.

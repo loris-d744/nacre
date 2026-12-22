@@ -35,15 +35,15 @@
 
 | N° | Tâche | Contenu | État |
 |---|---|---|---|
-| 1 | **La base : ambiances et animations** | Ambiances complètes (elles prolongent les styles existants), animations communes, détection « jeu en cours », emplacement des options avancées dans les Paramètres | Fait (19/12/2026, à essayer par l'utilisateur, pas encore publié) |
-| 2 | **Alt+Tab et vue d'ensemble** | Sélecteur de fenêtres avec aperçus en direct, vue de toutes les fenêtres ouvertes | Fait (20/12/2026, à essayer par l'utilisateur, pas encore publié) |
-| 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
-| 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
-| 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait et optimisé (21/12/2026, pas encore publié) |
-| 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | Fait et optimisé (22/12/2026, pas encore publié) |
-| 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | Fait et optimisé (22/12/2026, pas encore publié) |
-| 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | Fait |
-| 9 | **Assemblage final** | Premier lancement « nouveau PC », cohérence de l'ensemble, légèreté, vérification de tous les interrupteurs | À faire |
+| 1 | **La base : ambiances et animations** | Ambiances complètes (elles prolongent les styles existants), animations communes, détection « jeu en cours », emplacement des options avancées dans les Paramètres | Fait (19/12/2026, publié : v1.4) |
+| 2 | **Alt+Tab et vue d'ensemble** | Sélecteur de fenêtres avec aperçus en direct, vue de toutes les fenêtres ouvertes | Fait (20/12/2026, publié : v1.4) |
+| 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | Fait (21/12/2026, publié : v1.4) |
+| 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | Fait (21/12/2026, publié : v1.4) |
+| 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait et optimisé (21/12/2026, publié : v1.4) |
+| 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | Fait et optimisé (22/12/2026, publié : v1.4) |
+| 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | Fait et optimisé (22/12/2026, publié : v1.4) |
+| 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | Fait et optimisé (22/12/2026, publié : v1.4) |
+| 9 | **Assemblage final** | Premier lancement « nouveau PC », cohérence de l'ensemble, légèreté, vérification de tous les interrupteurs | Fait (22/12/2026, publié : v1.4) |
 
 **Dépendances :** la 1 passe avant toutes les autres ; la 3 réutilise la vue d'ensemble de la 2 ; la 5 vient après la 4 ;
 la 8 vient après la 7 ; la 9 en dernier.
@@ -82,7 +82,6 @@ ambiances en haut, les dispositions (dock ou barre) en dessous.
 - **Pour vérifier** : `Nacre.exe --ambiances <dossier>` photographie chaque ambiance en Dock et en Barre (bureau, île,
   notifications) sans rien enregistrer. Copie de debug seulement : `NACRE_TEST_PLEIN_ECRAN=<fichier>` note chaque changement de plein
   écran, `NACRE_TEST_AVANCEES=1` montre la page des options avancées avec une option d'essai.
-- **À la prochaine version** : le `README.md` et `docs/captures/parametres-styles.png` décrivent encore l'onglet « Styles » de la v1.3.2.
 
 ## Alt+Tab et vue d'ensemble (tâche 2) : comment s'en servir
 
@@ -105,7 +104,6 @@ une vidéo en plein écran**, sauf en plein écran « exclusif », où rien ne p
 - **Mesuré** au repos : 0,5 à 0,6 s de processeur par minute, comme avant.
 - **Pas vérifié** : jeu en plein écran exclusif, vrai clavier ; fenêtre administrateur corrigée le 21/12/2026 (l'Alt+Tab de Windows prend le relais), à revérifier par l'utilisateur (essais faits avec des
   touches simulées).
-- **À la prochaine version** : présenter ces nouveautés et l'onglet « Fenêtres » dans le `README.md`.
 
 ## Bureaux virtuels (tâche 3) : comment s'en servir
 
@@ -154,7 +152,6 @@ envoyer (ou clic droit « Déplacer vers »). Pas de fond d'écran différent pa
 - **Pas vérifié** : autres versions de Windows (repli prévu, non essayé), petits écrans, vrai clavier (touches simulées), molette et
   menu clic droit de l'indicateur, menu « Déplacer vers » (seul le glisser a été essayé), fenêtre administrateur.
 - **Limite connue** : Windows affiche sa petite étiquette « Bureau 2 » en bas de l'écran à chaque changement ; elle vient de Windows.
-- **À la prochaine version** : présenter les bureaux virtuels dans le `README.md`.
 
 ## Rangement et habillage des fenêtres (tâche 4) : comment s'en servir
 
@@ -202,7 +199,6 @@ l'ambiance, **coins selon l'ambiance**, et **barres de titre teintées** en opti
   Windows remis au lancement suivant).
 - **Pas vérifié** : vrai clavier et vraie souris, fenêtre administrateur, plusieurs écrans, écran agrandi (125 %, 150 %), jeu en
   plein écran pendant un glissement, applis qui dessinent leur propre cadre (navigateurs : contour et coins attendus, barre non).
-- **À la prochaine version** : présenter le rangement et l'habillage dans le `README.md`.
 - **Passe d'optimisation** (21/12/2026, version normale installée, 3440×1440) : avant → après. Repos 0,31 → 0,36 s de processeur
   par minute (bruit) ; 90 changements de fenêtre 0,12 → 0,16 s (bruit) ; **6 glisser avec Maj 2,11 → 0,36 s**, mémoire privée
   +95 Mo pendant les glisser → +0, et +22 Mo gardés après → 0. Cause : le calque des zones (tout l'écran) utilisait
@@ -280,7 +276,6 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
 - **Limites** : une fermeture sans geste visible (Ctrl+W, menu Fichier › Quitter, appli qui se ferme seule) n'est pas animée (pas
   de photo à temps) ; la vignette n'a ni l'ombre ni les coins arrondis de Windows pendant l'animation ; les applis qui se dessinent
   elles-mêmes en transparence sont laissées telles quelles.
-- **À la prochaine version** : présenter les animations des fenêtres dans le `README.md`.
 
 ## Volume, luminosité, capture et presse-papiers (tâche 6) : comment s'en servir
 
@@ -328,7 +323,6 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
   annuler, enregistrer ; onglet « Outils ». `--tests` : 61/61.
 - **Pas vérifié** : vrai jeu en plein écran, fenêtre administrateur, écran agrandi (125 %, 150 %), plusieurs écrans, portable (WMI),
   interrupteurs de l'onglet « Outils » coupés un par un.
-- **À la prochaine version** : présenter ces outils dans le `README.md`.
 
 ## Explorateur de fichiers (tâche 7) : comment s'en servir
 
@@ -375,7 +369,6 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
   même coût dans un programme témoin sans Nacre, un par un ou en un lot, avec ou sans fenêtre d'avancement, avec d'autres options.
   Une copie directe serait plus rapide, mais perdrait les questions en cas de conflit et l'annulation : écartée.
   Un changement fait par un autre programme s'affiche après ~1,15 s (avant comme après) : Windows regroupe ses avis.
-- **À la prochaine version** : présenter l'explorateur dans le `README.md`.
 
 ## Menus clic droit (tâche 8) : comment s'en servir
 
@@ -417,7 +410,27 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
   sont les extensions chargées par Windows). Compiler Nacre d'avance (ReadyToRun) n'y change rien et ajoute 70 Mo : écarté.
 - **Pour la tâche 9** : partir de `Menus` pour tout menu, et de `--menus` pour en vérifier l'aspect. Si le verrouillage Nacre se
   fait, fermer d'abord les menus ouverts : ils passent devant les autres fenêtres.
-- **À la prochaine version** : présenter les menus dans le `README.md`.
+
+## Assemblage final (tâche 9) : comment s'en servir
+
+**Choix de l'utilisateur (22/12/2026) :** accueil en quatre étapes au premier lancement ; tout est allumé, y compris après une mise
+à jour, avec une fenêtre « Nouveautés » montrée une fois ; un gardien remet Windows si Nacre disparaît ; pilote d'écran virtuel
+installé le temps d'un essai, puis retiré.
+
+- **Accueil et nouveautés** : `Services/Welcome.cs` (`Settings.Seen`), `Views/WelcomeWindow.cs`. À la prochaine version qui a quelque
+  chose à montrer : changer `Welcome.News` et la liste de la fenêtre.
+- **Gardien** : `Services/Guardian.cs`. **Signaler un bug** : `Services/BugReport.cs`. **Écrans** : `Services/Screens.cs`.
+- **Bug corrigé, à ne pas refaire** : la barre restait derrière le bureau après une vidéo en plein écran. Windows répondait « fait »
+  sans la remettre devant : passer par `PutInFront`. Pris sur le fait chez l'utilisateur, jamais reproduit dans une Chrome d'essai ;
+  il a confirmé la correction dans son navigateur.
+- **Vérifié** : 36 interrupteurs éteints puis rallumés un à un (tous les onglets sauf « Jeux ») ; 1280×720, 1366×768, 1920×1080,
+  2560×1440 et 3440×1440 ; 100, 125 et 150 % ; deux écrans (pilote virtuel, à droite puis à gauche, 100 et 150 %) : plein écran
+  sur chacun, barre de Windows sur le second, rangement au clavier, relance, écran débranché ; passage de la v1.3.2 à la v1.4 sans
+  réglage perdu ; arrêt brutal : la barre de Windows revient.
+- **Mesures** : tableau « Consommation » du `README.md`. Avant / après cette tâche, mêmes conditions, 2 séries : démarrage 4,5 → 4,7 s,
+  repos 1,75 → 1,84 % d'un cœur, mémoire réservée 308 → 317 Mo, vive 75 → 81 Mo (gardien compris).
+- **Pas vérifié** : vrai jeu en plein écran « exclusif », portable (batterie, luminosité WMI), deux vrais écrans physiques, page
+  « Signaler un bug » remplie vue avec un compte GitHub connecté, effet réel de chaque interrupteur (seulement l'aller-retour).
 
 ## Limites à garder en tête
 

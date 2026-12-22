@@ -21,7 +21,7 @@
 
 ## Installer en 1 minute
 
-1. Télécharge **Nacre-v1.3.2.zip** dans la page [Releases](../../releases/latest).
+1. Télécharge **Nacre-v1.4.zip** dans la page [Releases](../../releases/latest).
 2. Clic droit sur le zip > **Extraire tout**.
 3. Double-clique sur **Installer Nacre**.
    Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires** > **Exécuter quand même**
@@ -36,21 +36,44 @@ Tout est retiré et la barre des tâches Windows revient. Le mode d'emploi compl
 
 ---
 
+## Nouveau dans la v1.4
+
+La plus grosse mise à jour de Nacre : presque toute l'interface de Windows change de tête. Tes réglages sont gardés,
+et chaque nouveauté a son interrupteur dans les paramètres.
+
+- **Ambiances** : d'un clic, tout change ensemble (couleurs, verre, police, animations, fond). Trois sont prêtes (Nacre, Aurore, Rétro),
+  et tu peux toujours enregistrer et partager les tiennes.
+- **Explorateur de fichiers de Nacre** (**Windows + E**) : onglets, favoris, grille ou liste, aperçu avec **Espace**,
+  copie avec avancement et **Ctrl + Z** pour annuler. L'Explorateur de Windows reste là si tu le préfères.
+- **Alt + Tab** en carrousel et **vue d'ensemble** de toutes les fenêtres (**Windows + Tab**), avec des aperçus en direct.
+- **Bureaux virtuels** : on en crée autant qu'on veut et on glisse de l'un à l'autre, depuis la vue d'ensemble ou le dock.
+- **Rangement des fenêtres** : **Maj** en glissant une fenêtre montre des zones ; **Windows + flèches** la range au clavier.
+- **Animations des fenêtres** à l'ouverture, à la fermeture et quand on les réduit, assorties à l'ambiance.
+- **Volume et luminosité** au style de Nacre, **capture d'écran** à annoter (stylo, surligneur, flèches, cadres) (**Impr. écran**),
+  et **historique du presse-papiers** (**Windows + V**) qui ne quitte jamais ton PC.
+- **Menus clic droit** au style de Nacre, sur le bureau, les fichiers, le dock et la barre.
+- **Accueil au premier lancement** : langue, ambiance, dock ou barre et raccourcis utiles, en quatre étapes.
+- **Un gardien** : si Nacre s'arrête d'un coup, la barre de Windows et tes fenêtres reviennent toutes seules.
+- **Signaler un bug** (**Paramètres > Général**) : ouvre une page GitHub déjà remplie. Rien ne part sans toi.
+
+| Ambiances | Explorateur de fichiers |
+|:---:|:---:|
+| <img src="docs/captures/parametres-ambiances.png" width="440"> | <img src="docs/captures/explorateur.jpg" width="440"> |
+| **Menus clic droit** | **Accueil** |
+| <img src="docs/captures/menus.jpg" width="440"> | <img src="docs/captures/bienvenue.jpg" width="440"> |
+
+**Corrigé** : la barre ne disparaît plus en quittant une vidéo en plein écran ; tout reprend sa place quand on change la
+taille de l'écran ; avec deux écrans, chacun garde sa barre ; les interrupteurs des paramètres marchent au clavier.
+
 ## Nouveau dans la v1.3.2
 
-- **Des paramètres tout neufs**, plus clairs et plus visuels : 7 onglets bien rangés (Général, Styles, Apparence,
-  Dock et barre, Bureau, Île et notifications, Jeux), des cartes avec une phrase d'explication, et des interrupteurs
-  pour tout ce qui s'allume ou s'éteint.
-- **Des aperçus en direct** : un morceau de ton bureau, avec ton vrai fond d'écran, montre tout de suite le verre,
-  la couleur, la taille du dock, la barre, l'horloge ou l'île pendant que tu changes un réglage.
-- **Dock ou Barre** se choisit avec deux grandes vignettes ; seuls les réglages du style choisi s'affichent.
-- **Styles** : ton style actuel en grand, avec **Enregistrer mon style** et **Importer** juste à côté.
+- **Des paramètres tout neufs** : des onglets clairs, des cartes avec une phrase d'explication, des interrupteurs, et des
+  **aperçus en direct** qui montrent le verre, la couleur, le dock, la barre, l'horloge ou l'île pendant que tu règles.
+- **Dock ou Barre** se choisit avec deux grandes vignettes ; seuls les réglages du choix s'affichent.
 
 | Apparence | Dock et barre |
 |:---:|:---:|
 | <img src="docs/captures/parametres-apparence.png" width="440"> | <img src="docs/captures/parametres-dock-barre.png" width="440"> |
-| **Bureau** | **Styles** |
-| <img src="docs/captures/parametres-bureau.png" width="440"> | <img src="docs/captures/parametres-styles.png" width="440"> |
 
 ## Nouveau dans la v1.3.1
 
@@ -169,8 +192,8 @@ Passe la souris tout en haut, au milieu de l'écran : l'île sort, en verre liqu
 - **Apparence de la barre** : hauteur, transparence, couleur, liseré, taille des icônes, noms des applis,
   fenêtres regroupées ou non. Et pour tout Nacre : la police de l'interface, les animations (normales, réduites
   ou aucune) et l'intensité de l'ombre.
-- **Styles** (**Paramètres > Styles**) : des styles tout prêts (Nacre, Windows, Minimal, Gamer, Productif) à essayer d'un clic,
-  tes propres styles, et le partage en fichier `.nacre-style`. Un style ne garde que l'apparence et la disposition :
+- **Ambiances** (**Paramètres > Ambiances**) : des apparences toutes prêtes à essayer d'un clic,
+  les tiennes, et le partage en fichier `.nacre-style`. Un style ne garde que l'apparence et la disposition :
   jamais la clé Steam, les notes, la ville de la météo ni rien de personnel.
 
 ### Le son et les réglages rapides, à portée de clic
@@ -223,25 +246,54 @@ Filtres par plateforme, et tout se pilote à la **manette Xbox** (A jouer, B fer
 
 ---
 
+## Consommation
+
+Mesuré sur la v1.4. C'est un **ordre de grandeur** : il change selon le PC, l'écran, les widgets et les fenêtres ouvertes.
+
+| Moment | Processeur | Mémoire vive occupée | Mémoire réservée |
+|---|---|---|---|
+| Démarrage (15 premières secondes) | environ 4 s de calcul en tout | jusqu'à 310 Mo | 300 Mo |
+| **Au repos** | **1 à 2 % d'un seul cœur** (0,1 % du processeur entier) | **80 à 115 Mo** | 290 à 310 Mo |
+| Alt + Tab | 0,08 s par usage | 105 Mo | 335 Mo |
+| Vue d'ensemble | 0,12 s par ouverture | 120 Mo | 365 Mo |
+| Explorateur de fichiers | 0,7 s par ouverture | 190 Mo | 355 Mo |
+| Menu clic droit sur un fichier | 0,12 s par ouverture | 170 Mo | 220 Mo |
+| Capture de tout l'écran | 0,4 s par capture | **1 Go** pendant 8 captures de suite | **1,3 Go** |
+| 30 s après ces 8 captures | non mesuré | 50 Mo | 800 à 900 Mo, puis baisse par à-coups |
+
+- Le point faible : **la mémoire pendant les captures d'écran**. Elle ne s'accumule pas (après 8 captures de plus, elle est
+  redescendue à 585 Mo), mais elle met du temps à être rendue.
+- Au repos, une mesure sur trois est montée à 6,5 % d'un cœur pendant 45 secondes, puis c'est revenu à la normale.
+- Copier 20 000 petits fichiers prend autant de temps que dans Windows (45 s contre 47 s) : c'est le même moteur.
+- Le zip pèse 70 Mo, et Nacre 183 Mo une fois installé (.NET compris).
+
+*Comment c'est mesuré :* Windows 11 (version de test 26300), écran 3440×1440 à 100 %, processeur Intel Core i5 à 20 fils, 64 Go
+de mémoire ; Nacre et son gardien additionnés. Démarrage et repos : version installée, 2 et 3 essais (45 à 130 s de repos chacun).
+Usages : même programme compilé pour accepter les touches simulées, avec des réglages de démonstration, 5 à 8 fois chacun,
+deux séries (une seule pour les menus et la copie) ; la mémoire indiquée est la plus haute vue. « Occupée » = mémoire vive
+utilisée à cet instant ; « réservée » = tout ce que Nacre a demandé à Windows.
+
+---
+
 ## Où on en est
 
-**Version 1.1** : Nacre en anglais, chinois et russe, mises à jour automatiques, aperçu des fenêtres
-dans le dock, clic droit dans la recherche et notifications en haut à droite. (La v1.02 avait apporté la
-Dynamic Island, le volet des notifications, les widgets à la taille voulue et un Nacre bien plus léger.) Nacre sert au quotidien sur le PC de son auteur
-(Windows 11, écran ultra-large 3440×1440) : dock, petits docks, île, notifications, widgets, recherche,
-menu de jeux, réglages rapides et son sont complets.
+**Version 1.4** : la fin du grand projet « un nouveau PC ». Dock ou barre, bureau, île, notifications, fichiers, menus,
+Alt + Tab, bureaux virtuels, rangement et animations des fenêtres, volume, capture et presse-papiers ont tous le même style.
+Nacre sert au quotidien sur le PC de son auteur (Windows 11, écran ultra-large 3440×1440) et a été essayé de 1280×720
+à 3440×1440, de 100 % à 150 %, ainsi qu'avec un deuxième écran.
 
 ### Limites connues
 
-- **Un seul écran** : Nacre s'affiche sur l'écran principal ; les autres écrans gardent le bureau Windows.
+- **Un seul écran décoré** : Nacre s'affiche sur l'écran principal ; les autres gardent le bureau et la barre de Windows
+  (elle se range toute seule : touche le bas de cet écran avec la souris). La capture d'écran prend l'écran principal.
 - **Pas encore signé** : d'où l'avertissement de Windows à la première installation.
 - **Mode avion** : la tuile coupe le Wi-Fi et le Bluetooth plutôt que d'activer le mode avion officiel de Windows.
 - **Changement de sortie audio** : il passe par la même interface que les paramètres son de Windows,
   qui n'est pas documentée par Microsoft ; une future mise à jour de Windows pourrait la changer.
 - **Notifications des autres applis** : Windows demande une autorisation la première fois.
 - **Bibliothèque Epic complète** : il faut le launcher Epic (pas de connexion au compte).
-- Si Nacre est arrêté brutalement (Gestionnaire des tâches), la barre des tâches Windows peut rester cachée :
-  le zip contient **Secours - remettre la barre Windows** pour la faire revenir.
+- Si Nacre est arrêté brutalement, son gardien remet la barre de Windows. Au cas où, le zip contient aussi
+  **Secours - remettre la barre Windows**.
 
 ### À venir
 
@@ -252,7 +304,7 @@ menu de jeux, réglages rapides et son sont complets.
 - Widget de raccourcis de dossiers.
 - Thème clair.
 
-Une idée, un bug ? Ouvre une [issue](../../issues).
+Un bug ? **Paramètres > Général > Signaler un bug**. Une idée ? Ouvre une [issue](../../issues).
 
 ---
 
@@ -262,7 +314,8 @@ Tout reste sur ton PC. Les réglages sont dans `%APPDATA%\Nacre\settings.json` (
 si tu en mets une, jamais ailleurs) et le cache des images dans `%LOCALAPPDATA%\Nacre`.
 Nacre ne contacte que Steam (covers des jeux, et ta bibliothèque si tu lui donnes une clé API)
 et Open-Meteo pour le widget Météo (seulement la ville choisie), ainsi que la page GitHub du projet
-pour savoir s'il existe une nouvelle version (aucune donnée envoyée). Le widget Consommation IA lit les journaux
+pour savoir s'il existe une nouvelle version (aucune donnée envoyée). L'historique du presse-papiers ne quitte jamais ton PC.
+« Signaler un bug » ouvre seulement une page dans ton navigateur, que tu relis avant d'envoyer. Le widget Consommation IA lit les journaux
 de Claude Code et Codex sur ton PC ; si tu lui donnes une clé d'API, il ne l'envoie qu'au service concerné.
 La recherche des mises à jour se coupe dans **Paramètres > Général > Mises à jour**.
 
@@ -298,6 +351,9 @@ C# / WPF, .NET 8. Il faut le [SDK .NET 8](https://dotnet.microsoft.com/download)
 | `Nacre.exe --diagnostic rapport.txt` | lister les applis et jeux détectés, sans toucher au bureau |
 | `Nacre.exe --capture dossier` | test : photographie chaque fenêtre puis quitte |
 | `Nacre.exe --vitrine dossier` | captures de l'écran pour cette page |
+| `Nacre.exe --parametres dossier` | une image de chaque onglet des paramètres |
+| `Nacre.exe --ambiances dossier` | une image de chaque ambiance, en dock et en barre |
+| `Nacre.exe --menus dossier` | une image des menus clic droit dans chaque ambiance |
 | `Nacre.exe --tests rapport.txt` | tests de la logique (grille de la barre, styles) : PASS ou FAIL par test |
 
 ```
