@@ -53,7 +53,7 @@ public partial class App
                 foreach (var x in All<T>(c)) yield return x;
             }
         }
-        var pages = new[] { ("Général", "1-general"), ("Ambiances", "2-ambiances"), ("Apparence", "3-apparence"), ("Dock et barre", "4-dock"), ("Bureau", "6-bureau"), ("Fenêtres", "9-fenetres"), ("Île et notifications", "7-ile") }
+        var pages = new[] { ("Général", "1-general"), ("Ambiances", "2-ambiances"), ("Apparence", "3-apparence"), ("Dock et barre", "4-dock"), ("Bureau", "6-bureau"), ("Fenêtres", "9-fenetres"), ("Outils", "10-outils"), ("Île et notifications", "7-ile") }
             .Concat(Services.Advanced.All.Count > 0 ? new[] { ("Options avancées", "8-avancees") } : Array.Empty<(string, string)>());
         try
         {

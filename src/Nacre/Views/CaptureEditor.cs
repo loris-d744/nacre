@@ -128,7 +128,7 @@ public static class CaptureEditor
         void Crop(Int32Rect r)
         {
             var before = baseImage;
-            var strokes = ink.Strokes.Clone();
+            var strokes = ink.Strokes; // les mêmes traits, pas une copie : « Annuler » doit encore pouvoir les retirer un à un
             var kept = shapes.Children.OfType<Shape>().Where(s => s != cropBox).ToList();
             var cut = new CroppedBitmap(Render(), r);
             cut.Freeze();
@@ -161,7 +161,8 @@ public static class CaptureEditor
         foreach (var c in colors)
         {
             var ring = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Margin = new Thickness(2, 0, 2, 0), BorderThickness = new Thickness(2), Cursor = Cursors.Hand,
-                BorderBrush = c == color ? Brushes.White : Brushes.Transparent, Child = new Border { Margin = new Thickness(2), CornerRadius = new CornerRadius(9), Background = new SolidColorBrush(c) } };
+                BorderBrush = c == color ? Brushes.White : Brushes.Transparent, Child = new Border { Margin = new Thickness(2), CornerRadius = new CornerRadius(9), Background = new SolidColorBrush(c),
+                    BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(0x50, 255, 255, 255)) } }; // le noir se voit sur le fond sombre
             ring.MouseLeftButtonUp += (_, _) => { color = c; foreach (var o in rings) o.BorderBrush = o == ring ? Brushes.White : Brushes.Transparent; Brush(); };
             ring.MouseLeftButtonDown += (_, e) => e.Handled = true;
             rings.Add(ring);
@@ -185,7 +186,7 @@ public static class CaptureEditor
                 string dir = ScreenGrab.Folder();
                 path ??= System.IO.Path.Combine(dir, CaptureMath.FileName(T("Capture d'écran"), DateTime.Now, f => File.Exists(System.IO.Path.Combine(dir, f))));
                 string target = path;
-                Task.Run(() => { try { ScreenGrab.Save(shot, target); } catch (Exception ex) { App.Log(ex); } });
+                Task.Run(() => { try { ScreenGrab.Save(ScreenGrab.Png(shot), target); } catch (Exception ex) { App.Log(ex); } });
                 status.Text = T("Enregistrée");
             }
             catch (Exception ex) { App.Log(ex); status.Text = T("Impossible d'enregistrer"); }

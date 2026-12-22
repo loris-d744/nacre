@@ -97,7 +97,12 @@ public sealed class CaptureWindow : Window
         MouseRightButtonUp += (_, _) => Finish(null);
         KeyDown += OnKey;
         Deactivated += (_, _) => Finish(null);
-        Closed += (_, _) => { if (_open == this) _open = null; };
+        Closed += (_, _) =>
+        {
+            if (_open == this) _open = null;
+            Background = null; // la photo de tout l'écran (20 Mo en 3440 × 1440) ne doit pas attendre le prochain ménage
+            Memory.TrimSoon();
+        };
         SourceInitialized += (_, _) =>
         {
             var h = new WindowInteropHelper(this).Handle;
@@ -209,7 +214,8 @@ public sealed class CaptureWindow : Window
 
     private void Show(PixRect r, bool sized)
     {
-        if (r.IsEmpty) return;
+        // Survol : rien à refaire tant que la souris reste sur la même fenêtre
+        if (r.IsEmpty || (r == _pick && !sized && _size.Visibility != Visibility.Visible && _frame.Visibility == Visibility.Visible)) return;
         _pick = r;
         var d = Dip(r);
         // La zone suit la souris tout de suite pendant un glisser ; elle glisse d'une fenêtre à l'autre au survol
@@ -250,11 +256,21 @@ public sealed class CaptureWindow : Window
         if (zone is not PixRect z || z.IsEmpty) return;
         try
         {
-            var crop = new CroppedBitmap(_shot, new Int32Rect(z.X - _screen.X, z.Y - _screen.Y, z.W, z.H));
-            crop.Freeze();
-            CaptureResult.Deliver(crop);
+            CaptureResult.Deliver(z == _screen ? _shot : Cut(_shot, new Int32Rect(z.X - _screen.X, z.Y - _screen.Y, z.W, z.H)));
         }
         catch (Exception ex) { App.Log(ex); }
+    }
+
+    /// <summary>Un morceau d'image à lui tout seul (un <see cref="CroppedBitmap"/> garderait la photo entière en mémoire).</summary>
+    private static BitmapSource Cut(BitmapSource image, Int32Rect r)
+    {
+        int stride = r.Width * 4;
+        var pixels = new byte[stride * r.Height];
+        var src = image.Format.BitsPerPixel == 32 ? image : new FormatConvertedBitmap(image, PixelFormats.Bgr32, null, 0);
+        src.CopyPixels(r, pixels, stride, 0);
+        var cut = BitmapSource.Create(r.Width, r.Height, 96, 96, src.Format, null, pixels, stride);
+        cut.Freeze();
+        return cut;
     }
 
     [DllImport("user32.dll")] private static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
@@ -267,16 +283,26 @@ public static class CaptureResult
     /// <summary>Copie dans le presse-papiers, enregistre (sur un fil à part) et montre la vignette.</summary>
     public static void Deliver(BitmapSource image)
     {
+        bool history = ClipboardHistory.ExpectOwnImage(); // l'historique reçoit le PNG ci-dessous : pas de relecture ni de 2e compression
         Copy(image);
         string? path = null;
         try
         {
             string dir = ScreenGrab.Folder();
             path = System.IO.Path.Combine(dir, CaptureMath.FileName(T("Capture d'écran"), DateTime.Now, f => File.Exists(System.IO.Path.Combine(dir, f))));
-            string target = path;
-            Task.Run(() => { try { ScreenGrab.Save(image, target); } catch (Exception ex) { App.Log(ex); } });
         }
         catch (Exception ex) { App.Log(ex); path = null; }
+        string? target = path;
+        Task.Run(() =>
+        {
+            try
+            {
+                var png = ScreenGrab.Png(image);
+                if (history) ClipboardHistory.AddOwnImage(image, png);
+                if (target != null) ScreenGrab.Save(png, target);
+            }
+            catch (Exception ex) { App.Log(ex); }
+        });
         CaptureThumb.Show(image, path);
     }
 
@@ -361,6 +387,7 @@ public sealed class CaptureThumb : Window
         Content = frame;
 
         _life.Tick += (_, _) => { if (!IsMouseOver) Leave(); };
+        Closed += (_, _) => Memory.TrimSoon(); // rend l'image
         SourceInitialized += (_, _) =>
         {
             var hw = new WindowInteropHelper(this).Handle;

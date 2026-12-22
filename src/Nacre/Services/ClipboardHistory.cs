@@ -26,7 +26,7 @@ public static class ClipboardHistory
     private static DispatcherTimer? _later;
     private static int _tries;
     private static string? _selfKey;
-    private static long _selfAt;
+    private static long _selfAt, _ownImageAt = -10_000;
     private static long _generation; // une image encore en préparation quand l'historique est vidé est oubliée
 
     public static ClipList List { get; } = new();
@@ -83,6 +83,8 @@ public static class ClipboardHistory
     private static void Read()
     {
         if (_window == null) return;
+        // Une capture de Nacre : son PNG arrive tout prêt (AddOwnImage)
+        if (Environment.TickCount64 - _ownImageAt < 2000) { _ownImageAt = -10_000; return; }
         // Ce que Nacre vient lui-même de remettre (coller depuis l'historique) remonte seulement en haut
         if (_selfKey != null && Environment.TickCount64 - _selfAt < 2000)
         {
@@ -123,29 +125,51 @@ public static class ClipboardHistory
     /// <summary>L'image est copiée en pixels (rapide), puis compressée en PNG sur un autre fil.</summary>
     private static void AddImage(BitmapSource img)
     {
-        var bgra = img.Format == PixelFormats.Bgra32 || img.Format == PixelFormats.Pbgra32 ? img : new FormatConvertedBitmap(img, PixelFormats.Bgra32, null, 0);
+        var bgra = img.Format == PixelFormats.Bgra32 ? img : new FormatConvertedBitmap(img, PixelFormats.Bgra32, null, 0);
         int w = bgra.PixelWidth, h = bgra.PixelHeight, stride = w * 4;
-        var pixels = new byte[stride * h];
-        bgra.CopyPixels(pixels, stride, 0);
+        var pixels = Pixels(bgra);
         double dpiX = img.DpiX > 0 ? img.DpiX : 96, dpiY = img.DpiY > 0 ? img.DpiY : 96;
         long gen = Interlocked.Read(ref _generation);
         var ui = Dispatcher.CurrentDispatcher;
         Task.Run(() =>
         {
-            string key = "i:" + Convert.ToHexString(SHA256.HashData(pixels));
-            var src = BitmapSource.Create(w, h, dpiX, dpiY, PixelFormats.Bgra32, null, pixels, stride);
-            var enc = new PngBitmapEncoder();
-            enc.Frames.Add(BitmapFrame.Create(src));
-            using var ms = new MemoryStream();
-            enc.Save(ms);
-            var png = ms.ToArray();
-            ui.BeginInvoke(() =>
-            {
-                if (_window == null || Interlocked.Read(ref _generation) != gen) return;
-                Add(new ClipItem { Kind = ClipKind.Image, Key = key, Png = png, PixelWidth = w, PixelHeight = h });
-                Memory.TrimSoon();
-            });
+            var png = ScreenGrab.Png(BitmapSource.Create(w, h, dpiX, dpiY, PixelFormats.Bgra32, null, pixels, stride));
+            AddPng(ui, gen, ImageKey(pixels), png, w, h);
         });
+    }
+
+    private static byte[] Pixels(BitmapSource bgra)
+    {
+        int stride = bgra.PixelWidth * 4;
+        var pixels = new byte[stride * bgra.PixelHeight];
+        bgra.CopyPixels(pixels, stride, 0);
+        return pixels;
+    }
+
+    private static string ImageKey(byte[] pixels) => "i:" + Convert.ToHexString(SHA256.HashData(pixels));
+
+    private static void AddPng(Dispatcher ui, long gen, string key, byte[] png, int w, int h) => ui.BeginInvoke(() =>
+    {
+        if (_window == null || Interlocked.Read(ref _generation) != gen) return;
+        Add(new ClipItem { Kind = ClipKind.Image, Key = key, Png = png, PixelWidth = w, PixelHeight = h });
+        Memory.TrimSoon();
+    });
+
+    /// <summary>À appeler juste avant de copier une capture : elle ne sera pas relue, <see cref="AddOwnImage"/> l'apporte. Faux si l'historique est coupé.</summary>
+    public static bool ExpectOwnImage()
+    {
+        if (_window == null) return false;
+        _ownImageAt = Environment.TickCount64;
+        return true;
+    }
+
+    /// <summary>Range une capture de Nacre dans l'historique, avec son PNG déjà fait. Depuis un autre fil (image figée).</summary>
+    public static void AddOwnImage(BitmapSource image, byte[] png)
+    {
+        if (System.Windows.Application.Current?.Dispatcher is not { } ui) return;
+        long gen = Interlocked.Read(ref _generation);
+        var bgra = image.Format == PixelFormats.Bgra32 ? image : new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+        AddPng(ui, gen, ImageKey(Pixels(bgra)), png, image.PixelWidth, image.PixelHeight);
     }
 
     /// <summary>La valeur de « CanIncludeInClipboardHistory » (0 = ne pas garder), null si l'appli ne l'a pas mise.</summary>
@@ -254,14 +278,14 @@ public static class ClipboardHistory
 
     // ------------------------------------------------------------ épingles (chiffrées pour l'utilisateur)
 
-    private sealed record PinData(string Kind, string? Text, string[]? Files, string? Png, int W, int H, DateTime At);
+    private sealed record PinData(string Kind, string? Text, string[]? Files, string? Png, int W, int H, DateTime At, string? Key = null);
 
     private static void SavePins()
     {
         try
         {
             var pins = List.Items.Where(x => x.Pinned).Select(x => new PinData(x.Kind.ToString(), x.Text, x.Files,
-                x.Png != null ? Convert.ToBase64String(x.Png) : null, x.PixelWidth, x.PixelHeight, x.When)).ToList();
+                x.Png != null ? Convert.ToBase64String(x.Png) : null, x.PixelWidth, x.PixelHeight, x.When, x.Key)).ToList();
             if (pins.Count == 0) { if (File.Exists(PinFile)) File.Delete(PinFile); return; }
             var data = Protect(JsonSerializer.SerializeToUtf8Bytes(pins));
             Directory.CreateDirectory(Settings.Folder);
@@ -282,7 +306,7 @@ public static class ClipboardHistory
             {
                 if (!Enum.TryParse<ClipKind>(p.Kind, out var kind)) continue;
                 byte[]? png = p.Png != null ? Convert.FromBase64String(p.Png) : null;
-                string key = kind switch
+                string key = p.Key ?? kind switch
                 {
                     ClipKind.Text => "t:" + Hash(p.Text ?? ""),
                     ClipKind.Files => "f:" + Hash(string.Join("\n", p.Files ?? Array.Empty<string>())),

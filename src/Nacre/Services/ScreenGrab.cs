@@ -64,13 +64,21 @@ public static class ScreenGrab
         return dir;
     }
 
-    /// <summary>Enregistre en PNG. Appelable depuis n'importe quel fil (image figée).</summary>
-    public static void Save(BitmapSource image, string path)
+    /// <summary>L'image en PNG. Appelable depuis n'importe quel fil (image figée).</summary>
+    public static byte[] Png(BitmapSource image)
     {
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(image));
+        using var ms = new MemoryStream();
+        enc.Save(ms);
+        return ms.ToArray();
+    }
+
+    /// <summary>Enregistre un PNG (en deux temps : jamais de fichier à moitié écrit).</summary>
+    public static void Save(byte[] png, string path)
+    {
         string tmp = path + ".tmp";
-        using (var fs = File.Create(tmp)) enc.Save(fs);
+        File.WriteAllBytes(tmp, png);
         File.Move(tmp, path, overwrite: true);
     }
 

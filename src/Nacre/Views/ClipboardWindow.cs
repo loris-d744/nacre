@@ -24,6 +24,8 @@ public sealed class ClipboardWindow : Window
     private readonly ScrollViewer _scroll;
     private readonly Dictionary<ClipItem, BitmapSource> _thumbs = new();
     private readonly ScaleTransform _pop = new(1, 1);
+    private readonly List<Action> _paint = new(); // redessine le fond d'une carte (choisie ou non)
+    private const int Batch = 8; // de quoi remplir le volet ; la suite se fabrique en descendant
     private List<ClipItem> _shown = new();
     private int _selected;
     private bool _closing;
@@ -64,10 +66,11 @@ public sealed class ClipboardWindow : Window
         head.Children.Add(new TextBlock { Text = T("Presse-papiers"), FontSize = 16, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
 
         var placeholder = new TextBlock { Text = T("Rechercher…"), FontSize = 13, Opacity = 0.45, IsHitTestVisible = false, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        _search.TextChanged += (_, _) => { placeholder.Visibility = _search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; _selected = 0; Fill(); };
+        _search.TextChanged += (_, _) => { placeholder.Visibility = _search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; _selected = 0; _paint.Clear(); Fill(); _scroll.ScrollToTop(); };
         var searchBox = new Grid { Children = { _search, placeholder }, Margin = new Thickness(0, 0, 0, 10) };
 
         _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 430, Content = _list };
+        _scroll.ScrollChanged += (_, _) => { if (_scroll.VerticalOffset + _scroll.ViewportHeight > _scroll.ExtentHeight - 200) Grow(_paint.Count + Batch); };
         var hint = new TextBlock
         {
             Text = T("Les épingles sont gardées après un redémarrage, le reste s'efface quand Nacre s'arrête. Les mots de passe ne sont jamais gardés."),
@@ -93,7 +96,9 @@ public sealed class ClipboardWindow : Window
         {
             Place();
             _search.Focus();
-            Motion.Run(_pop, ScaleTransform.ScaleXProperty, Motion.Pop, 1, from: 0.94);
+            // Le temps du mouvement, le volet est une image toute faite (sinon son ombre est recalculée à chaque image)
+            frame.CacheMode = new BitmapCache(VisualTreeHelper.GetDpi(this).DpiScaleX);
+            Motion.Run(_pop, ScaleTransform.ScaleXProperty, Motion.Pop, 1, from: 0.94, then: () => { if (!_closing) frame.CacheMode = null; });
             Motion.Run(_pop, ScaleTransform.ScaleYProperty, Motion.Pop, 1, from: 0.94);
             Motion.Run(this, OpacityProperty, Motion.FadeFast, 1, from: 0);
         };
@@ -130,7 +135,9 @@ public sealed class ClipboardWindow : Window
     {
         _shown = ClipboardHistory.List.Search(_search.Text);
         _selected = Math.Clamp(_selected, 0, Math.Max(0, _shown.Count - 1));
+        int count = Math.Max(Math.Max(Batch, _selected + 2), _paint.Count);
         _list.Children.Clear();
+        _paint.Clear();
         if (_shown.Count == 0)
         {
             _list.Children.Add(new StackPanel
@@ -144,7 +151,13 @@ public sealed class ClipboardWindow : Window
             });
             return;
         }
-        for (int i = 0; i < _shown.Count; i++) _list.Children.Add(Card(_shown[i], i));
+        Grow(count);
+    }
+
+    /// <summary>Fabrique les cartes jusqu'à <paramref name="count"/> (les premières suffisent presque toujours).</summary>
+    private void Grow(int count)
+    {
+        for (int i = _paint.Count; i < Math.Min(count, _shown.Count); i++) _list.Children.Add(Card(_shown[i], i));
     }
 
     private Border Card(ClipItem item, int index)
@@ -169,7 +182,6 @@ public sealed class ClipboardWindow : Window
         var pin = SmallButton(item.Pinned ? "\uE841" : "\uE718", item.Pinned ? T("Détacher") : T("Épingler"), () => ClipboardHistory.Pin(item, !item.Pinned));
         var remove = SmallButton("\uE74D", T("Retirer"), () => ClipboardHistory.Remove(item));
         var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6, -4, -6, 0), Children = { pin, remove } };
-        actions.Opacity = item.Pinned || index == _selected ? 1 : 0;
         if (item.Pinned) ((TextBlock)((Button)actions.Children[0]).Content).Foreground = (Brush)Application.Current.Resources["Accent"];
 
         var grid = new Grid();
@@ -184,12 +196,14 @@ public sealed class ClipboardWindow : Window
         card.SetResourceReference(Border.CornerRadiusProperty, "ItemRadius");
         void Paint(bool hot)
         {
+            actions.Opacity = hot || item.Pinned || index == _selected ? 1 : 0;
             if (index == _selected) card.SetResourceReference(Border.BackgroundProperty, "AccentSoft");
             else card.Background = new SolidColorBrush(Color.FromArgb((byte)(hot ? 0x2A : 0x16), 255, 255, 255));
         }
         Paint(false);
-        card.MouseEnter += (_, _) => { Paint(true); actions.Opacity = 1; };
-        card.MouseLeave += (_, _) => { Paint(false); actions.Opacity = item.Pinned || index == _selected ? 1 : 0; };
+        _paint.Add(() => Paint(card.IsMouseOver));
+        card.MouseEnter += (_, _) => Paint(true);
+        card.MouseLeave += (_, _) => Paint(false);
         card.MouseLeftButtonUp += (_, e) => { if (e.OriginalSource is DependencyObject d && IsInside<Button>(d)) return; Choose(item); };
         return card;
     }
@@ -243,8 +257,12 @@ public sealed class ClipboardWindow : Window
     private void Select(int i)
     {
         if (_shown.Count == 0) return;
+        int before = _selected;
         _selected = Math.Clamp(i, 0, _shown.Count - 1);
-        Fill();
+        if (before == _selected) return;
+        Grow(_selected + 2);
+        _paint[before]();
+        _paint[_selected]();
         if (_list.Children[_selected] is FrameworkElement f) f.BringIntoView();
     }
 
@@ -259,6 +277,7 @@ public sealed class ClipboardWindow : Window
     {
         if (_closing) return;
         _closing = true;
+        ((UIElement)Content).CacheMode = new BitmapCache(VisualTreeHelper.GetDpi(this).DpiScaleX);
         if (giveBack && _target != IntPtr.Zero) WindowOrder.Activate(_target);
         Motion.Run(this, OpacityProperty, Motion.FadeFast, 0, then: Close);
     }

@@ -40,7 +40,7 @@
 | 3 | **Bureaux virtuels** | Passage animé d'un bureau à l'autre, création, déplacement des fenêtres, indicateur dans le dock et la barre | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 4 | **Rangement et habillage des fenêtres** | Zones d'accrochage, raccourcis, coins et bordures aux couleurs de l'ambiance | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
 | 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait et optimisé (21/12/2026, pas encore publié) |
-| 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | Fait (21/12/2026, à essayer par l'utilisateur, pas encore publié) |
+| 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | Fait et optimisé (22/12/2026, pas encore publié) |
 | 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | À faire |
 | 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | À faire |
 | 9 | **Assemblage final** | Premier lancement « nouveau PC », cohérence de l'ensemble, légèreté, vérification de tous les interrupteurs | À faire |
@@ -307,13 +307,28 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
   (Windows refuse souvent, Échap n'arrivait pas).
 - **Essai** : copie de debug avec `NACRE_TEST_TOUCHES=1` et `NACRE_TEST_OUTILS=<fichier>` (note ce que deviennent les touches des
   outils, jamais le contenu copié).
-- **Vérifié à l'écran** (copie de debug, 3440×1440, ambiance Nacre, mode Dock) : son +/−/muet dans l'île sans l'indicateur de
-  Windows ; luminosité réelle de l'écran (80 → 90 → 80 %) ; Windows+V (s'ouvre, se ferme, Échap, ↓ + Entrée colle dans une
-  fenêtre d'essai), mot de passe marqué non gardé ; Impr. écran : zone glissée (700×450) et écran entier, copiés et enregistrés,
-  vignette, éditeur (trait au stylo, Enregistrer). `--tests` : 61/61.
-- **Pas vérifié** : 1280×720, ambiances Aurore et Rétro, mode Barre, capture d'une fenêtre par clic, Windows+Maj+S, recadrage, épingles
-  après redémarrage, curseur des réglages rapides et onglet « Outils » à l'écran, vrai jeu en plein écran, fichiers et images dans
-  l'historique, portable (WMI).
+- **Passe d'optimisation (22/12/2026)**, même scénario avant → après, copie de debug, 3440×1440 (processeur consommé) :
+  repos 0,71 → 0,47 s par minute (dans le bruit : rien ne tourne au repos, l'écoute du presse-papiers et la luminosité dorment) ;
+  10 ouvertures de Windows+V avec 30 éléments 2,27 → 1,53 s ; 50 flèches dans la liste 1,09 → 0,37 s ; 5 captures de zone
+  1,21 → 1,22 s et 3 de tout l'écran 1,42 → 1,17 s ; survol, volume et luminosité inchangés (~14 ms par touche de volume).
+  Mémoire privée après 8 captures, une fois le ménage passé : 719 → 526 Mo (~300 Mo au démarrage) ; pointe 965 → 772 Mo.
+  Les images sont toutes rendues (compté : 0 vignette, 0 photo retenue) ; le reste est le cache du pilote graphique, qui redescend
+  plus tard (404 Mo relevés). Moyens : une capture n'est compressée en PNG qu'une fois (fichier et historique partagent le même,
+  `ExpectOwnImage` / `AddOwnImage`) ; un morceau d'écran ne garde plus la photo entière ; ménage à la fermeture de la capture et de
+  la vignette ; le volet ne fabrique que 8 cartes puis la suite en descendant (`Grow`), et n'en repeint que 2 par flèche ;
+  `BitmapCache` pendant son animation (l'ombre n'est plus recalculée à chaque image).
+- **Corrigé pendant la passe** : « Annuler » ne retirait plus les traits faits avant un recadrage annulé ; icône et pourcentage de la
+  luminosité écrits en noir dans les réglages rapides ; pastille noire de l'éditeur invisible sur fond sombre ; une image épinglée
+  pouvait revenir en double après un redémarrage (la clé est maintenant gardée avec l'épingle).
+- **Vérifié à l'écran** (copie de debug) : 3440×1440 et 1280×720 ; Nacre en mode Barre, Aurore en mode Dock, Rétro en mode Barre ; son
+  +/−/muet dans l'île sans l'indicateur de Windows ; luminosité réelle de l'écran au clavier et au curseur (80 → 50 → 80, relue sur
+  l'écran) ; Windows+V (s'ouvre, Échap, parcours de 20 éléments au clavier, ↓ + Entrée colle dans une fenêtre d'essai), textes, fichiers
+  et images, mot de passe marqué non gardé ; épingles (texte et image) retrouvées après un redémarrage, fichier illisible en clair ;
+  Impr. écran et Windows+Maj+S : zone, fenêtre par un clic, écran entier ; éditeur : stylo, surligneur, flèche, cadre, recadrer,
+  annuler, enregistrer ; onglet « Outils ». `--tests` : 61/61.
+- **Pas vérifié** : vrai jeu en plein écran, fenêtre administrateur, écran agrandi (125 %, 150 %), plusieurs écrans, portable (WMI),
+  interrupteurs de l'onglet « Outils » coupés un par un.
+- **À la prochaine version** : présenter ces outils dans le `README.md`.
 
 ## Limites à garder en tête
 

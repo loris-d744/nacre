@@ -65,8 +65,8 @@ internal sealed class QuickSettings
     /// <summary>Le curseur de luminosité : relu à l'ouverture (les boutons de l'écran ont pu la changer).</summary>
     private static FrameworkElement BrightRow()
     {
-        var glyph = new TextBlock { Text = LevelMath.BrightGlyph(Math.Max(0, Brightness.Level)), FontFamily = Icons, FontSize = 16, Width = 42, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var pct = new TextBlock { FontSize = 13, Width = 48, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.8 };
+        var glyph = new TextBlock { Text = LevelMath.BrightGlyph(Math.Max(0, Brightness.Level)), FontFamily = Icons, FontSize = 16, Foreground = Brushes.White, Width = 42, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var pct = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Width = 48, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         var slider = new Slider { Style = (Style)Application.Current.Resources["ThemeSlider"], Minimum = 0, Maximum = 100, Margin = new Thickness(12, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = T("Luminosité de l'écran") };
         bool quiet = false;
         void Show(int level)
