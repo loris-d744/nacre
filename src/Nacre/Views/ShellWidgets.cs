@@ -227,7 +227,7 @@ public sealed class NetworkWidget : Widget
             if (++_tick % 30 == 0) _ = ReadProfileAsync();
         };
         _timer.Start();
-        _onStatus = _ => Application.Current?.Dispatcher.BeginInvoke(() => { _ = ReadProfileAsync(); });
+        _onStatus = _ => Application.Current?.Dispatcher.BeginInvoke(() => { _cards = null; _ = ReadProfileAsync(); });
         try { Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged += _onStatus; } catch { }
     }
 
@@ -268,6 +268,8 @@ public sealed class NetworkWidget : Widget
     // Mesure partagée entre le widget du bureau et le petit dock : les cartes réseau ne sont lues qu'une fois par seconde
     private static long _sharedRx, _sharedTx, _sharedAt;
     private static double _sharedDown, _sharedUp;
+    private static NetworkInterface[]? _cards;
+    private static long _cardsAt;
 
     private void SampleSpeed()
     {
@@ -276,15 +278,18 @@ public sealed class NetworkWidget : Widget
         long rx = 0, tx = 0;
         try
         {
-            foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+            // La liste des cartes est longue à demander à Windows : relue de temps en temps, seuls les compteurs le sont chaque seconde
+            if (_cards == null || now - _cardsAt > 20_000)
+                (_cards, _cardsAt) = (NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up
+                    && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)).ToArray(), now);
+            foreach (var n in _cards)
             {
-                if (n.OperationalStatus != OperationalStatus.Up || n.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
                 var s = n.GetIPStatistics();
                 rx += s.BytesReceived;
                 tx += s.BytesSent;
             }
         }
-        catch { return; }
+        catch { _cards = null; return; }
         // Après une pause (volet fermé) : nouveau point de départ, pas une moyenne sur toute la pause
         if (_sharedAt == 0 || now - _sharedAt > 3000) (_sharedDown, _sharedUp) = (0, 0);
         else

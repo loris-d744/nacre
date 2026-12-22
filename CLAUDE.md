@@ -32,6 +32,14 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - Base commune (ambiances, `Services/Motion.cs`, `FullScreen.cs`, `Advanced.cs`, `Backdrops.cs`) : mode d'emploi dans
     `docs/feuille-de-route.md`. Toute nouvelle fenêtre ou animation passe par elle.
   - `Services/Styles.cs` : ambiances (l'apparence), dispositions (dock ou barre), styles perso, fichiers `.nacre-style` (jamais de donnée perso : pour un mini-widget, seul `kind` est exporté).
+  - `Program.cs` + `Services/Guardian.cs` : le **gardien** (`Nacre.exe --gardien <pid>`), second petit programme lancé avant de cacher la barre
+    de Windows : si Nacre disparaît sans avoir dit au revoir (évènement `Nacre.Propre.<pid>`), il remet barre, animations et rangement.
+  - Accueil et nouveautés : `App.Welcome.cs`, `Services/Welcome.cs` (`Settings.Seen` : null = vient d'une ancienne version, "" = premier
+    lancement), `Views/WelcomeWindow.cs`. À chaque version avec des nouveautés à montrer : changer `Welcome.News`.
+  - `Services/BugReport.cs` : « Signaler un bug » (page GitHub préremplie, modèle `.github/ISSUE_TEMPLATE/bug.yml`, mêmes `id`). Jamais de
+    nom, de chemin, de titre de fenêtre, de clé ni de contenu d'`erreurs.log`.
+  - `Services/Screens.cs` : tout ce qui dépend du nombre d'écrans, de leur taille et de leur échelle. Nacre vit sur l'écran principal ; la
+    barre de Windows reste sur les autres. L'échelle change → Nacre se relance une fois (une appli garde celle de son lancement).
   - `Services/SelfTests.cs` : `Nacre.exe --tests <fichier>` écrit PASS / FAIL par test puis `TOTAL x/y` (logique de la grille et des styles, sans fenêtre).
   - `Views/DesktopWindow*` : le bureau (heure, widgets, panneau applis et jeux).
   - `Views/GameMenuWindow*` : le menu de jeux plein écran (manette et clavier).
@@ -91,7 +99,8 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
     seule (sans le reste de l'écran) et page entière ; n'enregistre rien, puis quitte. Sert aux captures `docs/captures/parametres-*.png`.
   - `--menus <dossier> [retro]` : photographie les menus clic droit dans chaque ambiance, en Dock et en Barre ; n'enregistre rien, puis quitte.
   - `--ambiances <dossier> [retro]` : photographie chaque ambiance en mode Dock et en mode Barre ; n'enregistre rien, puis quitte.
-- Avant un test qui change les réglages, sauvegarder `settings.json` et le remettre après.
+- **Dossier de réglages d'essai** : copie de debug avec `NACRE_TEST_DOSSIER=<dossier>` : les vrais réglages ne sont jamais touchés.
+- Avant un test qui change les vrais réglages, sauvegarder `settings.json` et le remettre après.
 - Pour tester d'autres résolutions : changer la résolution juste le temps du test (ChangeDisplaySettings,
   sans l'enregistrer), et toujours la remettre ensuite dans un `finally`.
   Testé de 1280×720 à 3440×1440.
@@ -114,7 +123,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.3.2** (paramètres refaits : 7 onglets clairs, cartes, interrupteurs et aperçus en direct). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 81/81`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 90/90`.
 - **Grand projet en cours** : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`

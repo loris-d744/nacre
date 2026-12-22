@@ -54,7 +54,7 @@ internal sealed class DesktopSlide : Window
             DwmFlush();
             if (slide._done) return;
             // Le dock et les petits docks restent au-dessus de l'image
-            foreach (var h in Enumerable.Reverse(keep)) SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x13 /* NOSIZE | NOMOVE | NOACTIVATE */);
+            foreach (var h in Enumerable.Reverse(keep)) SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x213 /* NOSIZE | NOMOVE | NOACTIVATE | NOOWNERZORDER */);
             if (!slide.Change()) { slide.Finish(); return; }
             Then(slide, keep);
         };
@@ -145,7 +145,7 @@ internal sealed class DesktopSlide : Window
         {
             if (_done) return;
             DwmFlush();
-            foreach (var k in Enumerable.Reverse(_keep)) SetWindowPos(k, new IntPtr(-1), 0, 0, 0, 0, 0x13); // le dock reste devant
+            foreach (var k in Enumerable.Reverse(_keep)) SetWindowPos(k, new IntPtr(-1), 0, 0, 0, 0, 0x213); // le dock reste devant
             var pages = (old: _hwnd, next: _next.Handle);
             int distance = w + gutter, start = _dir > 0 ? w : -distance;
             var (curve, character, animations) = (Motion.Slide, Motion.CharacterOf(Theme.Current.Motion), Theme.Animations);

@@ -188,7 +188,7 @@ public partial class DesktopWindow
         _onTop = front;
         if (front)
         {
-            SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            PutInFront(_hwnd, activate: true);
             Activate();
             SetForegroundWindow(_hwnd);
         }

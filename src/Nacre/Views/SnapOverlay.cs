@@ -152,7 +152,7 @@ internal sealed class SnapOverlay : Window
             _below = below;
             // Juste derrière la fenêtre rangée : elle reste nette, les zones autour. Taille posée en pixels par Windows :
             // WPF compterait autrement sur un écran agrandi (125 %, 150 %…)
-            SetWindowPos(_hwnd, below != IntPtr.Zero ? below : HWND_TOPMOST, work.Left, work.Top, work.Right - work.Left, work.Bottom - work.Top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            SetWindowPos(_hwnd, below != IntPtr.Zero ? below : HWND_TOPMOST, work.Left, work.Top, work.Right - work.Left, work.Bottom - work.Top, SWP_NOACTIVATE | SWP_SHOWWINDOW | 0x200 /* NOOWNERZORDER */);
         }
         if (!_open) { _open = true; Motion.Run(_canvas, OpacityProperty, Motion.FadeFast, 1); }
     }

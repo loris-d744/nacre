@@ -37,10 +37,12 @@ et la page GitHub du projet (recherche de mises à jour, désactivable).
   PREMIERS PAS
 ---------------------------------------------------------------------
 
+- À la première ouverture, quatre petites étapes : la langue, l'ambiance,
+  un dock ou une barre, et les raccourcis utiles.
 - Touche Windows : ouvre la recherche (applis, jeux, fichiers).
 - Dock en bas : tes applis épinglées et ouvertes. Clic droit sur une
   icône pour l'épingler, la déplacer ou fermer la fenêtre.
-- Choisir les applis du dock : engrenage en haut > « Personnaliser »
+- Choisir les applis du dock : engrenage en haut > « Dock et barre »
   > « Applis du dock » (ajouter, remettre dans l'ordre, retirer).
 - La flèche à droite du dock : déplie toutes tes applis et tes jeux.
 - Petit dock de gauche : la corbeille et le menu d'alimentation
@@ -55,9 +57,15 @@ et la page GitHub du projet (recherche de mises à jour, désactivable).
 - Bouton « Menu jeux » en haut : tes jeux en plein écran, à la manette
   Xbox ou à la souris.
 - Bouton engrenage en haut : les paramètres, avec des aperçus en direct.
-  Onglets : Général (démarrage, langue, mises à jour), Styles, Apparence
-  (couleur, verre liquide ou fond uni), Dock et barre, Bureau (fond
-  d'écran, horloge), Île et notifications, Jeux (clé Steam).
+  Onglets : Général (démarrage, langue, mises à jour), Ambiances, Apparence,
+  Dock et barre, Bureau, Fenêtres, Outils, Île et notifications, Options
+  avancées, Jeux. Chaque nouveauté a son interrupteur : éteinte, Windows
+  reprend la main tout de suite.
+- Alt + Tab : changer de fenêtre.  Windows + Tab : tout voir d'un coup.
+- Windows + Ctrl + flèches : passer d'un bureau à l'autre.
+- Windows + flèches, ou Maj en glissant une fenêtre : la ranger.
+- Windows + E : l'explorateur de fichiers de Nacre.
+- Impr. écran : la capture.  Windows + V : ce que tu as copié.
 
 Le dock se range quand une fenêtre passe dessous ou qu'une appli prend
 tout l'écran : mets la souris tout en bas de l'écran pour le faire revenir.
@@ -82,8 +90,9 @@ tout l'écran : mets la souris tout en bas de l'écran pour le faire revenir.
   EN CAS DE PROBLÈME
 ---------------------------------------------------------------------
 
-- Plus de barre des tâches du tout (après un plantage, ou si Nacre a
-  été fermé depuis le Gestionnaire des tâches) : double-clique sur
+- Si Nacre plante ou est fermé de force, la barre des tâches de Windows
+  revient toute seule en une seconde environ.
+- Si jamais elle ne revient pas : double-clique sur
   « Secours - remettre la barre Windows ».
   Sans ce dossier : Ctrl + Maj + Échap > « Exécuter une nouvelle tâche »
   > tape  explorer  > OK.
@@ -91,5 +100,6 @@ tout l'écran : mets la souris tout en bas de l'écran pour le faire revenir.
 - Les réglages sont dans  %APPDATA%\Nacre
   (le fichier erreurs.log aide à comprendre un souci).
 
-- Signaler un problème ou une idée : sur la page GitHub du projet,
-  onglet « Issues ».
+- Signaler un problème : Paramètres > Général > « Signaler un bug ».
+  Une page s'ouvre, déjà remplie (version, écran) ; rien n'est envoyé
+  sans toi. (Il faut un compte GitHub.)

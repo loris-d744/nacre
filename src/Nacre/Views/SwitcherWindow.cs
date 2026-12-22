@@ -210,7 +210,7 @@ public sealed class SwitcherWindow : Window
         _openStart = _moveStart = _clock.Elapsed.TotalMilliseconds;
         Tick(); // tout est en place avant la première image
         Show();
-        SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        PutInFront(_hwnd);
         foreach (var c in _cards) c.Tile = new LiveTile(_hwnd, c.Window.Handle);
         Animate(true);
         _watch.Start();

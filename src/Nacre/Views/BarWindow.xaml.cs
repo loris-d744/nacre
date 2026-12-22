@@ -195,6 +195,8 @@ public partial class BarWindow : Window
         if (Topmost == !full) return;
         Topmost = !full;
         if (full) SetWindowPos(_hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        else PutInFront(_hwnd);
+        Glass.SyncFloating(restack: true); // le flou suit tout de suite : il restait jusqu'à une seconde sur la vidéo
     }
 
     /// <summary>
@@ -206,8 +208,8 @@ public partial class BarWindow : Window
         if (_hwnd == IntPtr.Zero || FullScreen.OnPrimary) return;
         if ((GetWindowLongPtr(_hwnd, GWL_EXSTYLE).ToInt64() & 0x8 /* WS_EX_TOPMOST */) != 0) return;
         Topmost = true;
-        SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        Glass.SyncFloating();
+        PutInFront(_hwnd);
+        Glass.SyncFloating(restack: true);
     }
 
     // ------------------------------------------------------------ contenu : épinglées + ouvertes

@@ -32,7 +32,7 @@ public partial class BarWindow
     {
         bool on = Theme.Current.AutoHideCorners && !IsBarMode;
         foreach (var (dock, st) in new[] { (LeftDock, _leftState), (RightDock, _rightState) })
-            st.Covered = on && IsLoaded && dock.ActualWidth > 0 && (WindowUnder(ShownRect(dock, st)) || AppCoversScreen());
+            st.Covered = on && IsLoaded && dock.ActualWidth > 0 && (AppCoversScreen() || WindowUnder(ShownRect(dock, st)));
     }
 
     /// <summary>
@@ -41,7 +41,7 @@ public partial class BarWindow
     /// </summary>
     private void WatchCorners(CursorPoint c)
     {
-        bool menu = AnyMenuOpen();
+        bool menu = (_leftState.Covered || _rightState.Covered) && AnyMenuOpen(); // utile seulement si un petit dock peut se ranger
         int sh = GetSystemMetrics(SM_CYSCREEN);
         double k = VisualTreeHelper.GetDpi(this).DpiScaleX;
         Update(LeftDock, _leftState, menu);

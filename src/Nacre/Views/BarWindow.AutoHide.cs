@@ -50,6 +50,17 @@ public partial class BarWindow
     /// </summary>
     public bool AppCoversScreen()
     {
+        // Demandé plusieurs fois de suite (dock, puis chacun des petits docks) : une seule vérification suffit
+        long now = Environment.TickCount64;
+        if (now - _coversAt >= 40) (_coversAt, _covers) = (now, ReadCovers());
+        return _covers;
+    }
+
+    private long _coversAt = long.MinValue / 2;
+    private bool _covers;
+
+    private bool ReadCovers()
+    {
         var hwnd = GetForegroundWindow();
         // Clic sur le dock ou le bureau : on regarde l'appli qui était devant juste avant
         if (hwnd != IntPtr.Zero && GetWindowThreadProcessId(hwnd, out uint pid) != 0 && pid == Environment.ProcessId && !WindowTracker.IsOwn(hwnd)) hwnd = _lastForeground;

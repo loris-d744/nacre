@@ -58,6 +58,14 @@ internal static class NativeMethods
     public const uint SWP_NOMOVE = 0x0002;
     public const uint SWP_NOZORDER = 0x0004;
     public const uint SWP_NOACTIVATE = 0x0010;
+
+    /// <summary>
+    /// Met une fenêtre de Nacre devant toutes les autres. WPF donne à nos fenêtres une propriétaire invisible : sans
+    /// « NOOWNERZORDER », Windows veut la déplacer aussi et peut refuser <b>en répondant que c'est fait</b> (la barre restait
+    /// alors derrière le bureau après une vidéo en plein écran).
+    /// </summary>
+    public static void PutInFront(IntPtr hwnd, bool activate = false) =>
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | 0x0200 /* NOOWNERZORDER */ | (activate ? 0 : SWP_NOACTIVATE));
     public const uint SWP_SHOWWINDOW = 0x0040;
 
     public const int WM_WINDOWPOSCHANGING = 0x0046;

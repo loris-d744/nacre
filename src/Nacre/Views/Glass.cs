@@ -290,20 +290,20 @@ public class Glass : Grid
             if (w.TryGetTarget(out var g) && g._real != null) g.SyncReal(restack);
     }
 
-    private static int _followUntil;
+    private static long _followUntil;
 
     /// <summary>Suit les verres flottants image par image pendant une animation (le dock qui sort ou rentre).</summary>
     public static void Follow(int milliseconds)
     {
-        bool running = _followUntil > Environment.TickCount;
-        _followUntil = Math.Max(_followUntil, Environment.TickCount + milliseconds);
+        bool running = _followUntil > Environment.TickCount64;
+        _followUntil = Math.Max(_followUntil, Environment.TickCount64 + milliseconds);
         if (!running) CompositionTarget.Rendering += OnFollow;
     }
 
     private static void OnFollow(object? s, EventArgs e)
     {
         SyncFloating();
-        if (Environment.TickCount > _followUntil) { CompositionTarget.Rendering -= OnFollow; SyncFloating(); }
+        if (Environment.TickCount64 > _followUntil) { CompositionTarget.Rendering -= OnFollow; SyncFloating(); }
     }
 
     private bool _suspended;
