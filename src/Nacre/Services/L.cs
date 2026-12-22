@@ -17,6 +17,7 @@ public static class L
     };
 
     private static Dictionary<string, string> _map = new();
+    private static bool _hooked;
 
     /// <summary>Langue en cours : « fr », « en », « zh » ou « ru ».</summary>
     public static string Code { get; private set; } = "fr";
@@ -52,7 +53,8 @@ public static class L
     /// </summary>
     public static void HookUi()
     {
-        if (Code == "fr" || _map.Count == 0) return;
+        if (_hooked || Code == "fr" || _map.Count == 0) return;
+        _hooked = true;
         // « SizeChanged » arrive pour chaque élément quand il s'affiche, et de nouveau quand son texte change sa taille
         // (statut réseau, météo…). (« Loaded » ne prévient que les éléments qui l'écoutent eux-mêmes.)
         System.Windows.EventManager.RegisterClassHandler(typeof(System.Windows.FrameworkElement), System.Windows.FrameworkElement.SizeChangedEvent,

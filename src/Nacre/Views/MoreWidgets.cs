@@ -184,8 +184,8 @@ public sealed class AiUsageWidget : Widget
         foreach (var (id, label, needsKey, keyHint) in AiUsage.Sources)
         {
             var rb = new RadioButton { Style = chip, GroupName = "ai" + Config.Id, Content = label, IsChecked = id == picked, FontSize = 12 };
-            rb.Checked += (_, _) => { picked = id; keyRow.Visibility = needsKey ? Visibility.Visible : Visibility.Collapsed; hint.Text = keyHint + "\nLa clé reste sur ce PC (settings.json)."; };
-            if (id == picked) { keyRow.Visibility = needsKey ? Visibility.Visible : Visibility.Collapsed; hint.Text = keyHint + "\nLa clé reste sur ce PC (settings.json)."; }
+            rb.Checked += (_, _) => { picked = id; keyRow.Visibility = needsKey ? Visibility.Visible : Visibility.Collapsed; hint.Text = L.T(keyHint) + "\n" + L.T("La clé reste sur ce PC."); };
+            if (id == picked) { keyRow.Visibility = needsKey ? Visibility.Visible : Visibility.Collapsed; hint.Text = L.T(keyHint) + "\n" + L.T("La clé reste sur ce PC."); }
             choices.Children.Add(rb);
         }
         var ok = new Button { Style = (Style)Application.Current.Resources["GlassButton"], Content = T("OK"), Padding = new Thickness(16, 5, 16, 5), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };

@@ -69,6 +69,10 @@ public sealed class Settings
     /// <summary>Installe tout seul la dernière version publiée sur GitHub.</summary>
     public bool AutoUpdate { get; set; } = true;
 
+    /// <summary>Ce que la personne a déjà vu (voir <see cref="Welcome"/>) : null = vient d'une version sans accueil, vide = accueil
+    /// à montrer, sinon la version des dernières nouveautés montrées.</summary>
+    public string? Seen { get; set; }
+
     /// <summary>Langue de l'interface : « auto » (celle de Windows), « fr », « en », « zh » ou « ru ».</summary>
     public string Language { get; set; } = "auto";
 
@@ -133,13 +137,20 @@ public sealed class Settings
 
     // ------------------------------------------------------------------
 
-    public static string Folder { get; } = Path.Combine(
+    /// <summary>Copie de développement : NACRE_TEST_DOSSIER choisit un autre dossier de réglages, pour des essais sans toucher aux vrais.</summary>
+    private static readonly string? TestFolder = App.IsDevCopy && Environment.GetEnvironmentVariable("NACRE_TEST_DOSSIER") is { Length: > 0 } f ? f : null;
+
+    public static string Folder { get; } = TestFolder ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nacre");
 
     public static string CacheFolder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nacre", "cache");
 
     internal static string FilePath => Path.Combine(Folder, "settings.json");
+    /// <summary>La dernière version lue sans erreur : reprise si settings.json est abîmé (coupure de courant…).</summary>
+    private static string BackupOf(string path) => Path.ChangeExtension(path, ".secours.json");
+    /// <summary>Le fichier abîmé, mis de côté avant d'être remplacé.</summary>
+    private static string DamagedOf(string path) => Path.ChangeExtension(path, ".abime.json");
 
     /// <summary>
     /// Nacre s'appelait MonBureau : à la première ouverture, ses réglages (thème, widgets, dock, clé Steam…)
@@ -150,7 +161,7 @@ public sealed class Settings
         try
         {
             string old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MonBureau");
-            if (File.Exists(FilePath) || !File.Exists(Path.Combine(old, "settings.json"))) return;
+            if (TestFolder != null || File.Exists(FilePath) || !File.Exists(Path.Combine(old, "settings.json"))) return;
             Directory.CreateDirectory(Folder);
             foreach (var f in Directory.GetFiles(old))
                 File.Copy(f, Path.Combine(Folder, Path.GetFileName(f)), overwrite: false);
@@ -164,13 +175,33 @@ public sealed class Settings
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public static Settings Load()
+    public static Settings Load() => LoadFrom(FilePath);
+
+    /// <summary>Lit les réglages ; un fichier abîmé est mis de côté et la dernière bonne copie reprise.</summary>
+    internal static Settings LoadFrom(string path)
+    {
+        if (!File.Exists(path)) return new Settings();
+        if (Read(path) is { } s)
+        {
+            try { File.Copy(path, BackupOf(path), true); } catch { /* la copie n'est qu'une sécurité */ }
+            return s;
+        }
+        try { File.Copy(path, DamagedOf(path), true); } catch { }
+        return Read(BackupOf(path)) ?? new Settings();
+    }
+
+    /// <summary>null si le fichier n'existe pas ou n'est pas lisible.</summary>
+    private static Settings? Read(string path)
     {
         try
         {
-            if (File.Exists(FilePath))
+            if (File.Exists(path) && ReadText(path) is { } text)
             {
-                var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Options) ?? new Settings();
+                if (JsonSerializer.Deserialize<Settings>(text, Options) is not { } s) return null;
+                s.Theme ??= new();
+                s.Files ??= new();
+                s.Widgets ??= new();
+                s.Notifications ??= new();
                 // Notifications gardées du temps où l'appli s'appelait MonBureau
                 foreach (var n in s.Notifications) if (n.App == "MonBureau") n.App = "Nacre";
                 s.AdvancedOn ??= new();
@@ -186,8 +217,16 @@ public sealed class Settings
                 return s;
             }
         }
-        catch { /* fichier abîmé : on repart de zéro */ }
-        return new Settings();
+        catch { /* fichier abîmé */ }
+        return null;
+    }
+
+    /// <summary>Un antivirus ou une sauvegarde peut tenir le fichier un instant : on réessaie avant de le croire perdu.</summary>
+    private static string? ReadText(string path)
+    {
+        for (int i = 0; ; i++)
+            try { return File.ReadAllText(path); }
+            catch (IOException) when (i < 10) { Thread.Sleep(50); }
     }
 
     private readonly object _lock = new();

@@ -497,7 +497,7 @@ public static partial class SettingsWindow
     /// <summary>
     /// Aperçu d'une ambiance : le bureau en petit, avec son fond, son heure, un widget et le dock ou la barre en cours.
     /// </summary>
-    private static FrameworkElement AmbianceScene(ThemeSettings t, string? customWallpaper)
+    internal static FrameworkElement AmbianceScene(ThemeSettings t, string? customWallpaper)
     {
         var wp = PreviewWallpaper(customWallpaper, t);
         var accent = Theme.AccentOf(t);

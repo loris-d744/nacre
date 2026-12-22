@@ -37,6 +37,58 @@ public static class SelfTests
 
     public static IEnumerable<(string name, bool ok, string detail)> Run()
     {
+        yield return Check("Welcome_TourNewsOrNothing", () =>
+            Eq(Welcome.What(""), Welcome.Kind.Tour, "première fois") ?? Eq(Welcome.What(null), Welcome.Kind.News, "vient de la v1.3.2")
+            ?? Eq(Welcome.What("1.3"), Welcome.Kind.News, "ancienne") ?? Eq(Welcome.What("1.4"), Welcome.Kind.None, "déjà vu") ?? Eq(Welcome.What("1.5"), Welcome.Kind.None, "plus récent"));
+        yield return Check("Guardian_OnlyAfterACrash", () =>
+            Eq(Guardian.MustRecover(false, false), true, "plantage") ?? Eq(Guardian.MustRecover(true, false), false, "fermé normalement")
+            ?? Eq(Guardian.MustRecover(false, true), false, "un autre Nacre a pris la suite"));
+        yield return Check("BugReport_Url", () =>
+        {
+            var url = BugReport.Url(new("1.4", "Windows 11 25H2 (26300.1)", BugReport.ScreenText(3440, 1440, 120, 2), "Rétro & co", "Dock"));
+            var q = System.Web.HttpUtility.ParseQueryString(new Uri(url).Query);
+            return Eq(q["template"], "bug.yml", "modèle") ?? Eq(q["ecran"], "3440×1440, 125 %, 2 écrans", "écran") ?? Eq(q["ambiance"], "Rétro & co", "caractères spéciaux")
+                ?? Eq(q.Count, 6, "nombre de champs") ?? Eq(url.StartsWith("https://github.com/loris-d744/nacre/issues/new?"), true, "adresse")
+                ?? Eq(BugReport.ScreenText(1280, 720, 96, 1), "1280×720, 100 %", "un écran");
+        });
+        yield return Check("Settings_DamagedFileKeepsUserSettings", () =>
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "nacre-test-" + Guid.NewGuid().ToString("N")[..8]);
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var f = Path.Combine(dir, "settings.json");
+                File.WriteAllText(f, "{\"Language\":\"ru\",\"Theme\":{\"BarMode\":\"bar\"}}"); // fichier de la v1.3.2 : pas de « Seen »
+                var s = Settings.LoadFrom(f);
+                var err = Eq(s.Language, "ru", "lecture") ?? Eq(s.Seen, null, "vient d'avant l'accueil") ?? Eq(s.Theme.Menus, true, "nouveauté allumée") ?? Eq(s.Theme.BarMode, "bar", "réglage gardé");
+                File.WriteAllText(f, "{\"Language\":\"r"); // coupure de courant pendant l'écriture
+                s = Settings.LoadFrom(f);
+                err ??= Eq(s.Language, "ru", "fichier abîmé : dernière bonne copie") ?? Eq(File.Exists(Path.Combine(dir, "settings.abime.json")), true, "fichier abîmé mis de côté");
+                File.WriteAllText(f, "null");
+                err ??= Eq(Settings.LoadFrom(f).Language, "ru", "fichier vide");
+                File.WriteAllText(f, "{\"Theme\":null,\"Widgets\":null}");
+                return err ?? Eq(Settings.LoadFrom(f).Widgets.Count, 0, "listes absentes");
+            }
+            finally { Directory.Delete(dir, true); }
+        });
+        yield return Check("Translations_Complete", () =>
+        {
+            Dictionary<string, string> Read(string code)
+            {
+                using var st = typeof(SelfTests).Assembly.GetManifestResourceStream($"Nacre.Lang.{code}.json")!;
+                return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(st)!;
+            }
+            static string Slots(string t) => string.Join(",", System.Text.RegularExpressions.Regex.Matches(t, @"\{\d+").Select(m => m.Value).Distinct().Order());
+            var en = Read("en");
+            foreach (var code in new[] { "en", "zh", "ru" })
+            {
+                var map = Read(code);
+                if (en.Keys.FirstOrDefault(k => !map.ContainsKey(k)) is { } missing) return $"{code} : « {missing} » manque";
+                if (map.Keys.FirstOrDefault(k => !en.ContainsKey(k)) is { } extra) return $"{code} : « {extra} » en trop";
+                foreach (var (fr, t) in map) if (string.IsNullOrWhiteSpace(t) || Slots(fr) != Slots(t)) return $"{code} : « {fr} » mal traduit";
+            }
+            return null;
+        });
         yield return Check("Arrange_LeftCenterRight", () =>
         {
             var a = BarGrid.Arrange(new[] { It("A", "x", "left"), It("B", "x", "center", 0, 4), It("C", "x", "right", 1) }, Spans(), 40);

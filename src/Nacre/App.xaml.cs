@@ -91,7 +91,7 @@ public partial class App : Application
         L.HookUi();
         // Première installation : Nacre remplace la barre des tâches, il démarre donc avec Windows
         // (désactivable dans les paramètres). Le chemin est remis à jour à chaque lancement.
-        if (firstRun) { Settings.StartWithWindows = true; Settings.Save(); }
+        if (firstRun) { Settings.StartWithWindows = true; Settings.Seen = ""; Settings.Save(); }
         if (Settings.StartWithWindows) SetStartWithWindows(true);
         Library = new Library(Settings);
         Taskbar = new TaskbarService(Settings);
@@ -115,6 +115,7 @@ public partial class App : Application
         _quitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName);
         ThreadPool.RegisterWaitForSingleObject(_quitEvent, (_, _) => Dispatcher.BeginInvoke(Quit), null, -1, true);
 
+        Guardian.Start(); // si Nacre disparaît d'un coup, il remet la barre de Windows
         Taskbar.Hide();
         Tray.Start();
         // Le dock d'abord : il réserve sa place en bas de l'écran avant que le bureau ne pose ses widgets
@@ -176,6 +177,7 @@ public partial class App : Application
         _ = Notifications.StartAsync();
         if (!IsDevCopy || Updater.TestVersion != null) Updater.Start();
 
+        if (!e.Args.Any(TestModes.Contains)) StartWelcome();
         int cap = Array.IndexOf(e.Args, "--capture");
         if (cap >= 0 && cap + 1 < e.Args.Length) _ = RunCaptureAsync(e.Args[cap + 1]);
         int vit = Array.IndexOf(e.Args, "--vitrine");
@@ -501,6 +503,7 @@ public partial class App : Application
         try { Taskbar.Restore(); } catch (Exception ex) { Log(ex); }
         try { _bar?.RemoveAppBar(); } catch (Exception ex) { Log(ex); }
         try { _desktop?.AllowClose(); } catch { }
+        Guardian.Done(); // tout est remis : le gardien peut partir
         Shutdown();
     }
 

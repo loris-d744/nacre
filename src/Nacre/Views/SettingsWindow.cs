@@ -179,6 +179,7 @@ public static partial class SettingsWindow
         general.Children.Add(Card(T("Mises à jour"), null,
             LabeledRow("Mises à jour automatiques", "Nacre installe tout seul les nouvelles versions publiées.", updSwitch),
             updButtons));
+        general.Children.Add(BugCard(w));
         general.Children.Add(Card("Éléments masqués", "Les applis et les jeux que tu as masqués dans le panneau des applis.", unhide));
 
         // --- Onglet Jeux ---
@@ -265,6 +266,25 @@ public static partial class SettingsWindow
             w.ShowDialog();
         }
         return w;
+    }
+
+    /// <summary>« Signaler un bug » : montre ce qui sera déjà écrit, puis ouvre la page du projet. Rien n'est envoyé.</summary>
+    private static Border BugCard(Window w)
+    {
+        var i = BugReport.Collect();
+        var open = Ui.Button("Signaler un bug");
+        open.Margin = new Thickness(0, 10, 0, 0);
+        open.HorizontalAlignment = HorizontalAlignment.Left;
+        open.Click += (_, _) =>
+        {
+            if (!BugReport.Open()) MessageBox.Show(w, T("Impossible d'ouvrir le navigateur."), "Nacre");
+        };
+        return Card("Un problème ?", "Ouvre dans ton navigateur la page du projet, avec un message à compléter. Rien n'est envoyé tant que tu ne l'envoies pas toi-même (il faut un compte GitHub gratuit).",
+            new TextBlock
+            {
+                Text = T("Déjà rempli : Nacre {0} · {1} · écran {2} · ambiance {3} · mode {4}", i.Nacre, i.Windows, i.Screen, T(i.Ambiance), T(i.Mode)),
+                FontSize = 12, Foreground = DimText, TextWrapping = TextWrapping.Wrap,
+            }, open);
     }
 
     // =================================================================== Applis du dock

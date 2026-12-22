@@ -1,0 +1,44 @@
+name: Signaler un bug / Report a bug
+description: Quelque chose ne marche pas dans Nacre / Something is broken in Nacre
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Ce message sera **public** : n'y mets rien de personnel (nom, adresse, clé Steam, capture avec tes conversations…).
+        Thank you! This message will be **public**: please leave out anything personal.
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Que se passe-t-il ? / What happens?
+      placeholder: "Exemple : le dock ne ressort plus après un jeu en plein écran."
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Comment le refaire ? / How to reproduce it?
+      placeholder: |
+        1. J'ouvre…
+        2. Je clique sur…
+        3. …
+  - type: input
+    id: nacre
+    attributes:
+      label: Version de Nacre / Nacre version
+  - type: input
+    id: windows
+    attributes:
+      label: Version de Windows / Windows version
+  - type: input
+    id: ecran
+    attributes:
+      label: Écran (taille et échelle) / Screen (size and scale)
+  - type: input
+    id: ambiance
+    attributes:
+      label: Ambiance / Theme
+  - type: input
+    id: mode
+    attributes:
+      label: Dock ou barre / Dock or bar
