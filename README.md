@@ -263,7 +263,8 @@ Mesuré sur la v1.4. C'est un **ordre de grandeur** : il change selon le PC, l'�
 
 - Le point faible : **la mémoire pendant les captures d'écran**. Elle ne s'accumule pas (après 8 captures de plus, elle est
   redescendue à 585 Mo), mais elle met du temps à être rendue.
-- Au repos, une mesure sur trois est montée à 6,5 % d'un cœur pendant 45 secondes, puis c'est revenu à la normale.
+- Au repos, une mesure sur trois est montée à 6,5 % d'un cœur : la première, sans doute parce que la fenêtre « Nouveautés » était
+  affichée. Les suivantes sont revenues à la normale.
 - Copier 20 000 petits fichiers prend autant de temps que dans Windows (45 s contre 47 s) : c'est le même moteur.
 - Le zip pèse 70 Mo, et Nacre 183 Mo une fois installé (.NET compris).
 

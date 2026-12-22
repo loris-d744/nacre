@@ -261,6 +261,12 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - Les applis ouvertes de l'utilisateur apparaissent dans les captures (titres, conversations) : ne garder dans le dépôt
   que des recadrages vérifiés.
 
+- **Deux dossiers de réglages** : ce que Claude lit et écrit dans `%APPDATA%\Nacre` et `%LOCALAPPDATA%\Nacre` est une copie privée de l'appli
+  Claude (`Packages\Claude_…\LocalCache`). Un Nacre lancé par Claude s'en sert aussi ; celui lancé par `schtasks` utilise les vrais. Pour
+  regarder les vrais (jamais la clé Steam) : un petit script lancé dans le panneau Terminal (`run_in_terminal`).
+- Mise à jour automatique : le plus sûr est de remettre l'ancienne version à sa place, de la lancer par `schtasks` et d'attendre 2 minutes.
+  Avec `NACRE_VERSION_TEST` sur une copie qui remplace la version installée, la nouvelle hérite de la variable et se réinstalle en boucle.
+
 ### Outils
 - Perl sur des fichiers en CRLF : utiliser `\r?\n` ; choisir un délimiteur comme `q|…|` quand le code
   contient `~` ou des accolades.
