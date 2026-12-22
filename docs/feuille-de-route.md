@@ -42,7 +42,7 @@
 | 5 | **Animations des fenêtres** | Ouverture, fermeture, réduction vers le dock ; effets poussés dans les options avancées | Fait et optimisé (21/12/2026, pas encore publié) |
 | 6 | **Volume, luminosité, capture, presse-papiers** | Indicateurs à l'écran, outil de capture, historique du presse-papiers | Fait et optimisé (22/12/2026, pas encore publié) |
 | 7 | **Explorateur de fichiers** | Fenêtre de fichiers Nacre : navigation, aperçus, onglets, opérations sûres (corbeille, annulation) | Fait et optimisé (22/12/2026, pas encore publié) |
-| 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | Fait (passe d'optimisation à faire une fois validée) |
+| 8 | **Menus clic droit** | Menus au style Nacre sur le bureau et dans l'explorateur Nacre ; ailleurs, seulement ce que Windows permet | Fait |
 | 9 | **Assemblage final** | Premier lancement « nouveau PC », cohérence de l'ensemble, légèreté, vérification de tous les interrupteurs | À faire |
 
 **Dépendances :** la 1 passe avant toutes les autres ; la 3 réutilise la vue d'ensemble de la 2 ; la 5 vient après la 4 ;
@@ -404,8 +404,17 @@ descend et s'efface) et trois **options avancées** éteintes par défaut : « E
 - **Pas vérifié** : petit écran et écran agrandi (125 %, 150 %), plusieurs écrans, changer d'ambiance ou de fond depuis le menu du bureau,
   ouvrir un fichier par « Ouvrir avec », envoi réel par « Partager », menus des widgets et de l'île (même dessin, pas ouverts un par un),
   extensions d'antivirus ou de OneDrive.
-- **Limites** : un menu ouvert à la souris ne réagit pas à Début et Fin tant qu'une flèche n'a pas choisi une ligne ; le premier
-  « Autres applis » met 0,4 à 0,9 s à se remplir.
+- **Limites** : un menu ouvert à la souris ne réagit pas à Début et Fin tant qu'une flèche n'a pas choisi une ligne ; « Autres applis »
+  met 0,4 à 0,5 s à se lire (Windows charge alors les autres applis), en partie avant que le sous-menu s'ouvre.
+- **Passe d'optimisation (22/12/2026)**, même scénario avant → après, version publiée (pas la copie de debug), 3440×1440 (processeur
+  consommé par Nacre ; avant : moyenne de deux séries, après : une série) : 15 ouvertures du menu d'un fichier 1,50 → 1,11 s ;
+  10 du menu du bureau 0,67 → 0,48 s ; 5 « Autres applis » 1,18 → 0,81 s ; 5 « Ouvrir avec » 0,78 → 0,58 s ; repos et flèches inchangés
+  (dans le bruit). Mémoire privée à la fin 319-330 → 309 Mo (~285 Mo au démarrage). Attente entre le survol d'« Autres applis » et ses
+  lignes : 0,92 → 0,57 s, dont ~0,4 s de délai normal de Windows avant d'ouvrir un sous-menu (6 essais chacun, écarts < 30 ms). Moyens :
+  le menu est une image toute faite pendant son apparition (`BitmapCache`, l'ombre n'est plus recalculée) ; la lecture commence dès
+  qu'on s'arrête sur la ligne (`Menus.Soon`, 60 ms).
+- **Ce qui ne s'améliore pas** : la lecture elle-même (~0,46 s pour un fichier, dont 0,05 s de démarrage du petit programme ; le reste, ce
+  sont les extensions chargées par Windows). Compiler Nacre d'avance (ReadyToRun) n'y change rien et ajoute 70 Mo : écarté.
 - **Pour la tâche 9** : partir de `Menus` pour tout menu, et de `--menus` pour en vérifier l'aspect. Si le verrouillage Nacre se
   fait, fermer d'abord les menus ouverts : ils passent devant les autres fenêtres.
 - **À la prochaine version** : présenter les menus dans le `README.md`.

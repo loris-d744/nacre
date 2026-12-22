@@ -91,6 +91,21 @@ public static class Menus
         };
     }
 
+    /// <summary>Appelle <paramref name="act"/> une fois, dès qu'on s'arrête sur cette ligne : son sous-menu s'ouvrira sans doute.</summary>
+    public static void Soon(this MenuItem sub, Action act)
+    {
+        bool done = false;
+        async void Check()
+        {
+            await Task.Delay(60); // pas pour une souris qui ne fait que passer
+            if (done || !sub.IsHighlighted) return;
+            done = true;
+            act();
+        }
+        sub.MouseEnter += (_, _) => Check();
+        sub.GotKeyboardFocus += (_, _) => Check();
+    }
+
     /// <summary>Ouvre un menu à la souris ou, au clavier, à l'endroit donné de <paramref name="target"/>.</summary>
     public static void Show(this ContextMenu menu, UIElement target, Rect? at = null)
     {
@@ -143,7 +158,11 @@ public static class Menus
         var scale = new ScaleTransform(1, 1);
         root.RenderTransformOrigin = new Point(x, y);
         root.RenderTransform = scale;
-        Motion.Scale(scale, Motion.Settle, 1, from: 0.93);
+        // Le temps du mouvement, le menu est une image toute faite (sinon son ombre est recalculée à chaque image)
+        var still = new BitmapCache(VisualTreeHelper.GetDpi(root).DpiScaleX);
+        root.CacheMode = still;
+        Motion.Run(scale, ScaleTransform.ScaleXProperty, Motion.Settle, 1, from: 0.93, then: () => { if (root.CacheMode == still) root.CacheMode = null; });
+        Motion.Run(scale, ScaleTransform.ScaleYProperty, Motion.Settle, 1, from: 0.93);
     }
 
     private static void FocusFirst(ItemsControl menu)

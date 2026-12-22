@@ -117,19 +117,21 @@ public static class FileMenu
     {
         var sub = menu.Sub("Autres applis", "\uE71D");
         var paths = c.Paths;
-        ShellMenu? shell = null;
+        Task<(ShellMenu menu, List<ShellMenuNode> items)?>? reading = null;
         bool closed = false;
         // Après le clic éventuel sur une ligne, qui arrive une fois le menu refermé
-        menu.Closed += (_, _) => menu.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => { closed = true; shell?.Dispose(); shell = null; });
+        menu.Closed += (_, _) => menu.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => { closed = true; _ = Leave(); });
+        async Task Leave() { if (reading != null && await reading is { } r) r.menu.Dispose(); }
+        // La lecture prend ~0,4 s (Windows charge les autres applis) : elle commence dès qu'on arrive sur la ligne, avant le sous-menu
+        sub.Soon(() => { if (!closed) reading ??= ShellMenu.ReadAsync(c.Folder, paths); });
         sub.Fill(async () =>
         {
-            var read = await ShellMenu.ReadAsync(c.Folder, paths);
-            shell = read?.menu;
-            if (closed) { shell?.Dispose(); return; }
+            var read = await (reading ??= ShellMenu.ReadAsync(c.Folder, paths));
+            if (closed) return;
             // Le sous-menu « Ouvrir avec » n'a pas de nom interne : il se reconnaît à son texte
             var known = new[] { T("Ouvrir avec"), "Ouvrir avec", "Open with" };
             var others = MenuMath.Others(read?.items ?? new(), n => n.Sub != null && known.Contains(MenuMath.Label(n.Text).text.Replace("_", "").TrimEnd('.', '…'), StringComparer.CurrentCultureIgnoreCase));
-            Put(sub, others, id => shell?.Run(id));
+            Put(sub, others, id => read?.menu.Run(id));
             if (read == null) sub.Items.Add(new MenuItem { Header = T("Windows ne répond pas."), IsEnabled = false });
             sub.Line();
             sub.Add("Menu complet de Windows", "\uE712", () => ShellMenu.Show(c.Folder, paths), paths.Count > 0 ? "Maj+clic droit" : null);
