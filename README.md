@@ -335,7 +335,7 @@ La recherche des mises à jour se coupe dans **Paramètres > Général > Mises �
   (to check for updates; can be turned off). Nothing else leaves your PC.
 
 Licence : [MIT](LICENSE). Les photos des fonds d'écran gardent la leur : voir [leurs origines](src/Nacre/Assets/Fonds/ORIGINES.md)
-(photos Unsplash. Forêt : Dan Otis ; Océan : Marcos Paulo Prado ; Désert : Mikk Tõnissoo ; Cosmos : Alex, @alexlanting).
+(photos Unsplash. Forêt : Dan Otis ; Océan : tayla maurici ; Désert : Shane Wilson ; Cosmos : télescope James Webb, NASA, ESA, CSA, STScI).
 
 ---
 

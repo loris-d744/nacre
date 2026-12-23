@@ -546,7 +546,7 @@ public static partial class SettingsWindow
                 "Aurore" => "Ciel violet et turquoise, formes très rondes, mouvements lents.",
                 "Rétro" => "Les années 2000 : ciel bleu, colline verte, verre brillant.",
                 "Forêt" => "Sous-bois sombre, lumière douce, verre mousse arrondi.",
-                "Océan" => "Sous la surface : bleu profond, verre d'eau très rond, mouvements lents.",
+                "Océan" => "En pleine mer : bleu nuit, verre d'eau très rond, mouvements lents.",
                 "Désert" => "Dunes au crépuscule, verre sable clair, textes noirs.",
                 "Cosmos" => "Nuit étoilée, verre sombre bleu glacé, mouvements nets.",
                 _ => "",

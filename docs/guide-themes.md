@@ -64,7 +64,9 @@ Ne pas mettre dans une ambiance les réglages des listes `NotStyle` et `LayoutPr
   dans `src/Nacre/Assets/Fonds/ORIGINES.md` (nom, comment elle a été faite, licence). Pas de marque, de logo, de personnage connu, ni
   de fond d'écran de Windows, d'Apple ou d'un jeu.
 - **Taille** : **au moins 3440 de large** (l'écran de l'utilisateur) et 1440 de haut, avec de vrais détails : une petite image agrandie
-  est floue. En `.jpg`, **1,5 Mo au plus** : elle est rangée dans le programme.
+  est floue. En `.jpg`, **2 Mo au plus** : elle est rangée dans le programme.
+- **Netteté** : regarder l'image en taille réelle (100 %) avant de la choisir. Une grande photo peut être floue ou granuleuse : partir de
+  l'original (`?q=95&fm=jpg` sur Unsplash) et le réduire, jamais d'une petite version.
 - **Cadrage** : l'image remplit l'écran, ce qui dépasse est coupé, le milieu reste. Elle doit marcher en 16:9 **et** en 21:9 : rien
   d'important près des bords.
 - **Lisibilité** : l'heure s'affiche en haut au milieu, les widgets et le dock par-dessus. Prévoir des zones calmes, sans texte.
