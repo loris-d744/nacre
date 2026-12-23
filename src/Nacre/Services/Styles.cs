@@ -128,6 +128,15 @@ public static class Styles
                 Backdrop = "retro", Motion = "sharp",
             },
         },
+        new()
+        {
+            Name = "Forêt", Scope = StyleScope.Look, Theme = new()
+            {
+                Accent = "#4CA46B", Surface = "glass", Blur = 42, Clarity = 0.58, Darkness = 0.22, ColorTint = 0.24, Rim = 0.72, Roundness = 1.15, Shadow = 0.55,
+                UiFont = "Segoe UI", ClockFont = "Palatino Linotype", ClockWeight = "Normal", ClockSize = 158, ClockColor = "#EDF5EC",
+                Backdrop = "foret", Motion = "soft",
+            },
+        },
     };
 
     /// <summary>L'ambiance ou la disposition en cours, d'après les réglages (null si l'utilisateur a retouché quelque chose).</summary>

@@ -545,6 +545,7 @@ public static partial class SettingsWindow
                 "Nacre" => "Verre clair sur ton fond d'écran, léger rebond.",
                 "Aurore" => "Ciel violet et turquoise, formes très rondes, mouvements lents.",
                 "Rétro" => "Les années 2000 : ciel bleu, colline verte, verre brillant.",
+                "Forêt" => "Sous-bois sombre, lumière douce, verre mousse arrondi.",
                 _ => "",
             }));
         panel.Children.Add(ambiances);
