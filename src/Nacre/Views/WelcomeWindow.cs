@@ -210,7 +210,7 @@ public static class WelcomeWindow
         var right = new StackPanel { Width = 340, Margin = new Thickness(20, 0, 0, 0) };
         var rows = new[]
         {
-            ("\uE790", T("Trois ambiances"), T("Nacre, Aurore et Rétro : tout le look change d'un clic.")),
+            ("\uE790", T("Des ambiances toutes prêtes"), T("Couleurs, verre, police et fond : tout le look change d'un clic.")),
             ("\uE7C4", T("Fenêtres"), T("Alt + Tab et vue d'ensemble de Nacre, zones de rangement, animations.")),
             ("\uE8A9", T("Bureaux virtuels"), T("Ctrl + Windows + ← ou → pour passer de l'un à l'autre.")),
             ("\uE8B7", T("Explorateur de fichiers"), T("Windows + E : onglets, deux volets, aperçu avec Espace.")),

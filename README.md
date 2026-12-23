@@ -41,7 +41,7 @@ Tout est retiré et la barre des tâches Windows revient. Le mode d'emploi compl
 La plus grosse mise à jour de Nacre : presque toute l'interface de Windows change de tête. Tes réglages sont gardés,
 et chaque nouveauté a son interrupteur dans les paramètres.
 
-- **Ambiances** : d'un clic, tout change ensemble (couleurs, verre, police, animations, fond). Trois sont prêtes (Nacre, Aurore, Rétro),
+- **Ambiances** : d'un clic, tout change ensemble (couleurs, verre, police, animations, fond). Quatre sont prêtes (Nacre, Aurore, Rétro, Forêt),
   et tu peux toujours enregistrer et partager les tiennes.
 - **Explorateur de fichiers de Nacre** (**Windows + E**) : onglets, favoris, grille ou liste, aperçu avec **Espace**,
   copie avec avancement et **Ctrl + Z** pour annuler. L'Explorateur de Windows reste là si tu le préfères.
@@ -334,7 +334,8 @@ La recherche des mises à jour se coupe dans **Paramètres > Général > Mises �
   if you give it an API key), Open-Meteo (the city you chose, for the Weather widget) and this GitHub page
   (to check for updates; can be turned off). Nothing else leaves your PC.
 
-Licence : [MIT](LICENSE).
+Licence : [MIT](LICENSE). Les photos des fonds d'écran gardent la leur : voir [leurs origines](src/Nacre/Assets/Fonds/ORIGINES.md)
+(Forêt : photo de Dan Otis sur Unsplash).
 
 ---
 
