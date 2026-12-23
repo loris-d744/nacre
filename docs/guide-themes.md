@@ -22,7 +22,7 @@ ensemble, d'un clic. La mécanique est prête ; ce guide dit comment en ajouter 
        Name = "Forêt", Scope = StyleScope.Look, Theme = new()
        {
            Accent = "#4FA56B", Surface = "glass", Blur = 40, Clarity = 0.6, Darkness = 0.15, ColorTint = 0.25, Rim = 0.7, Roundness = 1.1, Shadow = 0.5,
-           UiFont = "Segoe UI", ClockFont = "Georgia", ClockWeight = "Normal", ClockSize = 160, ClockColor = "#F2F7EE",
+           UiFont = "Segoe UI", ClockFont = "Palatino Linotype", ClockWeight = "Normal", ClockSize = 160, ClockColor = "#F2F7EE",
            Backdrop = "foret", Motion = "soft",
        },
    },
@@ -62,7 +62,8 @@ Ne pas mettre dans une ambiance les réglages des listes `NotStyle` et `LayoutPr
 - **Licence** : seulement des images générées pour Nacre, ou libres de droits pour un projet public sous licence MIT. Noter leur origine
   dans `src/Nacre/Assets/Fonds/ORIGINES.md` (nom, comment elle a été faite, licence). Pas de marque, de logo, de personnage connu, ni
   de fond d'écran de Windows, d'Apple ou d'un jeu.
-- **Taille** : au moins 3440 × 1440 si possible (l'écran de l'utilisateur), en `.jpg`, **1,5 Mo au plus** : elle est rangée dans le programme.
+- **Taille** : **au moins 3440 de large** (l'écran de l'utilisateur) et 1440 de haut, avec de vrais détails : une petite image agrandie
+  est floue. En `.jpg`, **1,5 Mo au plus** : elle est rangée dans le programme.
 - **Cadrage** : l'image remplit l'écran, ce qui dépasse est coupé, le milieu reste. Elle doit marcher en 16:9 **et** en 21:9 : rien
   d'important près des bords.
 - **Lisibilité** : l'heure s'affiche en haut au milieu, les widgets et le dock par-dessus. Prévoir des zones calmes, sans texte.
@@ -89,7 +90,8 @@ src\Nacre\bin\Debug\net8.0-windows10.0.19041.0\Nacre.exe --ambiances captures-es
 schtasks /run /tn Nacre
 ```
 
-À regarder : le texte reste lisible partout (volets, menus, fichiers, notifications), l'heure se détache du fond, le verre se distingue du
+À regarder : les chiffres de l'heure ne touchent pas la date (ceux de Georgia et de Constantia descendent sous la ligne : à éviter), le
+texte reste lisible partout (volets, menus, fichiers, notifications), l'heure se détache du fond, le verre se distingue du
 fond. Ne pas ajouter ces photos au dépôt : elles peuvent montrer des noms d'applis.
 
 ## Ce qu'il ne faut pas toucher

@@ -430,7 +430,7 @@ public sealed partial class FilesWindow
         foreach (var w in Files.Windows) { w.MarkCut(w._tab.All); w._view.Redraw(); }
     }
 
-    public static bool CanPaste { get { try { return Clipboard.ContainsFileDropList(); } catch (COMException) { return false; } } }
+    public static bool CanPaste { get { try { return Incoming.Has(Clipboard.GetDataObject()); } catch (COMException) { return false; } } }
 
     public void Paste()
     {
@@ -441,9 +441,11 @@ public sealed partial class FilesWindow
         try
         {
             var data = Clipboard.GetDataObject();
-            from = Dropped(data);
+            var what = Incoming.From(data);
+            if (what.NeedsSaving) { SaveInto(data!, what, _tab.Path); return; }
+            from = what.Paths;
             var bytes = new byte[4];
-            move = data?.GetData("Preferred DropEffect") is MemoryStream m && m.Read(bytes, 0, 4) == 4 && (BitConverter.ToInt32(bytes) & 2) != 0 && (BitConverter.ToInt32(bytes) & 1) == 0;
+            move = data?.GetData("Preferred DropEffect") is MemoryStream m && m.Read(bytes, 0, 4) == 4 && (BitConverter.ToInt32(bytes) & 2) != 0 && (BitConverter.ToInt32(bytes) & 1) == 0 && !what.Virtual;
         }
         catch (COMException) { Say(T("Le presse-papiers est occupé : réessaie.")); return; }
         if (from.Count == 0) return;
@@ -464,7 +466,7 @@ public sealed partial class FilesWindow
 
     // ------------------------------------------------------------ glisser-déposer
 
-    private static List<string> Dropped(IDataObject? data) => data?.GetDataPresent(DataFormats.FileDrop) == true && data.GetData(DataFormats.FileDrop) is string[] f ? f.Where(p => p.Length > 0).ToList() : new();
+    private static List<string> Dropped(IDataObject? data) => Incoming.From(data).Paths;
 
     private void StartDrag()
     {
@@ -492,8 +494,11 @@ public sealed partial class FilesWindow
 
     private static (FileRules.Drop what, List<string> from) Plan(DragEventArgs e, string target)
     {
-        var from = Dropped(e.Data);
-        if (Zips.Contains(target)) return (FileRules.Drop.None, from);
+        var data = Incoming.From(e.Data);
+        var from = data.Paths;
+        if (target.Length == 0 || Zips.Contains(target)) return (FileRules.Drop.None, from);
+        // Pas encore sur le disque (zip ouvert dans Windows, téléphone, mail) : toujours une copie
+        if (data.Virtual) return ((e.AllowedEffects & DragDropEffects.Copy) != 0 && data.Count > 0 && Directory.Exists(target) ? FileRules.Drop.Copy : FileRules.Drop.None, from);
         bool ctrl = (e.KeyStates & DragDropKeyStates.ControlKey) != 0, shift = (e.KeyStates & DragDropKeyStates.ShiftKey) != 0;
         var what = FileRules.DropEffect(from, target, ctrl, shift);
         if (what == FileRules.Drop.Move && (e.AllowedEffects & DragDropEffects.Move) == 0) what = FileRules.Drop.Copy;
@@ -526,9 +531,22 @@ public sealed partial class FilesWindow
         // « Copie » même pour un déplacement : c'est nous qui déplaçons ; répondre « Déplacement » dirait à l'autre appli d'effacer ses originaux
         e.Effects = what == FileRules.Drop.None ? DragDropEffects.None : DragDropEffects.Copy & e.AllowedEffects;
         if (what == FileRules.Drop.None) return;
+        if (Incoming.From(e.Data) is { NeedsSaving: true } coming) { SaveInto(e.Data, coming, target); return; }
         bool move = what == FileRules.Drop.Move;
         // Après le retour de l'évènement : l'appli d'où ça vient n'attend pas la fin de la copie
         Dispatcher.BeginInvoke(() => Do(() => move ? FileOps.Move(_hwnd, from, target) : FileOps.Copy(_hwnd, from, target), Told(move, from.Count)));
+    }
+
+    /// <summary>Pièce jointe, image d'un navigateur… : l'autre appli donne le contenu maintenant, puis Windows le range comme une copie.</summary>
+    private void SaveInto(IDataObject data, Incoming coming, string target)
+    {
+        List<string> saved;
+        var before = Mouse.OverrideCursor;
+        Mouse.OverrideCursor = Cursors.Wait;
+        try { saved = coming.Save(data); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException or InvalidCastException) { Say(T("Impossible de prendre ce fichier : enregistre-le depuis son appli.")); return; }
+        finally { Mouse.OverrideCursor = before; }
+        if (saved.Count > 0) Dispatcher.BeginInvoke(() => Do(() => FileOps.Copy(_hwnd, saved, target), Told(false, saved.Count)));
     }
 
     /// <summary>Un bouton (favori, disque, morceau d'adresse) qui accepte les fichiers qu'on y dépose.</summary>

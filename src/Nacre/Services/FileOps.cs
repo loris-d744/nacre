@@ -159,11 +159,15 @@ public static class FileOps
             // Les noms déjà là avant : ce qui les remplace ou s'y fond ne pourra pas être défait
             var before = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (target != null && kind is UndoKind.Copy or UndoKind.Move)
+            {
+                // Venus d'un zip ou d'un téléphone : le nom d'arrivée ne se devine pas toujours, tout ce qui est déjà là compte
+                if (paths.Any(p => !Path.Exists(p)) && Directory.Exists(target)) before.UnionWith(Directory.EnumerateFileSystemEntries(target!));
                 foreach (var p in paths)
                 {
                     var there = Path.Combine(target!, Path.GetFileName(FileRules.Clean(p)));
                     if (File.Exists(there) || Directory.Exists(there)) before.Add(there);
                 }
+            }
             op.SetOperationFlags(flags);
             if (owner != IntPtr.Zero) op.SetOwnerWindow(owner);
             op.Advise(sink, out uint cookie);
@@ -200,7 +204,7 @@ public static class FileOps
         private int Note(IShellItem? item, IShellItem? created, int hr)
         {
             if (hr < 0) { if (hr is not (unchecked((int)0x80270000) or unchecked((int)0x800704C7)) && Error == 0) Error = hr; return 0; }
-            var from = item == null ? "" : FileRules.Clean(PathOf(item) ?? "");
+            var from = item == null ? "" : FileRules.Clean(PathOf(item) ?? NameOf(item) ?? "");
             if (item != null && !Wanted.Contains(from)) return 0;
             Done.Add((from, PathOf(created) ?? ""));
             return 0;

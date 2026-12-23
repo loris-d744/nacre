@@ -55,7 +55,7 @@ menu arrêter/redémarrer plein écran. Plusieurs écrans et thème clair : voir
 
 - **Corrigé** : éclairage nocturne invisible ; luminosité qui restait parfois bloquée jusqu'au redémarrage de Nacre.
 - **Explorateur** : les zip s'ouvrent dans Nacre (lecture, copie, « Tout extraire ») ; tri par date vraiment chronologique, « Date d'ajout »,
-  « Utiliser pour tous les dossiers ».
+  « Utiliser pour tous les dossiers ». On peut y glisser ou coller ce qui vient d'un zip ouvert dans Windows, ou une pièce jointe.
 - **Luminosité** : molette sur la ligne des réglages rapides, luminosité selon l'heure (éteinte au départ), plusieurs écrans ensemble.
 - **Thèmes** : confiés à Gemini (`AGENTS.md`, `docs/guide-themes.md`) ; un fond peut maintenant être une image.
 

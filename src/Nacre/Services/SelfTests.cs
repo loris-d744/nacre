@@ -1149,6 +1149,17 @@ public static class SelfTests
             ?? Eq(Zips.SafePath("/etc/x"), null, "racine") ?? Eq(Zips.SafePath("C:/x"), null, "disque") ?? Eq(Zips.SafePath("a/b:c?.txt"), @"a\b_c_.txt", "signes interdits")
             ?? Eq(Zips.SafePath("a./con.txt"), @"a\_con.txt", "noms réservés"));
         yield return Check("Zip_ReadExtract", () => ZipTest());
+        yield return Check("Drop_Names", () =>
+        {
+            // Trois fichiers annoncés par une autre appli : un normal, un qui cherche à sortir du dossier, un dossier ; et un compte faux
+            var b = new byte[4 + 3 * 592];
+            b[0] = 200;
+            void Put(int i, string name) => System.Text.Encoding.Unicode.GetBytes(name).CopyTo(b, 4 + i * 592 + 72);
+            Put(0, "été.txt"); Put(1, @"..\dehors.txt"); Put(2, "dossier");
+            b[4 + 2 * 592] = 4; b[4 + 2 * 592 + 36] = 0x10;
+            var n = Incoming.Names(b);
+            return Eq(string.Join("|", n.Select(x => x ?? "-")), "été.txt|-|-", "noms") ?? Eq(Incoming.Names(new byte[2]).Count, 0, "trop court");
+        });
         yield return Check("Files_Operations", () => FileOpsTest());
         foreach (var t in MenuTests()) yield return t;
         yield return Check("Lang_SameKeys", () =>
@@ -1249,6 +1260,9 @@ public static class SelfTests
             string part = Path.Combine(root, "part");
             var tops = Zips.Extract(zip, new[] { @"été\sous" }, part);
             if (tops is not [var top] || top != Path.Combine(part, "sous") || !File.Exists(Path.Combine(top, "b.txt"))) return "un seul dossier";
+            var temp = Zips.ToTemp(new[] { zip + @"\lisez.txt", zip + @"\été" });
+            if (temp.Count != 2 || !temp.Any(t => File.Exists(t) && File.ReadAllText(t) == "bonjour") || !temp.Any(t => File.Exists(Path.Combine(t, "a.txt")))) return "copie hors du zip";
+            Directory.Delete(Path.GetDirectoryName(temp[0])!, true);
             File.WriteAllText(Path.Combine(root, "faux.zip"), "pas un zip");
             return FileReader.Read(Path.Combine(root, "faux.zip"), false).Problem == null ? "zip abîmé" : null;
         }
