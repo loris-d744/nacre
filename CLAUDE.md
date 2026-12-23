@@ -127,7 +127,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.4** (fin du projet « un nouveau PC » : ambiances, fichiers, Alt+Tab, bureaux, menus, capture, gardien…). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 93/93`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 94/94`.
 - **Grand projet terminé** (tâches 1 à 9) : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
@@ -240,6 +240,8 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   `GetDIBits` (`ShellIcons.Upright`), sinon elles sont à l'envers.
 - Cadre de verre (`GlassFrameThickness = -1`) : les boutons de Windows se voient derrière les nôtres, d'où `WS_SYSMENU` retiré.
 - Nos propres fenêtres se cachent par `DWMWA_CLOAK` (permis sur les nôtres), pas par `WS_EX_LAYERED` (WPF l'enlève).
+- Glisser ou coller **vers** Nacre : toujours lire par `Incoming` (`Services/Incoming.cs`), jamais `DataFormats.FileDrop` seul. Un zip ouvert dans
+  Windows, un téléphone ou un mail n'annoncent pas de `FileDrop` : ils étaient refusés. Essai : `NACRE_TEST_FICHIERS_DEPOTS=1` (vraie souris comprise).
 - Dans un zip, `FileEntry.InZip` est vrai et le chemin (`x.zip\dossier\a.txt`) n'existe pas sur le disque : passer par `Zips` avant de le
   donner à Windows, et `FileReader.Exists` au lieu de `Directory.Exists`. Noms de fichiers toujours filtrés par `Zips.SafePath`.
 - Essais : toujours dans un dossier créé pour ça, jamais sur les fichiers de l'utilisateur. Copie de debug : `NACRE_TEST_FICHIERS` (voir

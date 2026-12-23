@@ -1013,5 +1013,6 @@
    "Ouvrir dans Windows" : "在 Windows 中打开",
    "On ne peut rien ajouter dans un zip." : "无法向 zip 中添加内容。",
    "Pour sortir un dossier ou un gros fichier : copie-le, ou « Tout extraire »." : "要取出文件夹或大文件：请复制，或使用“全部解压”。",
-   "Impossible de sortir ce fichier du zip." : "无法从 zip 中取出此文件。"
+   "Impossible de sortir ce fichier du zip." : "无法从 zip 中取出此文件。",
+   "Impossible de prendre ce fichier : enregistre-le depuis son appli." : "无法获取此文件：请从其应用中保存。"
 }

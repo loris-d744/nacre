@@ -83,6 +83,43 @@ internal static class ShellFiles
         finally { Marshal.FreeCoTaskMem(p); }
     }
 
+    /// <summary>Le nom complet que Windows sait relire, même pour ce qui n'est pas sur le disque (l'intérieur d'un zip, un téléphone).</summary>
+    public static string? NameOf(IShellItem? item)
+    {
+        if (item == null || item.GetDisplayName(0x80028000 /* SIGDN_DESKTOPABSOLUTEPARSING */, out var p) != 0 || p == IntPtr.Zero) return null;
+        try { return Marshal.PtrToStringUni(p); }
+        finally { Marshal.FreeCoTaskMem(p); }
+    }
+
+    [ComImport, Guid("b63ea76d-1f85-456f-a19c-48159efa858b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItemArray
+    {
+        void BindToHandler(IntPtr pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid bhid, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, out IntPtr ppv);
+        void GetPropertyStore(int flags, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, out IntPtr ppv);
+        void GetPropertyDescriptionList(IntPtr key, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, out IntPtr ppv);
+        void GetAttributes(int flags, uint mask, out uint attributes);
+        void GetCount(out uint count);
+        void GetItemAt(uint index, out IShellItem item);
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern int SHCreateShellItemArrayFromDataObject(System.Runtime.InteropServices.ComTypes.IDataObject data, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, [MarshalAs(UnmanagedType.Interface)] out IShellItemArray? items);
+
+    /// <summary>Les éléments de l'Explorateur que contient un glisser ou le presse-papiers (seulement ceux qu'on peut copier).</summary>
+    public static List<string> NamesOf(System.Runtime.InteropServices.ComTypes.IDataObject data)
+    {
+        var names = new List<string>();
+        if (SHCreateShellItemArrayFromDataObject(data, typeof(IShellItemArray).GUID, out var items) < 0 || items == null) return names;
+        items.GetCount(out uint n);
+        for (uint i = 0; i < n; i++)
+        {
+            items.GetItemAt(i, out var item);
+            item.GetAttributes(1 /* SFGAO_CANCOPY */, out uint can);
+            if ((can & 1) != 0 && NameOf(item) is { Length: > 0 } name) names.Add(name);
+        }
+        return names;
+    }
+
     // ------------------------------------------------------------ dossiers connus
 
     // --- Dimensions et durée, lues par Windows (comme l'Explorateur) ---

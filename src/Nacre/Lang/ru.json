@@ -1013,5 +1013,6 @@
    "Ouvrir dans Windows" : "Открыть в Windows",
    "On ne peut rien ajouter dans un zip." : "В zip ничего нельзя добавить.",
    "Pour sortir un dossier ou un gros fichier : copie-le, ou « Tout extraire »." : "Чтобы достать папку или большой файл: скопируй или нажми «Извлечь всё».",
-   "Impossible de sortir ce fichier du zip." : "Не удалось извлечь этот файл из zip."
+   "Impossible de sortir ce fichier du zip." : "Не удалось извлечь этот файл из zip.",
+   "Impossible de prendre ce fichier : enregistre-le depuis son appli." : "Не удалось взять этот файл: сохрани его из его приложения."
 }

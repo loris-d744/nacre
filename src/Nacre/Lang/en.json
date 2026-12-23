@@ -1013,5 +1013,6 @@
    "Ouvrir dans Windows" : "Open in Windows",
    "On ne peut rien ajouter dans un zip." : "Nothing can be added to a zip.",
    "Pour sortir un dossier ou un gros fichier : copie-le, ou « Tout extraire »." : "To take out a folder or a large file: copy it, or use “Extract all”.",
-   "Impossible de sortir ce fichier du zip." : "Couldn't take this file out of the zip."
+   "Impossible de sortir ce fichier du zip." : "Couldn't take this file out of the zip.",
+   "Impossible de prendre ce fichier : enregistre-le depuis son appli." : "Can't take this file: save it from its app instead."
 }

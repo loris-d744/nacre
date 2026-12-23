@@ -204,7 +204,7 @@ public static class Zips
     private static readonly string Temp = Path.Combine(Path.GetTempPath(), "Nacre-zip");
     private static readonly ConcurrentDictionary<string, string> _seen = new();
 
-    private static string FreshFolder() => Directory.CreateDirectory(Path.Combine(Temp, Guid.NewGuid().ToString("N")[..12])).FullName;
+    internal static string FreshFolder() => Directory.CreateDirectory(Path.Combine(Temp, Guid.NewGuid().ToString("N")[..12])).FullName;
 
     /// <summary>Des éléments d'une même archive, sortis dans un dossier temporaire à part.</summary>
     public static List<string> ToTemp(IReadOnlyCollection<string> paths, Action<int>? progress = null)
