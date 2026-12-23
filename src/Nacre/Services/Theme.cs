@@ -46,6 +46,7 @@ public static class Theme
         SetBrush("Accent", c);
         SetBrush("AccentSoft", Color.FromArgb(0x40, c.R, c.G, c.B));
         SetBrush("AccentHover", Color.FromArgb(0x33, c.R, c.G, c.B));
+        SetInk(t.Light);
         SetPanels(t, c);
 
         SetFont(t.UiFont);
@@ -63,6 +64,24 @@ public static class Theme
         Changed?.Invoke();
     }
 
+    private static readonly Dictionary<string, byte> InkKeys = new()
+    {
+        ["TextMain"] = 0xF2, ["TextDim"] = 0xA6, ["Hover"] = 0x1F, ["Pressed"] = 0x33, ["Glass"] = 0x24, ["GlassBorder"] = 0x30,
+        ["Ink14"] = 0x14, ["Ink1A"] = 0x1A, ["Ink1F"] = 0x1F, ["Ink22"] = 0x22, ["Ink26"] = 0x26, ["Ink2E"] = 0x2E,
+        ["Ink33"] = 0x33, ["Ink38"] = 0x38, ["Ink40"] = 0x40, ["Ink4D"] = 0x4D, ["InkD9"] = 0xD9, ["InkF2"] = 0xF2,
+        ["InkFF"] = 0xFF,
+    };
+
+    /// <summary>Textes blancs, ou noirs avec un thème clair : l'encre du code (<see cref="Ink"/>) et celle du XAML (App.xaml).</summary>
+    private static void SetInk(bool light)
+    {
+        Ink.Set(light);
+        foreach (var (key, alpha) in InkKeys) SetBrush(key, Ink.Of(light, alpha));
+        SetBrush("OnInk", Ink.OnOf(light));
+        SetBrush("InkWell", Ink.WellOf(light, 0x33, Colors.Black));
+        SetBrush("EditBack", Ink.WellOf(light, light ? (byte)0x80 : (byte)0x59, Color.FromRgb(0x10, 0x12, 0x18)));
+    }
+
     /// <summary>
     /// Les surfaces pleines (fenêtres, menus, bulles d'aide, boutons) suivent l'ambiance : fond sombre à peine teinté,
     /// bord et arrondi. Avec les réglages par défaut : les couleurs et les formes d'origine.
@@ -75,9 +94,10 @@ public static class Theme
             byte M(byte x, byte y) => (byte)((x + (y - x) * k) * d);
             return Color.FromArgb(0xF2, M(r, accent.R), M(g, accent.G), M(b, accent.B));
         }
-        SetBrush("PanelBack", Tinted(0x1B, 0x1D, 0x24));
-        SetBrush("MenuBack", Tinted(0x1E, 0x20, 0x28));
-        SetBrush("PanelEdge", t.RimAccent ? Color.FromArgb(0x99, accent.R, accent.G, accent.B) : Color.FromArgb(0x33, 255, 255, 255));
+        var light = Glass.LightBase(accent, t.ColorTint * 0.6, t.Darkness);
+        SetBrush("PanelBack", t.Light ? Color.FromArgb(0xF2, light.R, light.G, light.B) : Tinted(0x1B, 0x1D, 0x24));
+        SetBrush("MenuBack", t.Light ? Color.FromArgb(0xF7, light.R, light.G, light.B) : Tinted(0x1E, 0x20, 0x28));
+        SetBrush("PanelEdge", t.RimAccent ? Color.FromArgb(0x99, accent.R, accent.G, accent.B) : Ink.Of(t.Light, 0x33));
         // Les arrondis ne dépassent pas leur forme d'origine (une pastille reste une pastille), mais peuvent devenir droits
         double k = Math.Clamp(t.Roundness, 0.1, 1);
         foreach (var (key, radius) in new[] { ("PanelRadius", 14.0), ("MenuRadius", 10), ("ItemRadius", 6), ("ChipRadius", 17), ("SegmentRadius", 20), ("ButtonRadius", 20), ("PrimaryRadius", 12), ("FlatRadius", 10) })

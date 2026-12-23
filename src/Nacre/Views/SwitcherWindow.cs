@@ -70,7 +70,7 @@ public sealed class SwitcherWindow : Window
         ShowActivated = false;
         Topmost = true;
         Background = Brushes.Transparent;
-        Foreground = (Brush)FindResource("TextMain");
+        Foreground = Ink.A(0xF2);
         SetResourceReference(FontFamilyProperty, "UiFont");
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
 
@@ -81,7 +81,7 @@ public sealed class SwitcherWindow : Window
         };
         _ring.SetResourceReference(Border.BorderBrushProperty, "Accent");
         // Un voile sombre sur le verre : le titre reste lisible devant une page blanche
-        var veil = new Border { Background = new SolidColorBrush(Color.FromArgb(0x59, 0x0C, 0x0E, 0x14)), IsHitTestVisible = false };
+        var veil = new Border { Background = Ink.Well(0x59, 0x0C, 0x0E, 0x14), IsHitTestVisible = false };
         _root.Children.Add(new Glass { CornerRadius = 30, Body = new Grid { Children = { veil, _canvas, head } } });
         _root.RenderTransform = _zoom;
         Content = _root;

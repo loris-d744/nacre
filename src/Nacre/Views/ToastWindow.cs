@@ -34,7 +34,7 @@ public sealed class ToastWindow : Window
         SizeToContent = SizeToContent.Height;
         Width = CardWidth + 2 * Pad;
         SetResourceReference(FontFamilyProperty, "UiFont");
-        Foreground = Brushes.White;
+        Foreground = Ink.Full;
         Title = T("Nacre — bulles");
         Content = _stack;
         _stack.Margin = new Thickness(Pad, Pad - 8, Pad, Pad);

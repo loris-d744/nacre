@@ -97,7 +97,7 @@ internal sealed class BarEditor
         {
             IsHitTestVisible = false, Visibility = Visibility.Collapsed,
             // La place où l'élément tombera : un voile léger cerclé de la couleur du thème
-            Background = new SolidColorBrush(Color.FromArgb(0x1A, 255, 255, 255)),
+            Background = Ink.A(0x1A),
             BorderThickness = new Thickness(1),
         };
         _shadow.SetResourceReference(Border.BorderBrushProperty, "Accent");
@@ -329,12 +329,12 @@ internal sealed class BarEditor
         return Types.FirstOrDefault(t => t.type == i.Type).glyph ?? "";
     }
 
-    private static readonly Brush Dim = new SolidColorBrush(Color.FromArgb(0xB3, 255, 255, 255));
+    private static readonly Brush Dim = Ink.A(0xB3);
 
     private void OpenPalette()
     {
         var panel = new StackPanel { Width = 640, Margin = new Thickness(18, 16, 18, 16) };
-        panel.Children.Add(new TextBlock { Text = L.T("Modifier la barre"), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White });
+        panel.Children.Add(new TextBlock { Text = L.T("Modifier la barre"), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Ink.Full });
         panel.Children.Add(new TextBlock
         {
             Text = L.T("Fais glisser un élément sur la barre : il se cale sur la grille. Pour le retirer, fais-le glisser hors de la barre."),
@@ -350,7 +350,7 @@ internal sealed class BarEditor
         var kinds = Widget.Kinds.Where(k => BarWidgetAvailable(k)).ToList();
         if (kinds.Count > 0)
         {
-            panel.Children.Add(new TextBlock { Text = L.T("Mini-widgets"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Margin = new Thickness(0, 12, 0, 8) });
+            panel.Children.Add(new TextBlock { Text = L.T("Mini-widgets"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Ink.Full, Margin = new Thickness(0, 12, 0, 8) });
             var widgets = new WrapPanel();
             foreach (var k in kinds) widgets.Children.Add(MakeTile(BarTypes.Widget, k.Title, k.Glyph, k.Type));
             panel.Children.Add(widgets);
@@ -360,7 +360,11 @@ internal sealed class BarEditor
         buttons.Children.Add(ShellUi.Docked(ShellUi.Pill("", "Disposition par défaut", ResetToDefault), Dock.Left));
         var done = ShellUi.Pill("", "Terminé", Done);
         done.Margin = new Thickness(0);
-        if (done.Content is Border face) face.SetResourceReference(Border.BackgroundProperty, "Accent");
+        if (done.Content is Border { Child: Panel words } face)
+        {
+            face.SetResourceReference(Border.BackgroundProperty, "Accent");
+            foreach (var word in words.Children.OfType<TextBlock>()) word.Foreground = Brushes.White; // sur la couleur du thème
+        }
         buttons.Children.Add(ShellUi.Docked(done, Dock.Right));
         buttons.Children.Add(ShellUi.Docked(ShellUi.Pill("", "Annuler", Cancel), Dock.Right));
         panel.Children.Add(buttons);
@@ -408,15 +412,15 @@ internal sealed class BarEditor
     private Border MakeTile(string type, string name, string glyph, string? kind)
     {
         var content = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        content.Children.Add(new TextBlock { Text = glyph, FontFamily = (FontFamily)Application.Current.Resources["IconFont"], FontSize = 18, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
+        content.Children.Add(new TextBlock { Text = glyph, FontFamily = (FontFamily)Application.Current.Resources["IconFont"], FontSize = 18, Foreground = Ink.Full, HorizontalAlignment = HorizontalAlignment.Center });
         content.Children.Add(new TextBlock { Text = L.T(name), FontSize = 11, Foreground = Dim, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 5, 4, 0), HorizontalAlignment = HorizontalAlignment.Center });
         var tile = new Border
         {
             Width = 76, Height = 68, Margin = new Thickness(0, 0, 8, 8), CornerRadius = new CornerRadius(12 * Glass.Roundness),
-            Background = new SolidColorBrush(Color.FromArgb(0x14, 255, 255, 255)), Child = content, Cursor = Cursors.Hand,
+            Background = Ink.A(0x14), Child = content, Cursor = Cursors.Hand,
         };
         var rest = tile.Background;
-        var lit = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255));
+        var lit = Ink.A(0x26);
         tile.MouseEnter += (_, _) => { if (tile.IsEnabled) tile.Background = lit; };
         tile.MouseLeave += (_, _) => tile.Background = rest;
         tile.MouseLeftButtonDown += (_, e) =>
@@ -487,9 +491,8 @@ internal sealed class BarEditor
         // La grille : un petit point discret à chaque case libre (rien sous les éléments posés), un peu plus marqué toutes les 4 cases
         var taken = hosts.Where(x => x.Item.Type != BarTypes.Flex && x.Host.Visibility == Visibility.Visible && x.Host.Width > 0 && !double.IsNaN(Canvas.GetLeft(x.Host)))
                          .Select(x => (L: Canvas.GetLeft(x.Host), R: Canvas.GetLeft(x.Host) + x.Host.Width)).ToList();
-        var dot = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255));
-        var dotStrong = new SolidColorBrush(Color.FromArgb(0x55, 255, 255, 255));
-        dot.Freeze(); dotStrong.Freeze();
+        var dot = Ink.A(0x2E);
+        var dotStrong = Ink.A(0x55);
         for (int k = 0; k < cells; k++)
         {
             double cx = (k + 0.5) * cell;
@@ -503,9 +506,8 @@ internal sealed class BarEditor
             Add(e);
         }
 
-        var soft = new SolidColorBrush(Color.FromArgb(0x10, 255, 255, 255));
-        var dashed = new SolidColorBrush(Color.FromArgb(0x4D, 255, 255, 255));
-        soft.Freeze(); dashed.Freeze();
+        var soft = Ink.A(0x10);
+        var dashed = Ink.A(0x4D);
         foreach (var (item, host) in hosts)
         {
             double left = Canvas.GetLeft(host);
@@ -550,7 +552,7 @@ internal sealed class BarEditor
                 var grip = new Border
                 {
                     Width = 3, Height = cell * 0.7, CornerRadius = new CornerRadius(1.5), IsHitTestVisible = false,
-                    Background = new SolidColorBrush(Color.FromArgb(0x8C, 255, 255, 255)),
+                    Background = Ink.A(0x8C),
                 };
                 Canvas.SetLeft(grip, left + host.Width - 6);
                 Canvas.SetTop(grip, (h - cell * 0.7) / 2);
@@ -784,14 +786,14 @@ internal sealed class BarEditor
     {
         if (_ghost == null)
         {
-            _ghostText = new TextBlock { FontSize = 12, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+            _ghostText = new TextBlock { FontSize = 12, Foreground = Ink.Full, VerticalAlignment = VerticalAlignment.Center };
             _ghost = new Popup
             {
                 AllowsTransparency = true, Placement = PlacementMode.Absolute, IsHitTestVisible = false, PlacementTarget = _bar,
                 Child = new Border
                 {
-                    Background = new SolidColorBrush(Color.FromArgb(0xE6, 0x18, 0x1A, 0x21)), CornerRadius = new CornerRadius(10),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)), BorderThickness = new Thickness(1),
+                    Background = Ink.Well(0xE6, 0x18, 0x1A, 0x21), CornerRadius = new CornerRadius(10),
+                    BorderBrush = Ink.A(0x30), BorderThickness = new Thickness(1),
                     Padding = new Thickness(10, 5, 10, 5), Child = _ghostText, IsHitTestVisible = false,
                 },
             };

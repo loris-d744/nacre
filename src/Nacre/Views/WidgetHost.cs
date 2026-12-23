@@ -195,7 +195,7 @@ public sealed class WidgetHost : Grid
         _builtRoom = Widget.Room;
         FrameworkElement child;
         try { child = Widget.Build(); }
-        catch (Exception ex) { App.Log(ex); child = new TextBlock { Text = T("Erreur du widget"), Foreground = Brushes.White }; }
+        catch (Exception ex) { App.Log(ex); child = new TextBlock { Text = T("Erreur du widget"), Foreground = Ink.Full }; }
         _content.Child = child;
         // Nouvelle mise en page : elle apparaît en fondu, sans à-coup
         if (fade) Motion.Run(child, OpacityProperty, Motion.Fade, 1, from: 0);

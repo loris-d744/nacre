@@ -137,6 +137,33 @@ public static class Styles
                 Backdrop = "foret", Motion = "soft",
             },
         },
+        new()
+        {
+            Name = "Océan", Scope = StyleScope.Look, Theme = new()
+            {
+                Accent = "#1FA8D8", Surface = "glass", Blur = 30, Clarity = 0.86, Darkness = 0.12, ColorTint = 0.2, Rim = 1, Roundness = 1.4, Shadow = 0.45,
+                ClockFont = "Segoe UI Variable Display", ClockWeight = "Light", ClockSize = 160, ClockColor = "#E3F6FF",
+                Backdrop = "ocean", Motion = "soft",
+            },
+        },
+        new()
+        {
+            Name = "Désert", Scope = StyleScope.Look, Theme = new()
+            {
+                Accent = "#C4512D", Surface = "glass", Light = true, Blur = 40, Clarity = 0.7, Darkness = 0, ColorTint = 0.16, Rim = 0.9, Roundness = 1, Shadow = 0.35,
+                ClockFont = "Segoe UI Variable Display", ClockWeight = "Thin", ClockSize = 176, ClockColor = "#35130C",
+                Backdrop = "desert", Motion = "soft",
+            },
+        },
+        new()
+        {
+            Name = "Cosmos", Scope = StyleScope.Look, Theme = new()
+            {
+                Accent = "#5CB8FF", Surface = "glass", Blur = 44, Clarity = 0.72, Darkness = 0.36, ColorTint = 0.1, Rim = 0.7, Roundness = 0.55, Shadow = 0.7,
+                ClockFont = "Bahnschrift", ClockWeight = "Light", ClockSize = 150, ClockColor = "#DDF0FF",
+                Backdrop = "espace", Motion = "sharp",
+            },
+        },
     };
 
     /// <summary>L'ambiance ou la disposition en cours, d'après les réglages (null si l'utilisateur a retouché quelque chose).</summary>

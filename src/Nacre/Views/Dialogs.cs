@@ -26,7 +26,7 @@ public static class Ui
             Owner = owner,
             ShowInTaskbar = false,
             Topmost = true,
-            Foreground = Brushes.White,
+            Foreground = Ink.Full,
         };
         w.SetResourceReference(Control.FontFamilyProperty, "UiFont"); // suit le choix de police en direct
         bool dragged = false;
@@ -63,17 +63,17 @@ public static class Ui
     }
 
     public static TextBlock Title(string text) => new() { Text = text, FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 14) };
-    public static TextBlock Label(string text) => new() { Text = text, FontSize = 13, Foreground = B("#B3FFFFFF"), Margin = new Thickness(0, 10, 0, 5), TextWrapping = TextWrapping.Wrap };
+    public static TextBlock Label(string text) => new() { Text = text, FontSize = 13, Foreground = Ink.A(0xB3), Margin = new Thickness(0, 10, 0, 5), TextWrapping = TextWrapping.Wrap };
 
     public static TextBox TextBox(string text = "") => new()
     {
         Text = text,
         FontSize = 14,
         Padding = new Thickness(8, 6, 8, 6),
-        Background = B("#14FFFFFF"),
-        Foreground = Brushes.White,
-        CaretBrush = Brushes.White,
-        BorderBrush = B("#33FFFFFF"),
+        Background = Ink.A(0x14),
+        Foreground = Ink.Full,
+        CaretBrush = Ink.Full,
+        BorderBrush = Ink.A(0x33),
         BorderThickness = new Thickness(1),
     };
 

@@ -43,7 +43,7 @@ internal sealed class QuickSettings
         // Luminosité de l'écran (câble DDC/CI ou écran de portable) ; cachée si l'écran ne se règle pas
         if (Brightness.Available != false) root.Children.Add(BrightRow());
         Brightness.Refresh();
-        root.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)), Margin = new Thickness(-20, 12, -20, 10) });
+        root.Children.Add(new Border { Height = 1, Background = Ink.A(0x26), Margin = new Thickness(-20, 12, -20, 10) });
 
         var bottom = new DockPanel { LastChildFill = false };
         bottom.Children.Add(ShellUi.Docked(ShellUi.Pill("", "Réglages réseau", () => q.Open("ms-settings:network"), "Paramètres réseau et Internet"), Dock.Left));
@@ -65,8 +65,8 @@ internal sealed class QuickSettings
     /// <summary>Le curseur de luminosité : relu à l'ouverture (les boutons de l'écran ont pu la changer).</summary>
     private static FrameworkElement BrightRow()
     {
-        var glyph = new TextBlock { Text = LevelMath.BrightGlyph(Math.Max(0, Brightness.Level)), FontFamily = Icons, FontSize = 16, Foreground = Brushes.White, Width = 42, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var pct = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Width = 48, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        var glyph = new TextBlock { Text = LevelMath.BrightGlyph(Math.Max(0, Brightness.Level)), FontFamily = Icons, FontSize = 16, Foreground = Ink.Full, Width = 42, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var pct = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Ink.Full, Width = 48, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         var slider = new Slider { Style = (Style)Application.Current.Resources["ThemeSlider"], Minimum = 0, Maximum = 100, Margin = new Thickness(12, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = T("Luminosité de l'écran") };
         bool quiet = false;
         void Show(int level)
@@ -149,32 +149,36 @@ internal sealed class QuickSettings
     private void Add(string glyph, Func<string> label, Func<bool> isOn, Action toggle, Action? more)
     {
         var accent = (Brush)Application.Current.Resources["Accent"];
-        var off = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255));
+        var off = Ink.A(0x26);
         var face = new Border { Height = 50, CornerRadius = new CornerRadius(10) };
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         if (more != null) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
-        var main = Flat(new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 17, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+        var icon = new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 17, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var main = Flat(icon);
+        TextBlock? chevron = null;
         main.Click += (_, _) => { try { toggle(); } catch (Exception ex) { App.Log(ex); } Later(Refresh); };
         grid.Children.Add(main);
         if (more != null)
         {
-            var arrow = Flat(new TextBlock { Text = "", FontFamily = Icons, FontSize = 12, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+            var arrow = Flat(chevron = new TextBlock { Text = "", FontFamily = Icons, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
             arrow.Click += (_, _) => more();
             arrow.ToolTip = T("Plus de réglages");
             Grid.SetColumn(arrow, 1);
-            grid.Children.Add(new Border { Width = 1, Margin = new Thickness(0, 12, 0, 12), HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)), IsHitTestVisible = false, Tag = "sep" });
+            grid.Children.Add(new Border { Width = 1, Margin = new Thickness(0, 12, 0, 12), HorizontalAlignment = HorizontalAlignment.Left, Background = Ink.A(0x40), IsHitTestVisible = false, Tag = "sep" });
             Grid.SetColumn(grid.Children[^1], 1);
             grid.Children.Add(arrow);
         }
         face.Child = grid;
-        var name = new TextBlock { FontSize = 12, Foreground = Brushes.White, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Height = 32 };
+        var name = new TextBlock { FontSize = 12, Foreground = Ink.Full, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Height = 32 };
         _tiles.Children.Add(new StackPanel { Width = TileWidth, Margin = new Thickness(0, 0, _tiles.Children.Count % 3 == 2 ? 0 : Gap, 6), Children = { face, name } });
         _refreshers.Add(() =>
         {
             bool on;
             try { on = isOn(); } catch { on = false; }
             face.Background = on ? accent : off;
+            icon.Foreground = on ? Brushes.White : Ink.Full; // blanc sur la couleur du thème
+            if (chevron != null) chevron.Foreground = icon.Foreground;
             name.Text = label();
         });
     }
@@ -192,7 +196,7 @@ internal sealed class QuickSettings
         var b = new Button
         {
             Style = (Style)Application.Current.Resources["Flat"], Width = 32, Height = 32, ToolTip = tip,
-            Content = new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)), Child = new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 14, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } },
+            Content = new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Background = Ink.A(0x26), Child = new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 14, Foreground = Ink.Full, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } },
         };
         b.Click += (_, _) => onClick();
         return b;

@@ -56,7 +56,7 @@ public sealed class IslandWindow : Window
         AllowDrop = true;
         Title = T("Nacre — île");
         SetResourceReference(FontFamilyProperty, "UiFont");
-        Foreground = Brushes.White;
+        Foreground = Ink.Full;
         Width = 900;
         Height = 300;
 
@@ -208,7 +208,7 @@ public sealed class IslandWindow : Window
         _levelGlyph = Glyph("", 17);
         _levelGlyph.Width = 24;
         var track = new Grid { Width = TrackW, Height = 6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
-        track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromArgb(0x33, 255, 255, 255)) });
+        track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = Ink.A(0x33) });
         _levelFill = new Border { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
         _levelFill.SetResourceReference(Border.BackgroundProperty, "Accent");
         track.Children.Add(_levelFill);
@@ -268,7 +268,7 @@ public sealed class IslandWindow : Window
         if (parts.Count == 0) parts.Add(ClockPart());
         for (int i = 0; i < parts.Count; i++)
         {
-            if (i > 0) row.Children.Add(new Border { Width = 1, Background = new SolidColorBrush(Color.FromArgb(0x24, 255, 255, 255)), Margin = new Thickness(16, 6, 16, 6) });
+            if (i > 0) row.Children.Add(new Border { Width = 1, Background = Ink.A(0x24), Margin = new Thickness(16, 6, 16, 6) });
             row.Children.Add(parts[i]);
         }
         var settings = new Button
@@ -306,11 +306,11 @@ public sealed class IslandWindow : Window
             Content = new Border
             {
                 Width = size, Height = size, CornerRadius = new CornerRadius(size / 2),
-                Background = filled ? Brushes.White : Brushes.Transparent,
+                Background = filled ? Ink.Full : Brushes.Transparent,
                 Child = Glyph(glyph, size * 0.42),
             },
         };
-        if (filled) ((TextBlock)((Border)b.Content).Child).Foreground = Brushes.Black;
+        if (filled) ((TextBlock)((Border)b.Content).Child).Foreground = Ink.On;
         b.Click += (_, _) => onClick();
         return b;
     }
@@ -333,7 +333,7 @@ public sealed class IslandWindow : Window
         var art = new Border
         {
             Width = 58, Height = 58, CornerRadius = new CornerRadius(12),
-            Background = NowPlaying.Art != null ? new ImageBrush(NowPlaying.Art) { Stretch = Stretch.UniformToFill } : new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)),
+            Background = NowPlaying.Art != null ? new ImageBrush(NowPlaying.Art) { Stretch = Stretch.UniformToFill } : Ink.A(0x30),
             Child = NowPlaying.Art == null ? Glyph("", 22, 0.6) : null,
         };
         var info = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Width = 216 };
@@ -350,7 +350,7 @@ public sealed class IslandWindow : Window
             _progress = new ProgressBar
             {
                 Height = 3, Margin = new Thickness(0, 10, 0, 0), Minimum = 0, Maximum = NowPlaying.Duration.TotalSeconds,
-                Value = NowPlaying.LivePosition.TotalSeconds, Foreground = Brushes.White, Background = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)), BorderThickness = new Thickness(0),
+                Value = NowPlaying.LivePosition.TotalSeconds, Foreground = Ink.Full, Background = Ink.A(0x30), BorderThickness = new Thickness(0),
             };
             panel.Children.Add(_progress);
         }
@@ -418,8 +418,8 @@ public sealed class IslandWindow : Window
         _shelfZone = new Border
         {
             MinHeight = 62, CornerRadius = new CornerRadius(14), Padding = new Thickness(4),
-            BorderThickness = new Thickness(1.2), BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)),
-            Background = new SolidColorBrush(Color.FromArgb(0x10, 255, 255, 255)), Child = body,
+            BorderThickness = new Thickness(1.2), BorderBrush = Ink.A(0x30),
+            Background = Ink.A(0x10), Child = body,
         };
         panel.Children.Add(_shelfZone);
         return panel;
@@ -442,7 +442,7 @@ public sealed class IslandWindow : Window
                 },
             },
         };
-        tile.MouseEnter += (_, _) => tile.Background = new SolidColorBrush(Color.FromArgb(0x22, 255, 255, 255));
+        tile.MouseEnter += (_, _) => tile.Background = Ink.A(0x22);
         tile.MouseLeave += (_, _) => tile.Background = Brushes.Transparent;
         Point? down = null;
         tile.PreviewMouseLeftButtonDown += (_, e) =>
@@ -496,8 +496,8 @@ public sealed class IslandWindow : Window
     private void HighlightShelf(bool on)
     {
         if (_shelfZone == null) return;
-        _shelfZone.BorderBrush = on ? (Brush)Application.Current.Resources["Accent"] : new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255));
-        _shelfZone.Background = on ? (Brush)Application.Current.Resources["AccentSoft"] : new SolidColorBrush(Color.FromArgb(0x10, 255, 255, 255));
+        _shelfZone.BorderBrush = on ? (Brush)Application.Current.Resources["Accent"] : Ink.A(0x30);
+        _shelfZone.Background = on ? (Brush)Application.Current.Resources["AccentSoft"] : Ink.A(0x10);
     }
 
     private void OnDrop(object sender, DragEventArgs e)
@@ -549,7 +549,7 @@ public sealed class IslandWindow : Window
             Content = new Border
             {
                 Width = 36, Height = 36, CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1.2),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x50, 255, 255, 255)), Child = Glyph("", 13, 0.8),
+                BorderBrush = Ink.A(0x50), Child = Glyph("", 13, 0.8),
             },
         };
         add.Click += (_, _) => OpenPicker(add);
@@ -565,7 +565,7 @@ public sealed class IslandWindow : Window
         var search = new TextBox
         {
             Style = (Style)Application.Current.Resources["SearchBox"], FontSize = 14, Padding = new Thickness(10, 6, 10, 6),
-            Background = new SolidColorBrush(Color.FromArgb(0x30, 0, 0, 0)),
+            Background = Ink.Well(0x30),
         };
         var list = new StackPanel();
         void Fill()
@@ -601,7 +601,7 @@ public sealed class IslandWindow : Window
             Width = 276, Margin = new Thickness(10),
             Children =
             {
-                new Border { CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(Color.FromArgb(0x38, 0, 0, 0)), Padding = new Thickness(4, 2, 4, 2), Child = search },
+                new Border { CornerRadius = new CornerRadius(12), Background = Ink.Well(0x38), Padding = new Thickness(4, 2, 4, 2), Child = search },
                 new ScrollViewer { MaxHeight = 300, Margin = new Thickness(0, 8, 0, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = list },
             },
         };

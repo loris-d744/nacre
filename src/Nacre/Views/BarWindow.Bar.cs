@@ -233,16 +233,16 @@ public partial class BarWindow
         row.Children.Add(new TextBlock
         {
             Text = "Rechercher", FontSize = 13, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-            Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 255, 255, 255)), TextTrimming = TextTrimming.CharacterEllipsis,
+            Foreground = Ink.A(0xB3), TextTrimming = TextTrimming.CharacterEllipsis,
         });
         var field = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255)), BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)),
+            Background = Ink.A(0x1F), BorderBrush = Ink.A(0x30),
             BorderThickness = new Thickness(1), Child = row, HorizontalAlignment = HorizontalAlignment.Left,
         };
         var b = new Button { Style = (Style)FindResource("Flat"), Content = field, Focusable = false, ToolTip = "Rechercher" };
         ToolTipService.SetInitialShowDelay(b, 250);
-        var lit = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255));
+        var lit = Ink.A(0x2E);
         var rest = field.Background;
         b.MouseEnter += (_, _) => field.Background = lit;
         b.MouseLeave += (_, _) => field.Background = rest;
@@ -534,7 +534,7 @@ public partial class BarWindow
         host.ClipToBounds = true;
         host.Background = Brushes.Transparent; // toute la case prend les clics
         host.CornerRadius = new CornerRadius(6 * Glass.Roundness);
-        var lit = new SolidColorBrush(Color.FromArgb(0x1A, 255, 255, 255));
+        var lit = Ink.A(0x1A);
         host.MouseEnter += (_, _) => { if (!Editing) host.Background = lit; };
         host.MouseLeave += (_, _) => host.Background = Brushes.Transparent;
         host.MouseLeftButtonUp += (_, e) =>
@@ -661,7 +661,7 @@ public partial class BarWindow
     private FrameworkElement MoreBody()
     {
         var panel = new StackPanel { Width = 300, Margin = new Thickness(14) };
-        panel.Children.Add(new TextBlock { Text = T("Autres fenêtres ouvertes"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 255, 255, 255)), Margin = new Thickness(6, 0, 0, 8) });
+        panel.Children.Add(new TextBlock { Text = T("Autres fenêtres ouvertes"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Ink.A(0xB3), Margin = new Thickness(6, 0, 0, 8) });
         var scroll = new ScrollViewer { MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = new StackPanel() };
         var list = (StackPanel)scroll.Content;
         foreach (var d in _barHidden)
@@ -671,7 +671,7 @@ public partial class BarWindow
             RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.Fant);
             DockPanel.SetDock(icon, Dock.Left);
             row.Children.Add(icon);
-            row.Children.Add(new TextBlock { Text = d.Name, FontSize = 14, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            row.Children.Add(new TextBlock { Text = d.Name, FontSize = 14, Foreground = Ink.Full, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             var b = new Button
             {
                 Style = (Style)FindResource("Flat"), Height = 40, Margin = new Thickness(0, 0, 0, 2),

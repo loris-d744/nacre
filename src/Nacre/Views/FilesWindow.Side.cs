@@ -256,7 +256,7 @@ public sealed partial class FilesWindow
             if (text.Length > 0)
             {
                 var block = new TextBlock { Text = text, FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 10, TextWrapping = TextWrapping.Wrap, Opacity = 0.85 };
-                ((Border)_preview.Children[0]).Child = new Border { Child = block, Padding = new Thickness(10), ClipToBounds = true, CornerRadius = new CornerRadius(6), Background = (Brush)FindResource("Hover") };
+                ((Border)_preview.Children[0]).Child = new Border { Child = block, Padding = new Thickness(10), ClipToBounds = true, CornerRadius = new CornerRadius(6), Background = Ink.A(0x1F) };
                 return;
             }
         }

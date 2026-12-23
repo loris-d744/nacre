@@ -20,7 +20,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   chiffres avant/après) avant la tâche suivante : règle 8 de `docs/feuille-de-route.md`.
 - Branche de Claude : `v1-bureau` (pas de `main`). On commit et on pousse directement dessus.
 - **Gemini travaille aussi sur le projet** : les thèmes et leurs fonds, sur la branche `themes`, dans le dossier voisin `mon-bureau-themes`
-  (*git worktree*). Règles communes : `AGENTS.md` ; mode d'emploi des thèmes : `docs/guide-themes.md`. Ne pas créer de thème à sa place ni
+  (*git worktree*). Règles communes : `AGENTS.md` ; mode d'emploi des thèmes : `docs/guide-themes.md`. Ne pas créer de thème à sa place (sauf demande de l'utilisateur) ni
   pousser sur `themes`. Quand l'utilisateur a validé un thème : relire et tester sa demande de fusion (images : licence, poids), puis la
   fusionner. Regarder aussi la section « Demandes à la mécanique » du guide.
 - Ne pas déplacer de force un tag déjà publié : faire une nouvelle version (v1.02, v1.03…).
@@ -72,6 +72,8 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - Bureaux virtuels : `Services/VirtualDesktops.cs` (**seul** fichier avec les fonctions cachées de Windows, repli si la version
     n'est pas comprise), `Services/Desks.cs` (liste, actions, `DeskMath`), `Views/DesktopSlide.cs` (glissement). Mode d'emploi dans
     `docs/feuille-de-route.md`.
+  - `Views/Ink.cs` : l'encre (textes, icônes, voiles), blanche ou noire selon `Theme.Light`. **Jamais** `Brushes.White` pour un texte : `Ink.Full`.
+    Pinceaux partagés : ne pas les figer (`Freeze`), fil de l'interface seulement.
   - `Views/Glass.cs` + `BlurBehind.cs` : l'effet verre (flou réel de Windows sous les verres flottants).
   - `Views/SafeArea.cs` : adaptation à l'écran. `Side()` garde le contenu dans une zone 16:9 centrale
     (écrans ultra-larges) ; `Fit` réduit l'heure et le menu de jeux sur les petits écrans.
@@ -127,7 +129,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.4** (fin du projet « un nouveau PC » : ambiances, fichiers, Alt+Tab, bureaux, menus, capture, gardien…). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 94/94`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 95/95`.
 - **Grand projet terminé** (tâches 1 à 9) : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`

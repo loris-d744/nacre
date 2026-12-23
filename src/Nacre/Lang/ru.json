@@ -1016,5 +1016,15 @@
    "On ne peut rien ajouter dans un zip." : "В zip ничего нельзя добавить.",
    "Pour sortir un dossier ou un gros fichier : copie-le, ou « Tout extraire »." : "Чтобы достать папку или большой файл: скопируй или нажми «Извлечь всё».",
    "Impossible de sortir ce fichier du zip." : "Не удалось извлечь этот файл из zip.",
-   "Impossible de prendre ce fichier : enregistre-le depuis son appli." : "Не удалось взять этот файл: сохрани его из его приложения."
+   "Impossible de prendre ce fichier : enregistre-le depuis son appli." : "Не удалось взять этот файл: сохрани его из его приложения.",
+   "Océan" : "Океан",
+   "Cosmos" : "Космос",
+   "Désert" : "Пустыня",
+   "Sous la surface : bleu profond, verre d'eau très rond, mouvements lents." : "Под водой: глубокий синий, очень круглое стекло, плавные движения.",
+   "Dunes au crépuscule, verre sable clair, textes noirs." : "Дюны в сумерках, светлое песочное стекло, чёрный текст.",
+   "Nuit étoilée, verre sombre bleu glacé, mouvements nets." : "Звёздная ночь, тёмное льдисто-синее стекло, чёткие движения.",
+   "Couleur des textes" : "Цвет текста",
+   "Blancs" : "Белый",
+   "Noirs" : "Чёрный",
+   "Noirs : les docks, les volets, les menus et les fenêtres de Nacre deviennent clairs. L'horloge du bureau garde sa propre couleur." : "Чёрный: доки, панели, меню и окна Nacre становятся светлыми. Часы на рабочем столе сохраняют свой цвет."
 }

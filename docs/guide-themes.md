@@ -43,6 +43,7 @@ ensemble, d'un clic. La mécanique est prête ; ce guide dit comment en ajouter 
 |---|---|---|
 | `Accent` | `#RRGGBB`, ou `windows` | Couleur du thème (boutons, sélection, contour des fenêtres) |
 | `Surface` | `glass`, `gloss`, `solid`, `shaded` | Matière : verre, verre brillant façon 2007, uni, légèrement ombré |
+| `Light` | vrai / faux | Thème clair : surfaces claires et textes noirs (modèle : Désert). Choisir une `ClockColor` foncée si le haut du fond est clair |
 | `Blur` | 0 à 60 | Flou du verre |
 | `Clarity` | 0 à 1 | Transparence du verre |
 | `Darkness` | 0 à 0,6 | Teinte sombre sur le verre |

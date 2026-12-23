@@ -38,7 +38,7 @@ internal sealed class QuickLook : Window
         var area = SystemParameters.WorkArea;
         (Width, Height) = (Math.Min(980, area.Width * 0.7), Math.Min(720, area.Height * 0.78));
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Foreground = (Brush)FindResource("TextMain");
+        Foreground = Ink.A(0xF2);
         SetResourceReference(FontFamilyProperty, "UiFont");
         Background = Brushes.Transparent;
         WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 44, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(-1), UseAeroCaptionButtons = false });
@@ -79,7 +79,7 @@ internal sealed class QuickLook : Window
         var h = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(h).CompositionTarget.BackgroundColor = Colors.Transparent;
         FilesWindow.HideCaptionButtons(h);
-        int on = 1, backdrop = Theme.Current.Clarity > 0 ? 3 : 1, corner = WindowFrames.CornerOf(Theme.Current.Roundness);
+        int on = Ink.Light ? 0 : 1, backdrop = Theme.Current.Clarity > 0 ? 3 : 1, corner = WindowFrames.CornerOf(Theme.Current.Roundness);
         DwmSetWindowAttribute(h, 20, ref on, sizeof(int));
         DwmSetWindowAttribute(h, 38, ref backdrop, sizeof(int));
         DwmSetWindowAttribute(h, 33, ref corner, sizeof(int));

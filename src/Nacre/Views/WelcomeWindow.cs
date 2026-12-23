@@ -13,7 +13,7 @@ namespace Nacre.Views;
 public static class WelcomeWindow
 {
     private const double BodyWidth = 700;
-    private static readonly Brush Dim = Ui.B("#B3FFFFFF");
+    private static readonly Brush Dim = Ink.A(0xB3);
     private static Window? _current;
 
     public static Window Show(Welcome.Kind kind)
@@ -60,7 +60,7 @@ public static class WelcomeWindow
             dots.Children.Clear();
             for (int i = 0; i < 4; i++)
             {
-                var d = new Border { Width = i == step ? 22 : 8, Height = 8, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 6, 0), Background = Ui.B("#40FFFFFF") };
+                var d = new Border { Width = i == step ? 22 : 8, Height = 8, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 6, 0), Background = Ink.A(0x40) };
                 if (i == step) d.SetResourceReference(Border.BackgroundProperty, "Accent");
                 dots.Children.Add(d);
             }
@@ -127,7 +127,7 @@ public static class WelcomeWindow
                 row.Children.Add(card);
             }
             Mark();
-            var keep = new CheckBox { IsChecked = s.Theme.KeepWallpaper, Foreground = Brushes.White, Content = new TextBlock { Text = T("Garder mon fond d'écran"), FontSize = 14, TextWrapping = TextWrapping.Wrap }, HorizontalAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 16, 0, 0), Cursor = Cursors.Hand };
+            var keep = new CheckBox { IsChecked = s.Theme.KeepWallpaper, Foreground = Ink.Full, Content = new TextBlock { Text = T("Garder mon fond d'écran"), FontSize = 14, TextWrapping = TextWrapping.Wrap }, HorizontalAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 16, 0, 0), Cursor = Cursors.Hand };
             keep.Click += (_, _) => { s.Theme.KeepWallpaper = keep.IsChecked == true; Theme.Apply(s.Theme); s.Save(); app.RefreshWallpaper(); Render(); };
             return Page(T("Choisis ton ambiance"), T("Couleurs, formes, police, horloge, fond et mouvements : regarde le bureau derrière, il change tout de suite."), row, keep);
         }
@@ -268,7 +268,7 @@ public static class WelcomeWindow
     private static void Ring(Border ring, bool on)
     {
         if (on) ring.SetResourceReference(Border.BorderBrushProperty, "Accent");
-        else ring.BorderBrush = Ui.B("#22FFFFFF");
+        else ring.BorderBrush = Ink.A(0x22);
     }
 
     /// <summary>Une vignette à cliquer : l'aperçu, le nom et une phrase. Celle qui est choisie a un contour de la couleur du thème.</summary>
@@ -287,7 +287,7 @@ public static class WelcomeWindow
     {
         var cap = new Border
         {
-            Background = Ui.B("#1CFFFFFF"), BorderBrush = Ui.B("#38FFFFFF"), BorderThickness = new Thickness(1, 1, 1, 2), CornerRadius = new CornerRadius(7), Padding = new Thickness(9, 4, 9, 5),
+            Background = Ink.A(0x1C), BorderBrush = Ink.A(0x38), BorderThickness = new Thickness(1, 1, 1, 2), CornerRadius = new CornerRadius(7), Padding = new Thickness(9, 4, 9, 5),
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = keys, FontSize = 13, FontWeight = FontWeights.SemiBold },
         };
         return TwoColumns(128, cap, new TextBlock { Text = what, FontSize = 13.5, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });

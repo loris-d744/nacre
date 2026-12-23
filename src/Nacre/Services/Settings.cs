@@ -271,6 +271,8 @@ public sealed class ThemeSettings
     public string Accent { get; set; } = "#5B7CFA";
     /// <summary>Fond des docks, volets et widgets : « glass » (verre liquide), « solid » (uni) ou « shaded » (légèrement ombré).</summary>
     public string Surface { get; set; } = "glass";
+    /// <summary>Thème clair : surfaces claires et textes noirs (sinon surfaces sombres et textes blancs).</summary>
+    public bool Light { get; set; }
     /// <summary>Flou du verre (0 à 60).</summary>
     public double Blur { get; set; } = 38;
     /// <summary>Transparence du verre (0 = très dépoli, 1 = clair).</summary>

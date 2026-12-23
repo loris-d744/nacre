@@ -58,7 +58,11 @@ menu arrêter/redémarrer plein écran. Plusieurs écrans et thème clair : voir
   « Utiliser pour tous les dossiers ». On peut y glisser ou coller ce qui vient d'un zip ouvert dans Windows, ou une pièce jointe.
 - **Luminosité** : molette sur la ligne des réglages rapides, luminosité selon l'heure (éteinte au départ), plusieurs écrans ensemble.
 - **Thèmes** : confiés à Gemini (`AGENTS.md`, `docs/guide-themes.md`) ; un fond peut maintenant être une image.
-  Première ambiance ajoutée : **Forêt** (demande de fusion n° 2).
+  Première ambiance ajoutée : **Forêt** (demande de fusion n° 2). Gemini étant à court de quota, Claude a fait **Océan**, **Désert** et
+  **Cosmos** (choix de l'utilisateur : vraies photos, tout d'un coup). « Espace » s'appelle Cosmos : ce mot était déjà la touche Espace dans les traductions.
+- **Textes noirs** (thèmes clairs) : Paramètres > Apparence > « Couleur des textes », réglage `Light`. Toute couleur de texte, d'icône ou de
+  voile discret passe par `Views/Ink.cs` (`Ink.Full`, `Ink.A(0x26)`, `Ink.Well`), ou `{DynamicResource TextMain}` / `Ink26` en XAML ; jamais
+  `Brushes.White`, sauf sur la couleur du thème ou une image. Le menu de jeux reste toujours sombre.
 
 ## La base commune (tâche 1) : comment s'en servir
 

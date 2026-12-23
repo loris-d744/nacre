@@ -39,7 +39,7 @@ public sealed class NotificationWindow : Window
         Topmost = true;
         ShowActivated = true;
         SetResourceReference(FontFamilyProperty, "UiFont");
-        Foreground = Brushes.White;
+        Foreground = Ink.Full;
         Title = T("Nacre — notifications");
 
         var fr = L.Culture;
@@ -216,12 +216,12 @@ public sealed class NotificationWindow : Window
         var card = new Border
         {
             CornerRadius = new CornerRadius(16 * Glass.Roundness), Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 0, 8),
-            Background = new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x22, 255, 255, 255)), BorderThickness = new Thickness(1),
+            Background = Ink.A(0x1F),
+            BorderBrush = Ink.A(0x22), BorderThickness = new Thickness(1),
             Child = new Grid { Children = { row, close } },
         };
-        card.MouseEnter += (_, _) => { Motion.Run(close, OpacityProperty, Motion.FadeFast, 1); card.Background = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)); };
-        card.MouseLeave += (_, _) => { Motion.Run(close, OpacityProperty, Motion.FadeFast, 0); card.Background = new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255)); };
+        card.MouseEnter += (_, _) => { Motion.Run(close, OpacityProperty, Motion.FadeFast, 1); card.Background = Ink.A(0x2E); };
+        card.MouseLeave += (_, _) => { Motion.Run(close, OpacityProperty, Motion.FadeFast, 0); card.Background = Ink.A(0x1F); };
         return card;
     }
 }

@@ -45,7 +45,7 @@ public sealed class SearchWindow : Window
         SizeToContent = SizeToContent.Height;
         Background = Brushes.Transparent;
         SetResourceReference(FontFamilyProperty, "UiFont");
-        Foreground = (Brush)FindResource("TextMain");
+        Foreground = Ink.A(0xF2);
         WindowStartupLocation = WindowStartupLocation.Manual;
 
         // Champ de recherche
@@ -57,7 +57,7 @@ public sealed class SearchWindow : Window
         _box.Background = Brushes.Transparent;
         _box.BorderThickness = new Thickness(0);
         _box.Foreground = Foreground;
-        _box.CaretBrush = Brushes.White;
+        _box.CaretBrush = Ink.Full;
         _box.FontSize = 22;
         _box.VerticalContentAlignment = VerticalAlignment.Center;
         _box.TextChanged += (_, _) => Update();
@@ -89,13 +89,13 @@ public sealed class SearchWindow : Window
 
         var stack = new StackPanel();
         stack.Children.Add(top);
-        stack.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)), Margin = new Thickness(16, 2, 16, 8) });
+        stack.Children.Add(new Border { Height = 1, Background = Ink.A(0x26), Margin = new Thickness(16, 2, 16, 8) });
         stack.Children.Add(_rows);
         stack.Children.Add(_empty);
         stack.Children.Add(footer);
 
         // Teinte sombre par-dessus l'acrylique, pour garder le texte lisible sur un fond clair
-        _card.Background = new SolidColorBrush(Color.FromArgb(0x70, 0x12, 0x14, 0x1C));
+        _card.Background = Ink.Well(0x70, 0x12, 0x14, 0x1C);
         _card.Child = stack;
         _card.RenderTransformOrigin = new Point(0.5, 0);
         _card.RenderTransform = _scale;
@@ -114,13 +114,20 @@ public sealed class SearchWindow : Window
         var ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
         SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TOOLWINDOW));
         MakeSeeThrough(HwndSource.FromHwnd(hwnd));
-        int dark = 1, round = 2 /* coins arrondis */, acrylic = 3;
-        DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));   // mode sombre
+        int round = 2 /* coins arrondis */, acrylic = 3;
+        SetTone();
         DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int));  // coins arrondis
         DwmSetWindowAttribute(hwnd, 38, ref acrylic, sizeof(int)); // fond acrylique
     }
 
     // ------------------------------------------------------------ ouverture / fermeture
+
+    /// <summary>L'acrylique de Windows, sombre ou clair comme le thème.</summary>
+    private void SetTone()
+    {
+        int dark = Ink.Light ? 0 : 1;
+        DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref dark, sizeof(int));
+    }
 
     public void Toggle()
     {
@@ -131,6 +138,7 @@ public sealed class SearchWindow : Window
     public void ShowSearch()
     {
         _closing = false;
+        SetTone();
         _box.Text = "";
         Update();
         // En haut au centre, à un tiers de la hauteur, comme Spotlight

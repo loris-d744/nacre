@@ -7,7 +7,7 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
         UseLayoutRounding="True"
-        FontFamily="{DynamicResource UiFont}" Foreground="{StaticResource TextMain}">
+        FontFamily="{DynamicResource UiFont}" Foreground="{DynamicResource TextMain}">
     <Window.Resources>
         <!-- Tailles du dock : remplacées par le code selon l'onglet « Personnaliser » -->
         <sys:Double x:Key="DockIconSize">58</sys:Double>
@@ -33,7 +33,7 @@
                         </Image>
                         <Image Source="{Binding Icon}" RenderOptions.BitmapScalingMode="Fant"/>
                     </Grid>
-                    <Ellipse x:Name="dot" Width="5" Height="5" Fill="White" Opacity="0.85" VerticalAlignment="Bottom" Margin="0,0,0,2" Visibility="Hidden"/>
+                    <Ellipse x:Name="dot" Width="5" Height="5" Fill="{DynamicResource InkFF}" Opacity="0.85" VerticalAlignment="Bottom" Margin="0,0,0,2" Visibility="Hidden"/>
                 </Grid>
             </Button>
             <DataTemplate.Triggers>
@@ -61,7 +61,7 @@
                     <ContextMenu Placement="Top"/>
                 </Button.ContextMenu>
                 <Grid x:Name="face" Width="{DynamicResource BarSlotInner}" Height="{DynamicResource BarButtonHeight}">
-                    <Border x:Name="lit" CornerRadius="6" Margin="1,2" Background="#1AFFFFFF" Visibility="Hidden"/>
+                    <Border x:Name="lit" CornerRadius="6" Margin="1,2" Background="{DynamicResource Ink1A}" Visibility="Hidden"/>
                     <StackPanel x:Name="row" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Grid x:Name="art" Width="{DynamicResource BarIconSize}" Height="{DynamicResource BarIconSize}" RenderTransformOrigin="0.5,1">
                             <Border x:Name="fallback" CornerRadius="6" Background="{DynamicResource AccentSoft}" Visibility="Collapsed">
@@ -72,7 +72,7 @@
                         <TextBlock x:Name="label" Text="{Binding Name}" Visibility="Collapsed" Margin="8,0,0,0" FontSize="13" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" MaxWidth="{DynamicResource BarLabelMax}"/>
                     </StackPanel>
-                    <Border x:Name="dot" Width="6" Height="3" CornerRadius="1.5" Background="White" Opacity="0.7" VerticalAlignment="Bottom" Margin="0,0,0,2" Visibility="Hidden"/>
+                    <Border x:Name="dot" Width="6" Height="3" CornerRadius="1.5" Background="{DynamicResource InkFF}" Opacity="0.7" VerticalAlignment="Bottom" Margin="0,0,0,2" Visibility="Hidden"/>
                 </Grid>
             </Button>
             <DataTemplate.Triggers>
@@ -133,20 +133,20 @@
         <local:Glass x:Name="ShellGlass" CornerRadius="30">
             <StackPanel x:Name="DockContent" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0">
                 <ItemsControl x:Name="PinnedList" ItemTemplate="{StaticResource DockIcon}" ItemsPanel="{StaticResource Row}" VerticalAlignment="Center"/>
-                <Border x:Name="RunningSep" Width="1" Height="50" Background="#40FFFFFF" Margin="8,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <Border x:Name="RunningSep" Width="1" Height="50" Background="{DynamicResource Ink40}" Margin="8,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                 <ItemsControl x:Name="RunningList" ItemTemplate="{StaticResource DockIcon}" ItemsPanel="{StaticResource Row}" VerticalAlignment="Center"/>
-                <Border Width="1" Height="50" Background="#40FFFFFF" Margin="8,0" VerticalAlignment="Center"/>
+                <Border Width="1" Height="50" Background="{DynamicResource Ink40}" Margin="8,0" VerticalAlignment="Center"/>
                 <ContentControl x:Name="DesksHost" VerticalAlignment="Center" Focusable="False"/>
                 <Button x:Name="OverviewButton" Style="{StaticResource Flat}" Width="{DynamicResource DockSlotSize}" Height="{DynamicResource DockButtonHeight}" VerticalAlignment="Center"
                         Click="Overview_Click" ToolTip="Vue d'ensemble des fenêtres" ToolTipService.Placement="Top">
-                    <Border Width="{DynamicResource DockIconSize}" Height="{DynamicResource DockIconSize}" CornerRadius="16" Background="#26FFFFFF" BorderBrush="#40FFFFFF" BorderThickness="1">
+                    <Border Width="{DynamicResource DockIconSize}" Height="{DynamicResource DockIconSize}" CornerRadius="16" Background="{DynamicResource Ink26}" BorderBrush="{DynamicResource Ink40}" BorderThickness="1">
                         <TextBlock Text="&#xE7C4;" FontFamily="{StaticResource IconFont}" FontSize="22"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                 </Button>
                 <Button x:Name="ExpandButton" Style="{StaticResource Flat}" Width="{DynamicResource DockSlotSize}" Height="{DynamicResource DockButtonHeight}" VerticalAlignment="Center"
                         Click="Expand_Click" ToolTip="Toutes les applis et les jeux" ToolTipService.Placement="Top">
-                    <Border Width="{DynamicResource DockIconSize}" Height="{DynamicResource DockIconSize}" CornerRadius="16" Background="#26FFFFFF" BorderBrush="#40FFFFFF" BorderThickness="1">
+                    <Border Width="{DynamicResource DockIconSize}" Height="{DynamicResource DockIconSize}" CornerRadius="16" Background="{DynamicResource Ink26}" BorderBrush="{DynamicResource Ink40}" BorderThickness="1">
                         <TextBlock Text="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="22"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>

@@ -14,7 +14,7 @@ namespace Nacre.Views;
 /// </summary>
 public static partial class SettingsWindow
 {
-    private static readonly Brush DimText = Ui.B("#B3FFFFFF");
+    private static readonly Brush DimText = Ink.A(0xB3);
 
     // =================================================================== mise en page
 
@@ -40,7 +40,7 @@ public static partial class SettingsWindow
         sp.Children.Add(body);
         return new Border
         {
-            Background = Ui.B("#0EFFFFFF"), BorderBrush = Ui.B("#1CFFFFFF"), BorderThickness = new Thickness(1),
+            Background = Ink.A(0x0E), BorderBrush = Ink.A(0x1C), BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 14, 16, 14), Margin = new Thickness(0, 0, 0, 10), Child = sp,
         };
     }
@@ -99,8 +99,8 @@ public static partial class SettingsWindow
         {
             IsOn = on;
             if (on) { SetResourceReference(BackgroundProperty, "Accent"); BorderBrush = Brushes.Transparent; }
-            else { Background = Ui.B("#24FFFFFF"); BorderBrush = Ui.B("#40FFFFFF"); }
-            if (IsKeyboardFocused) BorderBrush = Brushes.White;
+            else { Background = Ink.A(0x24); BorderBrush = Ink.A(0x40); }
+            if (IsKeyboardFocused) BorderBrush = Ink.Full;
             _knob.Margin = new Thickness(on ? 23 : 3, 0, 0, 0);
             _knob.Opacity = on ? 1 : 0.75;
         }
@@ -184,7 +184,7 @@ public static partial class SettingsWindow
     /// <summary>Cadre arrondi commun aux aperçus.</summary>
     private static Border SceneFrame(Grid scene) => new()
     {
-        CornerRadius = new CornerRadius(12), ClipToBounds = true, BorderBrush = Ui.B("#33FFFFFF"), BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(12), ClipToBounds = true, BorderBrush = Ink.A(0x33), BorderThickness = new Thickness(1),
         Child = scene, Width = SceneW + 2, Height = SceneH + 2,
     };
 
@@ -220,14 +220,15 @@ public static partial class SettingsWindow
             byte Mix(byte channel) => (byte)Math.Round(255 + (channel - 255) * hue);
             Color Veil(double alpha) => Color.FromArgb((byte)Math.Clamp(alpha, 0, 255), Mix(accent.R), Mix(accent.G), Mix(accent.B));
             scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = new LinearGradientBrush(Veil(top), Veil(bottom), 90) }));
-            if (t.Darkness > 0) scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(t.Darkness, 0, 0.6) * 255), 0, 0, 0)) }));
+            if (t.Light) scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = new SolidColorBrush(Glass.LightVeil(accent, t.Clarity, t.ColorTint, t.Darkness)) }));
+            else if (t.Darkness > 0) scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(t.Darkness, 0, 0.6) * 255), 0, 0, 0)) }));
         }
         else
         {
             var base0 = Blend(Color.FromRgb(0x26, 0x27, 0x30), accent, Math.Clamp(t.ColorTint, 0, 1) * 0.55);
-            base0 = Blend(base0, Colors.Black, Math.Clamp(t.Darkness, 0, 0.6));
+            base0 = t.Light ? Glass.LightBase(accent, t.ColorTint, t.Darkness) : Blend(base0, Colors.Black, Math.Clamp(t.Darkness, 0, 0.6));
             Brush fill = t.Surface == "shaded"
-                ? new LinearGradientBrush(Blend(base0, Colors.White, 0.10), Blend(base0, Colors.Black, 0.28), 90)
+                ? new LinearGradientBrush(Blend(base0, Colors.White, 0.10), Blend(base0, Colors.Black, t.Light ? 0.1 : 0.28), 90)
                 : new SolidColorBrush(base0);
             scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = fill }));
         }
@@ -454,7 +455,7 @@ public static partial class SettingsWindow
         var replay = new Button
         {
             Style = (Style)Application.Current.Resources["Flat"], HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 10, 10, 0),
-            Content = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 5, 12, 5), Background = Ui.B("#40000000"), Child = new TextBlock { Text = L.T("Revoir"), FontSize = 12 } },
+            Content = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 5, 12, 5), Background = Ui.B("#40000000"), Child = new TextBlock { Text = L.T("Revoir"), FontSize = 12, Foreground = Brushes.White } },
         };
         replay.Click += (_, _) => Play(null); // « Revoir » : tout
         scene.Children.Add(replay);
@@ -470,6 +471,7 @@ public static partial class SettingsWindow
         var wp = PreviewWallpaper(customWallpaper, t);
         var accent = Theme.AccentOf(t);
         var scene = new Grid { Width = SceneW, Height = SceneH };
+        System.Windows.Documents.TextElement.SetForeground(scene, Ink.For(t, 0xFF));
         scene.Children.Add(Backdrop(wp, accent));
 
         // Un widget (heure et date) en haut à gauche
@@ -500,7 +502,7 @@ public static partial class SettingsWindow
             var cell = new Grid { Width = size, Height = big, Margin = new Thickness(0, 0, gap, 0) };
             tile.VerticalAlignment = VerticalAlignment.Bottom;
             cell.Children.Add(tile);
-            if (i == 0) cell.Children.Add(new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), Background = Brushes.White, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) });
+            if (i == 0) cell.Children.Add(new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), Background = Ink.For(t, 0xFF), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) });
             row.Children.Add(cell);
         }
         scene.Children.Add(row);
@@ -511,7 +513,7 @@ public static partial class SettingsWindow
             var corner = new Rect(x, SceneH - 34, 70, 24);
             GlassPlate(scene, t, corner, 12, wp);
             var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(corner.X + 12, corner.Y + 8, 0, 0) };
-            for (int k = 0; k < 3; k++) dots.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Ui.B("#D0FFFFFF"), Margin = new Thickness(0, 0, 8, 0) });
+            for (int k = 0; k < 3; k++) dots.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Ink.For(t, 0xD0), Margin = new Thickness(0, 0, 8, 0) });
             scene.Children.Add(dots);
         }
         return SceneFrame(scene);
@@ -526,6 +528,7 @@ public static partial class SettingsWindow
         var accent = Theme.AccentOf(t);
         double k = Math.Clamp(t.Roundness, 0.1, 1.4);
         var scene = new Grid { Width = SceneW, Height = 300 };
+        System.Windows.Documents.TextElement.SetForeground(scene, Ink.For(t, 0xFF));
         var back = Backdrop(wp, accent);
         back.Height = scene.Height;
         scene.Children.Add(back);
@@ -555,7 +558,7 @@ public static partial class SettingsWindow
                 new TextBlock { Text = DateTime.Now.ToString("MMMM", L.Culture), FontSize = 12, FontFamily = ui, Opacity = 0.75 },
                 new Grid { Height = 6, Margin = new Thickness(0, 8, 0, 0), Children =
                 {
-                    new Border { CornerRadius = new CornerRadius(3 * Math.Min(1, k)), Background = Ui.B("#30FFFFFF") },
+                    new Border { CornerRadius = new CornerRadius(3 * Math.Min(1, k)), Background = Ink.For(t, 0x30) },
                     new Border { CornerRadius = new CornerRadius(3 * Math.Min(1, k)), Background = new SolidColorBrush(accent), HorizontalAlignment = HorizontalAlignment.Left, Width = 76 },
                 } },
             },
@@ -596,8 +599,9 @@ public static partial class SettingsWindow
         var wp = PreviewWallpaper(customWallpaper, t);
         var accent = Theme.AccentOf(t);
         var scene = new Grid { Width = SceneW, Height = SceneH };
+        System.Windows.Documents.TextElement.SetForeground(scene, Ink.For(t, 0xFF));
         scene.Children.Add(Backdrop(wp, accent));
-        scene.Children.Add(new Border { Background = Ui.B("#30000000") });
+        scene.Children.Add(new Border { Background = Ui.B(t.Light ? "#20FFFFFF" : "#30000000") });
 
         Color color = Colors.White;
         if (t.ClockColor == "accent") color = accent;
@@ -635,8 +639,9 @@ public static partial class SettingsWindow
         var accent = Theme.AccentOf(t);
         var iconFont = (FontFamily)Application.Current.Resources["IconFont"];
         var scene = new Grid { Width = SceneW, Height = SceneH };
+        System.Windows.Documents.TextElement.SetForeground(scene, Ink.For(t, 0xFF));
         scene.Children.Add(Backdrop(wp, accent));
-        scene.Children.Add(new Border { Background = Ui.B("#40000000") });
+        scene.Children.Add(new Border { Background = Ui.B(t.Light ? "#20FFFFFF" : "#40000000") });
 
         // La zone qui fait sortir l'île, à l'échelle de l'écran
         double zone = Math.Clamp(t.IslandZone, 120, 900) / Math.Max(800, SystemParameters.PrimaryScreenWidth) * SceneW;
@@ -658,8 +663,8 @@ public static partial class SettingsWindow
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0),
                 Children =
                 {
-                    new Border { Width = 70, Height = 6, CornerRadius = new CornerRadius(3), Background = Ui.B("#D0FFFFFF"), Margin = new Thickness(0, 0, 0, 5) },
-                    new Border { Width = 46, Height = 5, CornerRadius = new CornerRadius(3), Background = Ui.B("#70FFFFFF"), HorizontalAlignment = HorizontalAlignment.Left },
+                    new Border { Width = 70, Height = 6, CornerRadius = new CornerRadius(3), Background = Ink.For(t, 0xD0), Margin = new Thickness(0, 0, 0, 5) },
+                    new Border { Width = 46, Height = 5, CornerRadius = new CornerRadius(3), Background = Ink.For(t, 0x70), HorizontalAlignment = HorizontalAlignment.Left },
                 },
             });
         }
@@ -669,9 +674,9 @@ public static partial class SettingsWindow
         if (parts.Children.Count == 0) parts.Children.Add(new Border { Width = 60 });
         scene.Children.Add(new Border
         {
-            Height = 42, CornerRadius = new CornerRadius(21), Background = Brushes.Black, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Center,
+            Height = 42, CornerRadius = new CornerRadius(21), Background = t.Light ? Ui.B("#F4F1EE") : Brushes.Black, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 14, 0, 0), Child = parts, Opacity = t.IslandEnabled ? 1 : 0.25,
-            BorderBrush = Ui.B("#30FFFFFF"), BorderThickness = new Thickness(1),
+            BorderBrush = Ink.For(t, 0x30), BorderThickness = new Thickness(1),
         });
         if (!t.IslandEnabled)
             scene.Children.Add(new TextBlock { Text = T("Désactivée"), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 62, 0, 0), Opacity = 0.8 });
@@ -681,7 +686,7 @@ public static partial class SettingsWindow
             for (int i = 0; i < 2; i++)
                 scene.Children.Add(new Border
                 {
-                    Width = 132, Height = 40, CornerRadius = new CornerRadius(10), Background = Ui.B("#E6202229"), BorderBrush = Ui.B("#30FFFFFF"), BorderThickness = new Thickness(1),
+                    Width = 132, Height = 40, CornerRadius = new CornerRadius(10), Background = Ui.B(t.Light ? "#E6F4F1EE" : "#E6202229"), BorderBrush = Ink.For(t, 0x30), BorderThickness = new Thickness(1),
                     HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 14 + i * 48, 14, 0),
                     Child = new StackPanel
                     {
@@ -691,8 +696,8 @@ public static partial class SettingsWindow
                             new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(5), Background = i == 0 ? new SolidColorBrush(accent) : Ui.B("#3FC27A"), Margin = new Thickness(0, 0, 8, 0) },
                             new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children =
                             {
-                                new Border { Width = 70, Height = 5, CornerRadius = new CornerRadius(3), Background = Ui.B("#D0FFFFFF"), Margin = new Thickness(0, 0, 0, 5) },
-                                new Border { Width = 56, Height = 4, CornerRadius = new CornerRadius(2), Background = Ui.B("#70FFFFFF"), HorizontalAlignment = HorizontalAlignment.Left },
+                                new Border { Width = 70, Height = 5, CornerRadius = new CornerRadius(3), Background = Ink.For(t, 0xD0), Margin = new Thickness(0, 0, 0, 5) },
+                                new Border { Width = 56, Height = 4, CornerRadius = new CornerRadius(2), Background = Ink.For(t, 0x70), HorizontalAlignment = HorizontalAlignment.Left },
                             } },
                         },
                     },
@@ -704,7 +709,7 @@ public static partial class SettingsWindow
         if (t.NotifBell) corner.Children.Add(Glyph(""));
         scene.Children.Add(new Border
         {
-            Height = 30, CornerRadius = new CornerRadius(15), Background = Ui.B("#A0202229"), BorderBrush = Ui.B("#30FFFFFF"), BorderThickness = new Thickness(1),
+            Height = 30, CornerRadius = new CornerRadius(15), Background = Ui.B(t.Light ? "#C0F4F1EE" : "#A0202229"), BorderBrush = Ink.For(t, 0x30), BorderThickness = new Thickness(1),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 14, 12), Child = corner,
         });
         return SceneFrame(scene);

@@ -1016,5 +1016,15 @@
    "On ne peut rien ajouter dans un zip." : "Nothing can be added to a zip.",
    "Pour sortir un dossier ou un gros fichier : copie-le, ou « Tout extraire »." : "To take out a folder or a large file: copy it, or use “Extract all”.",
    "Impossible de sortir ce fichier du zip." : "Couldn't take this file out of the zip.",
-   "Impossible de prendre ce fichier : enregistre-le depuis son appli." : "Can't take this file: save it from its app instead."
+   "Impossible de prendre ce fichier : enregistre-le depuis son appli." : "Can't take this file: save it from its app instead.",
+   "Océan" : "Ocean",
+   "Cosmos" : "Cosmos",
+   "Désert" : "Desert",
+   "Sous la surface : bleu profond, verre d'eau très rond, mouvements lents." : "Below the surface: deep blue, very round water-like glass, slow motion.",
+   "Dunes au crépuscule, verre sable clair, textes noirs." : "Dunes at dusk, light sand glass, black text.",
+   "Nuit étoilée, verre sombre bleu glacé, mouvements nets." : "Starry night, dark icy-blue glass, crisp motion.",
+   "Couleur des textes" : "Text colour",
+   "Blancs" : "White",
+   "Noirs" : "Black",
+   "Noirs : les docks, les volets, les menus et les fenêtres de Nacre deviennent clairs. L'horloge du bureau garde sa propre couleur." : "Black: Nacre's docks, panels, menus and windows turn light. The desktop clock keeps its own colour."
 }

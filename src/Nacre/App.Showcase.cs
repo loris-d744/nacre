@@ -30,12 +30,12 @@ public partial class App
             int pw = (int)(el.ActualWidth * dpi.DpiScaleX), ph = (int)(el.ActualHeight * dpi.DpiScaleY);
             if (pw <= 0 || ph <= 0) return;
             var rtb = new RenderTargetBitmap(pw, ph, dpi.PixelsPerInchX, dpi.PixelsPerInchY, System.Windows.Media.PixelFormats.Pbgra32);
-            // Fond sombre de la fenêtre sous la page (sinon le texte blanc ne se voit pas)
+            // Le fond de la fenêtre sous la page (sinon son texte ne se voit pas)
             var dv = new System.Windows.Media.DrawingVisual();
             using (var dc = dv.RenderOpen())
             {
                 var r = new Rect(0, 0, el.ActualWidth, el.ActualHeight);
-                dc.DrawRectangle(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1B, 0x1D, 0x24)), null, r);
+                dc.DrawRectangle((System.Windows.Media.Brush)Current.Resources["PanelBack"], null, r);
                 dc.DrawRectangle(new System.Windows.Media.VisualBrush(el), null, r);
             }
             rtb.Render(dv);

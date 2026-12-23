@@ -84,7 +84,7 @@ public static class WindowFrames
         if (caption != _caption)
         {
             _caption = caption;
-            foreach (var h in _captioned) { SetInt(h, DWMWA_CAPTION_COLOR, caption); SetInt(h, DWMWA_TEXT_COLOR, Caption ? 0x00F2F2F2 : ColorDefault); }
+            foreach (var h in _captioned) { SetInt(h, DWMWA_CAPTION_COLOR, caption); SetInt(h, DWMWA_TEXT_COLOR, Caption ? CaptionText : ColorDefault); }
             if (!Caption) _captioned.Clear();
             else EnumWindows((h, _) => { Dress(h); return true; }, IntPtr.Zero);
         }
@@ -98,6 +98,9 @@ public static class WindowFrames
         if (_bordered == IntPtr.Zero) OnForeground(GetForegroundWindow());
         Mark();
     }
+
+    /// <summary>Le texte des barres de titre : clair, ou presque noir avec un thème clair.</summary>
+    private static int CaptionText => Nacre.Views.Ink.Light ? 0x00141317 : 0x00F2F2F2;
 
     /// <summary>La teinte des barres de titre : le fond des panneaux de l'ambiance, opaque.</summary>
     private static Color CaptionColor(ThemeSettings t)
@@ -127,7 +130,7 @@ public static class WindowFrames
         // Jamais sur l'explorateur de Nacre : il dessine sa barre lui-même, celle de Windows se verrait derrière les onglets
         if (_caption != ColorDefault && !WindowTracker.IsOwn(h) && !_captioned.Contains(h) && SetInt(h, DWMWA_CAPTION_COLOR, _caption))
         {
-            SetInt(h, DWMWA_TEXT_COLOR, 0x00F2F2F2);
+            SetInt(h, DWMWA_TEXT_COLOR, CaptionText);
             _captioned.Add(h);
         }
         if (_cornered.Count + _captioned.Count > 256) Prune();

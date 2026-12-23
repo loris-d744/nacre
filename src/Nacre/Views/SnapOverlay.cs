@@ -99,7 +99,7 @@ internal sealed class SnapOverlay : Window
             _zones.Clear();
             foreach (var z in zones)
             {
-                var b = new Border { BorderThickness = new Thickness(1.5), Background = new SolidColorBrush(Color.FromArgb(0x38, 0x10, 0x12, 0x18)) };
+                var b = new Border { BorderThickness = new Thickness(1.5), Background = Ink.Well(0x38, 0x10, 0x12, 0x18) };
                 b.SetResourceReference(Border.BorderBrushProperty, "PanelEdge");
                 b.SetResourceReference(Border.CornerRadiusProperty, "PanelRadius");
                 Put(b, z);

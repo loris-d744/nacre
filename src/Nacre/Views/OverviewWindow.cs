@@ -86,7 +86,7 @@ public sealed class OverviewWindow : Window
         ShowInTaskbar = false;
         Topmost = true;
         Background = Brushes.Transparent;
-        Foreground = (Brush)FindResource("TextMain");
+        Foreground = Ink.A(0xF2);
         SetResourceReference(FontFamilyProperty, "UiFont");
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
         (Left, Top, Width, Height) = (0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
@@ -103,7 +103,7 @@ public sealed class OverviewWindow : Window
         _header.Children.Add(_pill);
         _header.Children.Add(_strip);
         _canvas.Children.Add(_ring);
-        var shade = new Border { Background = new SolidColorBrush(Color.FromArgb(0x66, 0x08, 0x0A, 0x10)) };
+        var shade = new Border { Background = Ink.Well(0x66, 0x08, 0x0A, 0x10) };
         foreach (var e in new UIElement[] { _glass, shade, _canvas, _header, _empty }) _root.Children.Add(e);
         Content = _root;
 
@@ -204,7 +204,7 @@ public sealed class OverviewWindow : Window
         {
             Style = (Style)FindResource("Flat"), Width = 26, Height = 26, Margin = new Thickness(6, 0, 0, 0), ToolTip = T("Fermer la fenêtre"),
             Visibility = Visibility.Hidden, Focusable = false,
-            Content = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Background = new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)), Child = Glyph("\uE711", 11) },
+            Content = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Background = Ink.A(0x40), Child = Glyph("\uE711", 11) },
         };
         var image = new Image { Source = icon, Width = 22, Height = 22, Margin = new Thickness(6, 0, 8, 0) };
         var caption = new DockPanel { Height = CaptionH - 5, RenderTransform = new TranslateTransform(), Background = Brushes.Transparent };
@@ -507,7 +507,7 @@ public sealed class OverviewWindow : Window
             {
                 Style = (Style)FindResource("Flat"), Width = 24, Height = 24, Margin = new Thickness(0, -8, -8, 0), ToolTip = T("Fermer ce bureau"),
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Hidden, Focusable = false,
-                Content = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(Color.FromArgb(0xD0, 0x30, 0x30, 0x38)), Child = Glyph("\uE711", 10) },
+                Content = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Background = Ink.Well(0xD0, 0x30, 0x30, 0x38), Child = Glyph("\uE711", 10) },
             };
             cross.Click += (_, _) => Desks.Close(Desks.All.ToList().FindIndex(x => x.Id == d.Id));
         }

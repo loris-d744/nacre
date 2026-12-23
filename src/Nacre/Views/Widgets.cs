@@ -119,7 +119,7 @@ public abstract class Widget
         double s = Math.Round(Math.Clamp(height * 0.8, 22, 40));
         var face = new Border { Width = s, Height = s, CornerRadius = new CornerRadius(s / 2), Background = Brushes.Transparent, Child = Glyph(glyph, Math.Round(s * 0.45)) };
         var b = new Button { Style = (Style)Application.Current.Resources["Flat"], Width = s, Height = s, ToolTip = tip, Focusable = false, Content = face };
-        var lit = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255));
+        var lit = Ink.A(0x26);
         b.MouseEnter += (_, _) => face.Background = lit;
         b.MouseLeave += (_, _) => face.Background = Brushes.Transparent;
         b.Click += (_, _) => onClick();
@@ -136,20 +136,20 @@ public abstract class Widget
 
     // ------------------------------------------------------------ petits outils de mise en page
 
-    protected static readonly Brush Dim = new SolidColorBrush(Color.FromArgb(0xB3, 255, 255, 255));
+    protected static readonly Brush Dim = Ink.A(0xB3);
     /// <summary>Couleur du thème actuelle (onglet « Personnaliser »).</summary>
     protected static Brush Accent => (Brush)Application.Current.Resources["Accent"];
     protected static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
     protected static TextBlock Text(string text, double size, FontWeight? weight = null, Brush? brush = null, double opacity = 1) => new()
     {
-        Text = text, FontSize = size, FontWeight = weight ?? FontWeights.Normal, Foreground = brush ?? Brushes.White,
+        Text = text, FontSize = size, FontWeight = weight ?? FontWeights.Normal, Foreground = brush ?? Ink.Full,
         Opacity = opacity, TextTrimming = TextTrimming.CharacterEllipsis,
     };
 
     protected static TextBlock Glyph(string glyph, double size, Brush? brush = null) => new()
     {
-        Text = glyph, FontFamily = Icons, FontSize = size, Foreground = brush ?? Brushes.White,
+        Text = glyph, FontFamily = Icons, FontSize = size, Foreground = brush ?? Ink.Full,
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
     };
 
@@ -160,7 +160,7 @@ public abstract class Widget
             Style = (Style)Application.Current.Resources["Flat"], Width = size, Height = size, ToolTip = tip,
             Content = new Border
             {
-                Width = size, Height = size, CornerRadius = new CornerRadius(size / 2), Background = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)),
+                Width = size, Height = size, CornerRadius = new CornerRadius(size / 2), Background = Ink.A(0x26),
                 Child = Glyph(glyph, size * 0.4),
             },
         };
@@ -211,7 +211,7 @@ public sealed class MusicWidget : Widget
         var art = new Border
         {
             Width = artSize, Height = artSize, CornerRadius = new CornerRadius(16),
-            Background = _art != null ? new ImageBrush(_art) { Stretch = Stretch.UniformToFill } : new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)),
+            Background = _art != null ? new ImageBrush(_art) { Stretch = Stretch.UniformToFill } : Ink.A(0x30),
             Child = _art == null ? Glyph("", 40, Dim) : null,
         };
         var controls = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
@@ -272,7 +272,7 @@ public sealed class MusicWidget : Widget
         row.Add(new Border
         {
             Width = a, Height = a, CornerRadius = new CornerRadius(5 * Glass.Roundness),
-            Background = _art != null ? new ImageBrush(_art) { Stretch = Stretch.UniformToFill } : new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)),
+            Background = _art != null ? new ImageBrush(_art) { Stretch = Stretch.UniformToFill } : Ink.A(0x30),
             Child = _art == null ? Glyph("", Math.Round(a * 0.5), Dim) : null,
         }, drop: 2);
         row.Add(new Marquee(string.IsNullOrEmpty(_artist) ? _title! : _title + " — " + _artist, f), shrink: true, trimFirst: true);
@@ -359,7 +359,7 @@ public sealed class WeatherWidget : Widget
 
     private static TextBlock Symbol(string s, double size) => new()
     {
-        Text = s, FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = size, Foreground = Brushes.White,
+        Text = s, FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = size, Foreground = Ink.Full,
         HorizontalAlignment = HorizontalAlignment.Center,
     };
 
@@ -419,7 +419,7 @@ public sealed class WeatherWidget : Widget
         }
         var list = new StackPanel();
         list.Children.Add(current);
-        list.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)), Margin = new Thickness(0, 12, 0, 8) });
+        list.Children.Add(new Border { Height = 1, Background = Ink.A(0x30), Margin = new Thickness(0, 12, 0, 8) });
         foreach (var d in days)
         {
             var r = new Grid { Margin = new Thickness(0, 3, 0, 3) };
@@ -476,7 +476,7 @@ public sealed class WeatherWidget : Widget
         var box = new TextBox
         {
             Style = (Style)Application.Current.Resources["SearchBox"], FontSize = 16, Text = City ?? "",
-            Background = new SolidColorBrush(Color.FromArgb(0x30, 0, 0, 0)), Padding = new Thickness(10, 6, 10, 6),
+            Background = Ink.Well(0x30), Padding = new Thickness(10, 6, 10, 6),
         };
         void Ok()
         {
@@ -499,7 +499,7 @@ public sealed class WeatherWidget : Widget
             Children =
             {
                 Text("Ta ville :", 15, FontWeights.SemiBold), new Border { Height = 8 },
-                new Border { CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(Color.FromArgb(0x38, 0, 0, 0)), BorderBrush = new SolidColorBrush(Color.FromArgb(0x50, 255, 255, 255)), BorderThickness = new Thickness(1), Padding = new Thickness(4, 2, 4, 2), Child = box },
+                new Border { CornerRadius = new CornerRadius(12), Background = Ink.Well(0x38), BorderBrush = Ink.A(0x50), BorderThickness = new Thickness(1), Padding = new Thickness(4, 2, 4, 2), Child = box },
                 ok,
             },
         };
@@ -582,7 +582,7 @@ public sealed class CalendarWidget : Widget
         for (int day = 1; day <= DateTime.DaysInMonth(today.Year, today.Month); day++)
         {
             bool isToday = day == today.Day;
-            var t = Text(day.ToString(), font, isToday ? FontWeights.Bold : FontWeights.Normal);
+            var t = Text(day.ToString(), font, isToday ? FontWeights.Bold : FontWeights.Normal, isToday ? Brushes.White : null);
             t.HorizontalAlignment = HorizontalAlignment.Center;
             t.VerticalAlignment = VerticalAlignment.Center;
             g.Add(isToday
@@ -653,7 +653,7 @@ public sealed class SystemWidget : Widget
         head.Children.Add(pct);
         p.Children.Add(head);
         var track = new Grid { Height = height, Margin = new Thickness(0, 6, 0, 0) };
-        track.Children.Add(new Border { CornerRadius = new CornerRadius(height / 2), Background = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)) });
+        track.Children.Add(new Border { CornerRadius = new CornerRadius(height / 2), Background = Ink.A(0x2E) });
         var fill = new Border
         {
             CornerRadius = new CornerRadius(height / 2), HorizontalAlignment = HorizontalAlignment.Left,
@@ -695,7 +695,7 @@ public sealed class SystemWidget : Widget
         if (Room.Height >= 240)
         {
             var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
-            panel.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)), Margin = new Thickness(0, 4, 0, 10) });
+            panel.Children.Add(new Border { Height = 1, Background = Ink.A(0x30), Margin = new Thickness(0, 4, 0, 10) });
             panel.Children.Add(Text(up.Days > 0 ? T("Allumé depuis {0} j {1} h {2:00}", up.Days, up.Hours, up.Minutes) : T("Allumé depuis {0} h {1:00}", up.Hours, up.Minutes), 13, brush: Dim));
             panel.Children.Add(Text(T("Processeur à {0} cœurs logiques", Environment.ProcessorCount), 13, brush: Dim));
         }
@@ -711,7 +711,7 @@ public sealed class SystemWidget : Widget
             var row = new MiniRow { Spacing = 5 };
             row.Add(Text(label, f, FontWeights.SemiBold, Dim), drop: 1);
             var track = new Grid { Height = Math.Max(3, Math.Round(f * 0.35)), VerticalAlignment = VerticalAlignment.Center };
-            track.Children.Add(new Border { CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)) });
+            track.Children.Add(new Border { CornerRadius = new CornerRadius(2), Background = Ink.A(0x2E) });
             var fill = new Border
             {
                 CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left,
@@ -767,12 +767,12 @@ public sealed class GamesWidget : Widget
             var cover = new Border { CornerRadius = new CornerRadius(12), Margin = new Thickness(5), Cursor = Cursors.Hand, ToolTip = g.Name };
             var brush = new ImageBrush { Stretch = Stretch.UniformToFill };
             BindingOperations.SetBinding(brush, ImageBrush.ImageSourceProperty, new Binding(nameof(GameItem.Cover)) { Source = g });
-            cover.Background = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255));
+            cover.Background = Ink.A(0x30);
             var art = new Border { CornerRadius = new CornerRadius(12), Background = brush };
             var name = new TextBlock
             {
                 Text = g.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8), Foreground = Brushes.White,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8), Foreground = Ink.Full,
             };
             cover.Child = new Grid { Children = { name, art } };
             cover.MouseLeftButtonUp += (_, e) => { App.Current.Library.Launch(g); e.Handled = true; };
@@ -812,8 +812,8 @@ public sealed class NoteWidget : Widget
         {
             Text = Config.Data.GetValueOrDefault("text", ""),
             AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontSize = 17,
-            Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = Brushes.White,
-            CaretBrush = Brushes.White, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = Ink.Full,
+            CaretBrush = Ink.Full, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
         _box.SetResourceReference(Control.FontFamilyProperty, "UiFont");
         hint.Visibility = _box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -964,7 +964,7 @@ public sealed class Marquee : FrameworkElement
 
     public Marquee(string text, double fontSize)
     {
-        _text = new TextBlock { Text = text, FontSize = fontSize, Foreground = Brushes.White, RenderTransform = _shift };
+        _text = new TextBlock { Text = text, FontSize = fontSize, Foreground = Ink.Full, RenderTransform = _shift };
         AddVisualChild(_text);
         AddLogicalChild(_text);
         ToolTip = text;

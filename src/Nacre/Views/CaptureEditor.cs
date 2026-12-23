@@ -40,7 +40,7 @@ public static class CaptureEditor
         void Size() { stage.Width = baseImage.PixelWidth; stage.Height = baseImage.PixelHeight; }
         Size();
         var view = new Viewbox { Width = boxW, Height = boxH, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Child = stage };
-        var holder = new Border { CornerRadius = new CornerRadius(8), Background = new SolidColorBrush(Color.FromArgb(0x40, 0, 0, 0)), Padding = new Thickness(6), Child = view, Margin = new Thickness(0, 12, 0, 12) };
+        var holder = new Border { CornerRadius = new CornerRadius(8), Background = Ink.Well(0x40), Padding = new Thickness(6), Child = view, Margin = new Thickness(0, 12, 0, 12) };
         holder.MouseLeftButtonDown += (_, e) => e.Handled = true; // jamais déplacer la fenêtre en dessinant
 
         // Épaisseurs en pixels de l'image, pour qu'un trait paraisse pareil quelle que soit la taille de la capture
@@ -161,9 +161,9 @@ public static class CaptureEditor
         foreach (var c in colors)
         {
             var ring = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Margin = new Thickness(2, 0, 2, 0), BorderThickness = new Thickness(2), Cursor = Cursors.Hand,
-                BorderBrush = c == color ? Brushes.White : Brushes.Transparent, Child = new Border { Margin = new Thickness(2), CornerRadius = new CornerRadius(9), Background = new SolidColorBrush(c),
-                    BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(0x50, 255, 255, 255)) } }; // le noir se voit sur le fond sombre
-            ring.MouseLeftButtonUp += (_, _) => { color = c; foreach (var o in rings) o.BorderBrush = o == ring ? Brushes.White : Brushes.Transparent; Brush(); };
+                BorderBrush = c == color ? Ink.Full : Brushes.Transparent, Child = new Border { Margin = new Thickness(2), CornerRadius = new CornerRadius(9), Background = new SolidColorBrush(c),
+                    BorderThickness = new Thickness(1), BorderBrush = Ink.A(0x50) } }; // le noir se voit sur le fond sombre
+            ring.MouseLeftButtonUp += (_, _) => { color = c; foreach (var o in rings) o.BorderBrush = o == ring ? Ink.Full : Brushes.Transparent; Brush(); };
             ring.MouseLeftButtonDown += (_, e) => e.Handled = true;
             rings.Add(ring);
             swatches.Children.Add(ring);

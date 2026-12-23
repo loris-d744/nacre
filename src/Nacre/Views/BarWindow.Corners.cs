@@ -87,7 +87,7 @@ public partial class BarWindow
 
     internal static TextBlock GlyphText(string glyph, double size) => new()
     {
-        Text = glyph, FontFamily = (FontFamily)Application.Current.Resources["IconFont"], FontSize = size, Foreground = Brushes.White,
+        Text = glyph, FontFamily = (FontFamily)Application.Current.Resources["IconFont"], FontSize = size, Foreground = Ink.Full,
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
     };
 
@@ -237,15 +237,15 @@ public partial class BarWindow
     {
         var current = CurrentLayout();
         var panel = new StackPanel { Width = 300, Margin = new Thickness(14) };
-        panel.Children.Add(new TextBlock { Text = T("Langue du clavier"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 255, 255, 255)), Margin = new Thickness(6, 0, 0, 8) });
+        panel.Children.Add(new TextBlock { Text = T("Langue du clavier"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Ink.A(0xB3), Margin = new Thickness(6, 0, 0, 8) });
         foreach (var hkl in Layouts())
         {
             bool on = hkl == current;
             var row = new DockPanel { Margin = new Thickness(12, 0, 12, 0) };
-            var code = new TextBlock { Text = LangCode(hkl), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Width = 44, VerticalAlignment = VerticalAlignment.Center };
+            var code = new TextBlock { Text = LangCode(hkl), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Ink.Full, Width = 44, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(code, Dock.Left);
             row.Children.Add(code);
-            row.Children.Add(new TextBlock { Text = LangName(hkl), FontSize = 14, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            row.Children.Add(new TextBlock { Text = LangName(hkl), FontSize = 14, Foreground = Ink.Full, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             var b = new Button
             {
                 Style = (Style)FindResource("Flat"), Height = 40, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 2),

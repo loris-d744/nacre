@@ -500,7 +500,7 @@ public partial class BarWindow : Window
             var m = new MenuItem
             {
                 Header = header, IsEnabled = enabled,
-                Icon = new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 14, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center },
+                Icon = new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 14, Foreground = Ink.Full, HorizontalAlignment = HorizontalAlignment.Center },
             };
             m.Click += (_, _) =>
             {

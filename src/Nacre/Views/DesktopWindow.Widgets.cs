@@ -413,14 +413,14 @@ public partial class DesktopWindow
             var shape = new Rectangle
             {
                 Width = rect.Width, Height = rect.Height, RadiusX = 22, RadiusY = 22,
-                Stroke = new SolidColorBrush(Color.FromArgb(0x70, 255, 255, 255)), StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 6, 5 },
-                Fill = new SolidColorBrush(Color.FromArgb(0x12, 255, 255, 255)),
+                Stroke = Ink.A(0x70), StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 6, 5 },
+                Fill = Ink.A(0x12),
             };
             Canvas.SetLeft(shape, rect.X);
             Canvas.SetTop(shape, rect.Y);
             ZoneLayer.Children.Add(shape);
             if (label.Length == 0) continue;
-            var text = new TextBlock { Text = label, FontSize = 13, Foreground = new SolidColorBrush(Color.FromArgb(0xA0, 255, 255, 255)) };
+            var text = new TextBlock { Text = label, FontSize = 13, Foreground = Ink.A(0xA0) };
             Canvas.SetLeft(text, rect.X + 14);
             Canvas.SetTop(text, rect.Y + 8);
             ZoneLayer.Children.Add(text);
@@ -558,7 +558,7 @@ public partial class DesktopWindow
     {
         if (_gallery != null) return;
         if (_expanded) Collapse();
-        var scrim = new Rectangle { Fill = new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)) };
+        var scrim = new Rectangle { Fill = Ink.Well(0x66) };
         var cards = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 3 * 268 };
         foreach (var kind in Widget.Kinds)
         {
@@ -566,15 +566,15 @@ public partial class DesktopWindow
             card.Content = new Border
             {
                 Width = 252, Height = 168, CornerRadius = new CornerRadius(20), Padding = new Thickness(18),
-                Background = new SolidColorBrush(Color.FromArgb(0x22, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)), BorderThickness = new Thickness(1),
+                Background = Ink.A(0x22),
+                BorderBrush = Ink.A(0x30), BorderThickness = new Thickness(1),
                 Child = new StackPanel
                 {
                     Children =
                     {
                         new TextBlock { Text = kind.Glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 30, Foreground = (Brush)FindResource("Accent") },
-                        new TextBlock { Text = kind.Title, FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4), Foreground = Brushes.White },
-                        new TextBlock { Text = kind.Description, FontSize = 13.5, TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("TextDim") },
+                        new TextBlock { Text = kind.Title, FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4), Foreground = Ink.Full },
+                        new TextBlock { Text = kind.Description, FontSize = 13.5, TextWrapping = TextWrapping.Wrap, Foreground = Ink.A(0xA6) },
                     },
                 },
             };

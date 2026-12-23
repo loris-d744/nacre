@@ -25,12 +25,12 @@ internal static class ShellUi
     public static Button Pill(string glyph, string text, Action onClick, string? tip = null)
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 12, 0) };
-        content.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0), Foreground = Brushes.White });
-        content.Children.Add(new TextBlock { Text = text, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.White });
+        content.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0), Foreground = Ink.Full });
+        content.Children.Add(new TextBlock { Text = text, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Foreground = Ink.Full });
         var b = new Button
         {
             Style = (Style)Application.Current.Resources["Flat"], Height = 32, ToolTip = tip, Margin = new Thickness(0, 0, 8, 0),
-            Content = new Border { Height = 32, CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)), Child = content },
+            Content = new Border { Height = 32, CornerRadius = new CornerRadius(16), Background = Ink.A(0x26), Child = content },
         };
         b.Click += (_, _) => onClick();
         return b;
@@ -102,7 +102,7 @@ public sealed class SoundWidget : Widget
         var mute = new Button
         {
             Style = (Style)Application.Current.Resources["Flat"], Width = 42, Height = 42, ToolTip = T("Couper / remettre le son"),
-            Content = new Border { Width = 42, Height = 42, CornerRadius = new CornerRadius(21), Background = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)), Child = _glyph },
+            Content = new Border { Width = 42, Height = 42, CornerRadius = new CornerRadius(21), Background = Ink.A(0x2E), Child = _glyph },
         };
         mute.Click += (_, _) => { _muted = !_muted; CoreAudio.SetMute(_muted); Show(); };
 
@@ -112,7 +112,7 @@ public sealed class SoundWidget : Widget
 
         // Curseur de volume maison : glisser, cliquer ou molette
         _track = new Grid { Height = 30, Background = Brushes.Transparent, Cursor = Cursors.Hand };
-        _track.Children.Add(new Border { Height = 8, CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)) });
+        _track.Children.Add(new Border { Height = 8, CornerRadius = new CornerRadius(4), Background = Ink.A(0x2E) });
         _fill = new Border { Height = 8, CornerRadius = new CornerRadius(4), Background = Accent, HorizontalAlignment = HorizontalAlignment.Left };
         _knob = new Border
         {
@@ -314,8 +314,8 @@ public sealed class NetworkWidget : Widget
         var icon = new Border
         {
             Width = 42, Height = 42, CornerRadius = new CornerRadius(21),
-            Background = _online ? Accent : new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)),
-            Child = Glyph(_glyph, 18),
+            Background = _online ? Accent : Ink.A(0x2E),
+            Child = Glyph(_glyph, 18, _online ? Brushes.White : null),
         };
         _downText = Text(Speed(_down), 15, FontWeights.SemiBold);
         _upText = Text(Speed(_up), 15, FontWeights.SemiBold);
@@ -396,7 +396,7 @@ public sealed class TrayWidget : Widget
             RenderOptions.SetBitmapScalingMode(cell.Child, BitmapScalingMode.HighQuality);
             cell.MouseEnter += (s, e) =>
             {
-                cell.Background = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255));
+                cell.Background = Ink.A(0x26);
                 // L'appli place sa bulle ou son menu par rapport à l'icône
                 TrayHost.SetPlacement(icon, new Rect(cell.PointToScreen(new Point(0, 0)), cell.PointToScreen(new Point(cell.ActualWidth, cell.ActualHeight))));
                 TrayHost.MouseEnter(icon);

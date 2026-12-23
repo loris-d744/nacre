@@ -62,6 +62,24 @@ public class Glass : Grid
     private static Color _tintColor = Colors.White;
     private static string _surface = "glass";
     private static bool _rimAccent;
+    private static double _clarity = 0.67;
+
+    /// <summary>Thème clair : la couleur des surfaces unies, presque blanche, teintée par la couleur du thème et assombrie par « Teinte sombre ».</summary>
+    internal static Color LightBase(Color accent, double colorTint, double darkness)
+    {
+        double k = Math.Clamp(colorTint, 0, 1) * 0.4, d = 1 - Math.Clamp(darkness, 0, 0.6) * 0.45;
+        byte M(byte x, byte y) => (byte)((x + (y - x) * k) * d);
+        return Color.FromRgb(M(0xF7, accent.R), M(0xF4, accent.G), M(0xF1, accent.B));
+    }
+
+    /// <summary>
+    /// Thème clair : le voile posé sur le verre. Assez dense pour qu'un texte noir se lise même devant une appli sombre.
+    /// </summary>
+    internal static Color LightVeil(Color accent, double clarity, double colorTint, double darkness)
+    {
+        var c = LightBase(accent, colorTint, darkness);
+        return Color.FromArgb((byte)(255 * (0.68 + 0.26 * (1 - Math.Clamp(clarity, 0, 1)))), c.R, c.G, c.B);
+    }
 
     /// <summary>Fond uni ou ombré choisi à la place du verre liquide (onglet « Personnaliser »).</summary>
     private static bool Solid => _surface is "solid" or "shaded";
@@ -92,6 +110,7 @@ public class Glass : Grid
     /// <summary>Change l'aspect de tous les verres, tout de suite.</summary>
     public static void Configure(double blur, double frost, double darkness, Color tint, double colorTint, double rim, double roundness, string surface = "glass", bool rimAccent = false)
     {
+        _clarity = 1 - frost / 3;
         (_blur, _frost, _darkness, _tintColor, _colorTint, _rimStrength, _roundness) = (blur, frost, darkness, tint, colorTint, rim, roundness);
         _rimAccent = rimAccent;
         _surface = surface is "solid" or "shaded" or "gloss" ? surface : "glass";
@@ -218,9 +237,9 @@ public class Glass : Grid
             _real?.Hide();
             Color Blend(Color a, Color b, double k) => Color.FromRgb((byte)(a.R + (b.R - a.R) * k), (byte)(a.G + (b.G - a.G) * k), (byte)(a.B + (b.B - a.B) * k));
             var base0 = Blend(Color.FromRgb(0x26, 0x27, 0x30), _tintColor, ColorTintNow * 0.55);
-            base0 = Blend(base0, Colors.Black, _darkness);
+            base0 = Ink.Light ? LightBase(_tintColor, ColorTintNow, _darkness) : Blend(base0, Colors.Black, _darkness);
             _tint.Background = _surface == "shaded"
-                ? new LinearGradientBrush(new GradientStopCollection { new(Blend(base0, Colors.White, 0.10), 0), new(Blend(base0, Colors.Black, 0.28), 1) }, new Point(0, 0), new Point(0, 1))
+                ? new LinearGradientBrush(new GradientStopCollection { new(Blend(base0, Colors.White, 0.10), 0), new(Blend(base0, Colors.Black, Ink.Light ? 0.1 : 0.28), 1) }, new Point(0, 0), new Point(0, 1))
                 : new SolidColorBrush(base0);
             _dark.Background = null;
             _rim.Opacity = _shine.Opacity = _rimStrength * (_surface == "shaded" ? 0.8 : 0.45);
@@ -239,7 +258,7 @@ public class Glass : Grid
         _tint.Background = new LinearGradientBrush(
             new GradientStopCollection { new(veil(top), 0), new(veil(bottom), 1) },
             new Point(0, 0), new Point(0, 1));
-        _dark.Background = _darkness > 0 ? new SolidColorBrush(Color.FromArgb((byte)(_darkness * 255), 0, 0, 0)) : null;
+        _dark.Background = Ink.Light ? new SolidColorBrush(LightVeil(_tintColor, _clarity, ColorTintNow, _darkness)) : _darkness > 0 ? new SolidColorBrush(Color.FromArgb((byte)(_darkness * 255), 0, 0, 0)) : null;
         if (_back.Effect is BlurEffect blur) blur.Radius = _blur;
         _rim.Opacity = _shine.Opacity = _rimStrength;
         ApplyFade();

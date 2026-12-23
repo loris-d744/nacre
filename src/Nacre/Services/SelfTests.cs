@@ -404,6 +404,26 @@ public static class SelfTests
         yield return Check("Ambiance_DefaultIsNacre", () =>
             Eq(Styles.IsCurrent(Styles.Ambiances[0], new ThemeSettings()), true, "Nacre = réglages par défaut")
             ?? Eq(new ThemeSettings().BackdropNow, "", "fond de l'utilisateur par défaut"));
+        yield return Check("Light_Ink", () =>
+        {
+            // Textes noirs : éteints par défaut, gardés dans un fichier de style, et un texte noir se lit sur les surfaces claires
+            var desert = Styles.Ambiances.First(a => a.Theme.Light);
+            var st = Styles.FromJson(Styles.ToJson(Styles.Capture("x", new Settings { Theme = Styles.MergeTheme(desert, new ThemeSettings()) })))!;
+            var nacre = Styles.MergeTheme(Styles.Ambiances[0], st.Theme);
+            static double Lum(System.Windows.Media.Color c) { static double F(byte v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); } return 0.2126 * F(c.R) + 0.7152 * F(c.G) + 0.0722 * F(c.B); }
+            static byte Over(byte top, byte alpha, byte under) => (byte)((top * alpha + under * (255 - alpha)) / 255);
+            var veil = Views.Glass.LightVeil(Theme.AccentOf(desert.Theme), desert.Theme.Clarity, desert.Theme.ColorTint, desert.Theme.Darkness);
+            // Le pire cas : une appli toute noire derrière le verre
+            var worst = System.Windows.Media.Color.FromRgb(Over(veil.R, veil.A, 0), Over(veil.G, veil.A, 0), Over(veil.B, veil.A, 0));
+            double contrast = (Lum(worst) + 0.05) / (Lum(Views.Ink.Of(true, 0xFF)) + 0.05);
+            var ink = Views.Ink.A(0x26);
+            Views.Ink.Set(true);
+            var black = ink.Color;
+            Views.Ink.Set(false);
+            return Eq(new ThemeSettings().Light, false, "éteint par défaut") ?? Eq(st.Theme.Light, true, "gardé dans le fichier") ?? Eq(nacre.Light, false, "Nacre redevient sombre")
+                ?? Eq(black, Views.Ink.Of(true, 0x26), "l'encre change sur place") ?? Eq(ink.Color, System.Windows.Media.Color.FromArgb(0x26, 255, 255, 255), "et revient")
+                ?? (contrast >= 4.5 ? null : $"contraste {contrast:0.0} devant une appli noire (4,5 au moins)");
+        });
         yield return Check("Style_OldFile", () =>
         {
             // Un style de la v1.3 (sans ambiance) : lu, appliqué en entier, avec les mouvements et le fond d'avant

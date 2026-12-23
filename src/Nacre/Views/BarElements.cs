@@ -186,7 +186,7 @@ internal sealed class BarElements : IDisposable
         };
         ToolTipService.SetPlacement(b, BarWindow.TipPlacement);
         ToolTipService.SetInitialShowDelay(b, 250);
-        var lit = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255));
+        var lit = Ink.A(0x26);
         b.MouseEnter += (_, _) => hover.Background = lit;
         b.MouseLeave += (_, _) => hover.Background = Brushes.Transparent;
         return b;
@@ -218,7 +218,7 @@ internal sealed class BarElements : IDisposable
 
     private Button MakeLang()
     {
-        var text = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var text = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Ink.Full, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var b = MakeButton(text, "Langue du clavier");
         b.Click += (_, _) => _owner.ToggleFlyout("lang", () => (_owner.LanguageBody(), null), b);
         return Register(b, e =>
@@ -331,8 +331,8 @@ internal sealed class BarElements : IDisposable
     {
         var face = new Border
         {
-            CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)), BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(16), Background = Ink.A(0x26),
+            BorderBrush = Ink.A(0x40), BorderThickness = new Thickness(1),
             Child = Glyph("\uE70E", 22),
         };
         var b = MakeButton(face, "Toutes les applis et les jeux", square: true);
@@ -368,7 +368,7 @@ internal sealed class BarElements : IDisposable
     private Button MakeDesktops()
     {
         var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var text = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var text = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Ink.Full, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var b = MakeButton(new Grid { Children = { dots, text } }, "Bureaux virtuels");
         int clicked = -1;
         // Le point visé (chaque point garde son numéro dans Tag) ; ailleurs : la vue d'ensemble
@@ -422,7 +422,7 @@ internal sealed class BarElements : IDisposable
                 var dot = (Border)((Border)dots.Children[i]).Child;
                 bool on = i == cur;
                 if (on) dot.SetResourceReference(Border.BackgroundProperty, "Accent");
-                else dot.Background = new SolidColorBrush(Color.FromArgb(0x90, 255, 255, 255));
+                else dot.Background = Ink.A(0x90);
                 if (grow) Motion.Run(dot, FrameworkElement.WidthProperty, Motion.Settle, on ? 14 : 7);
                 else { dot.BeginAnimation(FrameworkElement.WidthProperty, null); dot.Width = on ? 14 : 7; }
             }
@@ -447,8 +447,8 @@ internal sealed class BarElements : IDisposable
     /// <summary>L'heure et la date (format réglé dans « Horloge »). Un clic ouvre le calendrier.</summary>
     private Button MakeClock()
     {
-        var time = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center };
-        var date = new TextBlock { FontSize = 12, Foreground = new SolidColorBrush(Color.FromArgb(0xB3, 255, 255, 255)), HorizontalAlignment = HorizontalAlignment.Center };
+        var time = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Ink.Full, HorizontalAlignment = HorizontalAlignment.Center };
+        var date = new TextBlock { FontSize = 12, Foreground = Ink.A(0xB3), HorizontalAlignment = HorizontalAlignment.Center };
         var b = MakeButton(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { time, date } }, "Calendrier");
         b.Click += (_, _) => _owner.ToggleFlyout("calendar", () =>
         {
@@ -471,7 +471,7 @@ internal sealed class BarElements : IDisposable
     /// <summary>Une bande fine de 1 case, tout au bout : un clic réduit toutes les fenêtres.</summary>
     private Button MakeShowDesktop()
     {
-        var line = new Border { Width = 2, Background = new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)), HorizontalAlignment = HorizontalAlignment.Center };
+        var line = new Border { Width = 2, Background = Ink.A(0x40), HorizontalAlignment = HorizontalAlignment.Center };
         var b = MakeButton(line, "Afficher le bureau");
         b.Click += (_, _) => WindowTracker.MinimizeAll();
         return Register(b, null, (e, i, r) =>
@@ -485,7 +485,7 @@ internal sealed class BarElements : IDisposable
     /// <summary>Un trait vertical, large d'1 case.</summary>
     private Border MakeSeparator()
     {
-        var line = new Border { Width = 1, Background = new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)), HorizontalAlignment = HorizontalAlignment.Center };
+        var line = new Border { Width = 1, Background = Ink.A(0x40), HorizontalAlignment = HorizontalAlignment.Center };
         var cell = new Border { VerticalAlignment = VerticalAlignment.Center, Child = line, IsHitTestVisible = false };
         return Register(cell, null, (e, i, r) =>
         {

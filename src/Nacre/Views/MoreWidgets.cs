@@ -127,7 +127,7 @@ public sealed class AiUsageWidget : Widget
             col.Children.Add(new Border
             {
                 Height = h, VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 0, 4),
-                Background = i == days - 1 ? Accent : new SolidColorBrush(Color.FromArgb(0x55, 255, 255, 255)),
+                Background = i == days - 1 ? Accent : Ink.A(0x55),
             });
             Grid.SetColumn(col, i);
             grid.Children.Add(col);
@@ -175,11 +175,11 @@ public sealed class AiUsageWidget : Widget
         var choices = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         var keyBox = new PasswordBox
         {
-            FontSize = 14, Background = new SolidColorBrush(Color.FromArgb(0x30, 0, 0, 0)), Foreground = Brushes.White, CaretBrush = Brushes.White,
+            FontSize = 14, Background = Ink.Well(0x30), Foreground = Ink.Full, CaretBrush = Ink.Full,
             BorderThickness = new Thickness(0), Padding = new Thickness(8, 5, 8, 5),
         };
         var hint = new TextBlock { FontSize = 11.5, Foreground = Dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
-        var keyRow = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0), Children = { new Border { CornerRadius = new CornerRadius(10), Background = new SolidColorBrush(Color.FromArgb(0x38, 0, 0, 0)), Child = keyBox }, hint } };
+        var keyRow = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0), Children = { new Border { CornerRadius = new CornerRadius(10), Background = Ink.Well(0x38), Child = keyBox }, hint } };
         string picked = Source ?? "claude-code";
         foreach (var (id, label, needsKey, keyHint) in AiUsage.Sources)
         {
@@ -277,7 +277,7 @@ public sealed class TimerWidget : Widget
                 Content = new Border
                 {
                     CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 4, 10, 4),
-                    Background = Math.Abs(_total.TotalMinutes - m) < 0.1 ? (Brush)Application.Current.Resources["AccentSoft"] : new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)),
+                    Background = Math.Abs(_total.TotalMinutes - m) < 0.1 ? (Brush)Application.Current.Resources["AccentSoft"] : Ink.A(0x26),
                     Child = Text(T("{0} min", m), 13),
                 },
             };
@@ -309,7 +309,7 @@ public sealed class TimerWidget : Widget
     private static FrameworkElement Ring(double size, double fraction)
     {
         double th = 7, r = (size - th) / 2, c = size / 2;
-        var bg = new Ellipse { Width = size, Height = size, Stroke = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)), StrokeThickness = th };
+        var bg = new Ellipse { Width = size, Height = size, Stroke = Ink.A(0x2E), StrokeThickness = th };
         var g = new Grid { Width = size, Height = size, Children = { bg } };
         fraction = Math.Clamp(fraction, 0, 1);
         if (fraction <= 0.0001) return g;
@@ -607,8 +607,8 @@ public sealed class ClipboardWidget : Widget
                 Style = (Style)Application.Current.Resources["Flat"], HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 4, 0, 0), ToolTip = T("Cliquer pour recopier"),
                 Content = new Border
                 {
-                    CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 6, 10, 6), Background = new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255)),
-                    Child = new TextBlock { Text = one, FontSize = 13, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis },
+                    CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 6, 10, 6), Background = Ink.A(0x1F),
+                    Child = new TextBlock { Text = one, FontSize = 13, Foreground = Ink.Full, TextTrimming = TextTrimming.CharacterEllipsis },
                 },
             };
             var text = t;

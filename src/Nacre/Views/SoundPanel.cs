@@ -16,9 +16,9 @@ internal sealed class SoundPanel
 {
     private const double PanelWidth = 340;
     private static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
-    private static readonly Brush Faint = Frozen(Color.FromArgb(0x26, 255, 255, 255));
-    private static readonly Brush Hover = Frozen(Color.FromArgb(0x1A, 255, 255, 255));
-    private static readonly Brush Dim = Frozen(Color.FromArgb(0xB0, 255, 255, 255));
+    private static readonly Brush Faint = Ink.A(0x26);
+    private static readonly Brush Hover = Ink.A(0x1A);
+    private static readonly Brush Dim = Ink.A(0xB0);
     private static readonly Dictionary<string, ImageSource?> IconCache = new();
 
     private readonly Action _close;
@@ -102,10 +102,10 @@ internal sealed class SoundPanel
 
         // L'appareil en cours ; un clic déroule la liste des autres (comme sur Windows)
         var head = new DockPanel();
-        head.Children.Add(ShellUi.Docked(new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 15, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 10, 0) }, Dock.Left));
+        head.Children.Add(ShellUi.Docked(new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 15, Foreground = Ink.Full, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 10, 0) }, Dock.Left));
         if (devices.Count > 1)
             head.Children.Add(ShellUi.Docked(new TextBlock { Text = open ? "" : "", FontFamily = Icons, FontSize = 11, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center }, Dock.Right));
-        head.Children.Add(new TextBlock { Text = current.Name, FontSize = 13, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+        head.Children.Add(new TextBlock { Text = current.Name, FontSize = 13, Foreground = Ink.Full, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
         var headButton = Row(head, () => { if (devices.Count > 1) { setOpen(!open); Refresh(); } },
             devices.Count > 1 ? (flow == CoreAudio.Input ? "Choisir le micro" : "Choisir la sortie audio") : current.Name);
         host.Children.Add(headButton);
@@ -115,8 +115,8 @@ internal sealed class SoundPanel
         foreach (var d in devices)
         {
             var line = new DockPanel();
-            line.Children.Add(ShellUi.Docked(new TextBlock { Text = d.IsDefault ? "" : "", FontFamily = Icons, FontSize = 12, Width = 26, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center }, Dock.Left));
-            line.Children.Add(new TextBlock { Text = d.Name, FontSize = 13, Foreground = d.IsDefault ? Brushes.White : Dim, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+            line.Children.Add(ShellUi.Docked(new TextBlock { Text = d.IsDefault ? "" : "", FontFamily = Icons, FontSize = 12, Width = 26, Foreground = Ink.Full, VerticalAlignment = VerticalAlignment.Center }, Dock.Left));
+            line.Children.Add(new TextBlock { Text = d.Name, FontSize = 13, Foreground = d.IsDefault ? Ink.Full : Dim, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
             var id = d.Id;
             var b = Row(line, () => { if (CoreAudio.SetDefault(id)) { setOpen(false); Refresh(); } }, d.Name, selected: d.IsDefault);
             list.Children.Add(b);
@@ -128,13 +128,13 @@ internal sealed class SoundPanel
 
     private FrameworkElement MicRow()
     {
-        _micGlyph = new TextBlock { FontFamily = Icons, FontSize = 17, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _micGlyph = new TextBlock { FontFamily = Icons, FontSize = 17, Foreground = Ink.Full, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var mute = RoundButton(_micGlyph, "Couper / remettre le micro", () =>
         {
             if (CoreAudio.Read(CoreAudio.Input) is var (_, m, _)) CoreAudio.SetMute(CoreAudio.Input, !m);
             RefreshMic();
         });
-        _micPct = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Width = 52, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        _micPct = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Ink.Full, Width = 52, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         _mic = new VolumeSlider { Margin = new Thickness(12, 0, 4, 0) };
         _mic.Changed += v => { CoreAudio.SetVolume(CoreAudio.Input, v); RefreshMic(); };
         var line = new DockPanel();
@@ -184,13 +184,13 @@ internal sealed class SoundPanel
         UIElement icon;
         var img = IconOf(app);
         if (img != null) icon = new Image { Source = img, Width = 26, Height = 26 };
-        else icon = new TextBlock { Text = app.IsSystem ? "" : "", FontFamily = Icons, FontSize = 18, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        else icon = new TextBlock { Text = app.IsSystem ? "" : "", FontFamily = Icons, FontSize = 18, Foreground = Ink.Full, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var iconBox = new Grid { Width = 26, Height = 26, Children = { icon } };
         var mute = RoundButton(iconBox, T("Couper / remettre le son de {0}", app.Name), () => { });
 
         var name = new TextBlock { Text = app.Name, FontSize = 12, Foreground = Dim, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(12, 0, 0, 0) };
         var slider = new VolumeSlider { Margin = new Thickness(12, 0, 4, 0), Height = 22 };
-        var pct = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Width = 46, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        var pct = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Ink.Full, Width = 46, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         int index = _rows.Count;
         _rows.Add((app, slider, pct, iconBox));
 

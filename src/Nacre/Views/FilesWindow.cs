@@ -45,7 +45,7 @@ public sealed partial class FilesWindow : Window
         Title = FileReader.NameOf(path);
         MinWidth = 420; MinHeight = 320;
         Background = Brushes.Transparent;
-        Foreground = (Brush)FindResource("TextMain");
+        Foreground = Ink.A(0xF2);
         SetResourceReference(FontFamilyProperty, "UiFont");
         UseLayoutRounding = true;
         PlaceOnScreen();
@@ -97,8 +97,6 @@ public sealed partial class FilesWindow : Window
         src.CompositionTarget.BackgroundColor = Colors.Transparent; // laisse voir le flou de Windows
         src.AddHook(Hook);
         HideCaptionButtons(_hwnd);
-        int on = 1;
-        DwmSetWindowAttribute(_hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref on, sizeof(int));
         Files.Opened(this);
         WindowAnimations.Born(_hwnd);
         ContentRendered += (_, _) => WindowAnimations.Drawn(_hwnd);
@@ -121,6 +119,8 @@ public sealed partial class FilesWindow : Window
         _sideBack.Background = new SolidColorBrush(Color.FromArgb(clear ? (byte)0xB0 : (byte)0xFF, c.R, c.G, c.B));
         _mainBack.Background = new SolidColorBrush(Color.FromArgb(clear ? (byte)0xE0 : (byte)0xFF, c.R, c.G, c.B));
         if (_hwnd == IntPtr.Zero) return;
+        int dark = Ink.Light ? 0 : 1;
+        DwmSetWindowAttribute(_hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref dark, sizeof(int));
         int backdrop = clear ? 3 /* acrylique */ : 1, corner = WindowFrames.CornerOf(Theme.Current.Roundness);
         DwmSetWindowAttribute(_hwnd, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, ref backdrop, sizeof(int));
         DwmSetWindowAttribute(_hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref corner, sizeof(int));

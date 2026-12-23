@@ -26,7 +26,7 @@ public static class AddGameWindow
         var catOther = new RadioButton { Style = (Style)Application.Current.Resources["Chip"], GroupName = "cat", Content = T("Autre jeu") };
 
         string? coverPath = null;
-        var coverLabel = new TextBlock { Text = T("Aucune (trouvée automatiquement si possible)"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.B("#B3FFFFFF") };
+        var coverLabel = new TextBlock { Text = T("Aucune (trouvée automatiquement si possible)"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Foreground = Ink.A(0xB3) };
         var browseCover = Ui.Button("Choisir une image…");
         browseCover.Margin = new Thickness(0, 0, 12, 0);
 

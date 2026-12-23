@@ -429,7 +429,7 @@ public static partial class SettingsWindow
     /// </summary>
     private static UIElement StylesPage(Window w, Settings s, Func<ThemeSettings> getTheme, Func<List<BarItem>?> getItems, Func<string?> getWallpaper, Action<NacreStyle> apply, Action rebuild)
     {
-        var dim = Ui.B("#B3FFFFFF");
+        var dim = Ink.A(0xB3);
         var flat = (Style)Application.Current.Resources["Flat"];
         var panel = new StackPanel();
         static TextBlock Section(string text, double top) => new() { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, top, 0, 6) };
@@ -520,7 +520,7 @@ public static partial class SettingsWindow
             var card = new Border
             {
                 Width = 308, CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), Padding = new Thickness(5, 5, 5, 9),
-                Background = Ui.B(on ? "#16FFFFFF" : "#0AFFFFFF"), BorderBrush = Ui.B("#1CFFFFFF"),
+                Background = Ink.A(on ? (byte)0x16 : (byte)0x0A), BorderBrush = Ink.A(0x1C),
                 Child = new StackPanel
                 {
                     Children =
@@ -546,6 +546,9 @@ public static partial class SettingsWindow
                 "Aurore" => "Ciel violet et turquoise, formes très rondes, mouvements lents.",
                 "Rétro" => "Les années 2000 : ciel bleu, colline verte, verre brillant.",
                 "Forêt" => "Sous-bois sombre, lumière douce, verre mousse arrondi.",
+                "Océan" => "Sous la surface : bleu profond, verre d'eau très rond, mouvements lents.",
+                "Désert" => "Dunes au crépuscule, verre sable clair, textes noirs.",
+                "Cosmos" => "Nuit étoilée, verre sombre bleu glacé, mouvements nets.",
                 _ => "",
             }));
         panel.Children.Add(ambiances);
@@ -620,22 +623,23 @@ public static partial class SettingsWindow
             CornerRadius = new CornerRadius(8),
             Background = wallpaper != null ? new ImageBrush(wallpaper) { Stretch = Stretch.UniformToFill }
                 : new LinearGradientBrush(Color.FromRgb((byte)(accent.R * 0.55), (byte)(accent.G * 0.55), (byte)(accent.B * 0.55)), Color.FromRgb(0x12, 0x13, 0x1A), 45),
-            BorderBrush = Ui.B("#33FFFFFF"), BorderThickness = new Thickness(1),
+            BorderBrush = Ink.A(0x33), BorderThickness = new Thickness(1),
         });
         // Fond des docks et de la barre : uni (sombre) ou verre (clair)
         byte shade = (byte)(255 * (1 - Math.Clamp(t.Darkness, 0, 0.6)));
         double round = Math.Clamp(t.Roundness, 0.1, 1.4);
-        Brush rimBrush = t.RimAccent ? new SolidColorBrush(accent) : Ui.B("#50FFFFFF");
+        Brush rimBrush = t.RimAccent ? new SolidColorBrush(accent) : new SolidColorBrush(Color.FromArgb(0x50, 255, 255, 255));
         Color Surface(double opacity)
         {
-            double a = (t.Surface is "glass" or "gloss" ? 0.28 : 0.85) * Math.Clamp(opacity, 0.12, 1);
+            double a = (t.Surface is "glass" or "gloss" && !t.Light ? 0.28 : 0.85) * Math.Clamp(opacity, 0.12, 1);
+            if (t.Light) { var light = Glass.LightBase(accent, t.ColorTint, t.Darkness); return Color.FromArgb((byte)(255 * a), light.R, light.G, light.B); }
             var baseColor = t.Surface is "glass" or "gloss" ? Color.FromRgb(shade, shade, shade) : Color.FromRgb(0x24, 0x25, 0x2C);
             return Color.FromArgb((byte)(255 * a), baseColor.R, baseColor.G, baseColor.B);
         }
         Border Dot(double size, bool accentDot = false) => new()
         {
             Width = size, Height = size, CornerRadius = new CornerRadius(size / 4 * round), Margin = new Thickness(1.2, 0, 1.2, 0),
-            Background = accentDot ? new SolidColorBrush(accent) : Ui.B("#D0FFFFFF"), VerticalAlignment = VerticalAlignment.Center,
+            Background = accentDot ? new SolidColorBrush(accent) : Ink.For(t, 0xD0), VerticalAlignment = VerticalAlignment.Center,
         };
 
         if (t.BarMode != "bar" || st.BarItems == null)
@@ -691,24 +695,24 @@ public static partial class SettingsWindow
                 switch (i.Type)
                 {
                     case BarTypes.Widget:
-                        g.Children.Add(new Border { Width = Math.Clamp(i.Span, 3, 8) * cell * 0.75, Height = d * 0.8, CornerRadius = new CornerRadius(2), Background = Ui.B("#70FFFFFF"), Margin = new Thickness(1.2, 0, 1.2, 0) });
+                        g.Children.Add(new Border { Width = Math.Clamp(i.Span, 3, 8) * cell * 0.75, Height = d * 0.8, CornerRadius = new CornerRadius(2), Background = Ink.For(t, 0x70), Margin = new Thickness(1.2, 0, 1.2, 0) });
                         break;
                     case BarTypes.Separator:
-                        g.Children.Add(new Border { Width = 0.8, Height = d, Background = Ui.B("#60FFFFFF"), Margin = new Thickness(1.5, 0, 1.5, 0) });
+                        g.Children.Add(new Border { Width = 0.8, Height = d, Background = Ink.For(t, 0x60), Margin = new Thickness(1.5, 0, 1.5, 0) });
                         break;
                     case BarTypes.Pinned:
                     case BarTypes.Running:
                         for (int k = 0; k < (i.Type == BarTypes.Pinned ? 3 : 2); k++)
                         {
                             g.Children.Add(Dot(d, k == 0 && i.Type == BarTypes.Pinned));
-                            if (t.BarLabels && i.Type == BarTypes.Running) g.Children.Add(new Border { Width = d * 1.6, Height = d * 0.35, Background = Ui.B("#60FFFFFF"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 2, 0) });
+                            if (t.BarLabels && i.Type == BarTypes.Running) g.Children.Add(new Border { Width = d * 1.6, Height = d * 0.35, Background = Ink.For(t, 0x60), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 2, 0) });
                         }
                         break;
                     case BarTypes.Clock:
-                        g.Children.Add(new Border { Width = d * 2, Height = d * 0.5, Background = Ui.B("#C0FFFFFF"), Margin = new Thickness(1.2, 0, 1.2, 0) });
+                        g.Children.Add(new Border { Width = d * 2, Height = d * 0.5, Background = Ink.For(t, 0xC0), Margin = new Thickness(1.2, 0, 1.2, 0) });
                         break;
                     case BarTypes.Search:
-                        g.Children.Add(new Border { Width = d, Height = d, CornerRadius = new CornerRadius(d / 2), BorderThickness = new Thickness(1), BorderBrush = Ui.B("#D0FFFFFF"), Margin = new Thickness(1.2, 0, 1.2, 0) });
+                        g.Children.Add(new Border { Width = d, Height = d, CornerRadius = new CornerRadius(d / 2), BorderThickness = new Thickness(1), BorderBrush = Ink.For(t, 0xD0), Margin = new Thickness(1.2, 0, 1.2, 0) });
                         break;
                     default:
                         g.Children.Add(Dot(d * (i.Type == BarTypes.Apps ? 1 : 0.6), i.Type == BarTypes.Apps));
@@ -776,7 +780,7 @@ public static partial class SettingsWindow
             foreach (var (name, hex) in Presets) swatches.Children.Add(Swatch(name, (Color)ColorConverter.ConvertFromString(hex), null, t.Accent.Equals(hex, StringComparison.OrdinalIgnoreCase), () => Pick(hex)));
             swatches.Children.Add(Swatch("Couleur de Windows", Theme.WindowsAccent() ?? Theme.DefaultAccent, "", t.Accent == "windows", () => Pick("windows")));
             bool custom = t.Accent != "windows" && !Presets.Any(p => p.hex.Equals(t.Accent, StringComparison.OrdinalIgnoreCase));
-            swatches.Children.Add(Swatch("Couleur perso…", custom ? Theme.AccentOf(t) : Color.FromArgb(0x30, 255, 255, 255), "", custom, AskCustom));
+            swatches.Children.Add(Swatch("Couleur perso…", custom ? Theme.AccentOf(t) : Ink.Of(t.Light, 0x30), "", custom, AskCustom));
             ShowName();
         }
         void Pick(string accent) { t.Accent = accent; Preview(); Refresh(); }
@@ -795,6 +799,8 @@ public static partial class SettingsWindow
         // --- Matière : verre liquide, uni ou ombré ---
         panel.Children.Add(Card("Fond des docks et widgets", "En uni ou ombré, la teinte sombre, la couleur et les reflets ci-dessous s'appliquent aussi.",
             TextChips("surface", new[] { ("Verre liquide", "glass"), ("Verre brillant", "gloss"), ("Uni", "solid"), ("Légèrement ombré", "shaded") }, t.Surface, v => { t.Surface = v; Preview(); })));
+        panel.Children.Add(Card("Couleur des textes", "Noirs : les docks, les volets, les menus et les fenêtres de Nacre deviennent clairs. L'horloge du bureau garde sa propre couleur.",
+            TextChips("ink", new[] { ("Blancs", "0"), ("Noirs", "1") }, t.Light ? "1" : "0", v => { t.Light = v == "1"; Preview(); })));
         panel.Children.Add(Card("Verre liquide", null,
             SliderRow("Transparence", 0, 1, t.Clarity, Pct, v => { t.Clarity = v; Preview(); }),
             SliderRow("Flou", 0, 60, t.Blur, v => $"{Math.Round(v)}", v => { t.Blur = v; Preview(); }),
@@ -828,7 +834,7 @@ public static partial class SettingsWindow
         // Une pastille qui traverse la piste : le mouvement choisi, tout de suite
         var ball = new Border { Width = 26, Height = 26, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), RenderTransform = new TranslateTransform() };
         ball.SetResourceReference(Border.BackgroundProperty, "Accent");
-        var motionDemo = new Border { Width = 330, Height = 38, Background = Ui.B("#14FFFFFF"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = T("Clique pour revoir le mouvement"), Child = ball };
+        var motionDemo = new Border { Width = 330, Height = 38, Background = Ink.A(0x14), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = T("Clique pour revoir le mouvement"), Child = ball };
         bool ballRight = false;
         void ShapeBall() { double k = Math.Clamp(t.Roundness, 0.1, 1); ball.CornerRadius = new CornerRadius(13 * k); motionDemo.CornerRadius = new CornerRadius(19 * k); }
         void PlayMotion() { ballRight = !ballRight; Motion.Run((TranslateTransform)ball.RenderTransform, TranslateTransform.XProperty, Motion.Grow, ballRight ? 250 : 0); }
@@ -897,8 +903,8 @@ public static partial class SettingsWindow
             foreach (var (card, on) in new[] { (dockCard, !bar), (barCard, bar) })
             {
                 if (card == null) continue;
-                if (on) card.SetResourceReference(Border.BorderBrushProperty, "Accent"); else card.BorderBrush = Ui.B("#1CFFFFFF");
-                card.Background = on ? Ui.B("#16FFFFFF") : Ui.B("#0AFFFFFF");
+                if (on) card.SetResourceReference(Border.BorderBrushProperty, "Accent"); else card.BorderBrush = Ink.A(0x1C);
+                card.Background = on ? Ink.A(0x16) : Ink.A(0x0A);
             }
             dockGroup.Visibility = !bar || otherOpen ? Visibility.Visible : Visibility.Collapsed;
             barGroup.Visibility = bar || otherOpen ? Visibility.Visible : Visibility.Collapsed;
@@ -1035,7 +1041,7 @@ public static partial class SettingsWindow
             clockColors.Children.Add(Swatch("Couleur du thème", Theme.AccentOf(t), "", t.ClockColor == "accent", () => PickClock("accent")));
             foreach (var (name, hex) in Presets) clockColors.Children.Add(Swatch(name, (Color)ColorConverter.ConvertFromString(hex), null, t.ClockColor.Equals(hex, StringComparison.OrdinalIgnoreCase), () => PickClock(hex)));
             bool custom = t.ClockColor != "accent" && !t.ClockColor.Equals("#FFFFFF", StringComparison.OrdinalIgnoreCase) && !Presets.Any(p => p.hex.Equals(t.ClockColor, StringComparison.OrdinalIgnoreCase));
-            Color customColor = Color.FromArgb(0x30, 255, 255, 255);
+            Color customColor = Ink.Of(t.Light, 0x30);
             if (custom) try { customColor = (Color)ColorConverter.ConvertFromString(t.ClockColor); } catch { }
             clockColors.Children.Add(Swatch("Couleur perso…", customColor, "", custom, AskClockColor));
         }
@@ -1160,7 +1166,7 @@ public static partial class SettingsWindow
         Button OtherFontButton() => new()
         {
             Style = (Style)Application.Current.Resources["Flat"], Margin = new Thickness(0, 0, 6, 6),
-            Content = new Border { CornerRadius = new CornerRadius(15), Padding = new Thickness(14, 6, 14, 6), Background = Ui.B("#26FFFFFF"), Child = new TextBlock { Text = T("Autre police…"), FontSize = 13 } },
+            Content = new Border { CornerRadius = new CornerRadius(15), Padding = new Thickness(14, 6, 14, 6), Background = Ink.A(0x26), Child = new TextBlock { Text = T("Autre police…"), FontSize = 13 } },
         };
 
         FrameworkElement SliderRow(string label, double min, double max, double value, Func<double, string> format, Action<double> onChange)
@@ -1214,14 +1220,14 @@ public static partial class SettingsWindow
                 Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = new SolidColorBrush(color),
                 Child = glyph == null ? null : new TextBlock
                 {
-                    Text = glyph, FontFamily = (FontFamily)Application.Current.Resources["IconFont"], FontSize = 13, Foreground = Brushes.White,
+                    Text = glyph, FontFamily = (FontFamily)Application.Current.Resources["IconFont"], FontSize = 13, Foreground = color.A < 0xFF ? Ink.Full : Brushes.White,
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 },
             };
             var ring = new Border
             {
                 Width = 40, Height = 40, CornerRadius = new CornerRadius(20), Padding = new Thickness(3),
-                BorderThickness = new Thickness(2), BorderBrush = selected ? Brushes.White : Brushes.Transparent, Child = dot,
+                BorderThickness = new Thickness(2), BorderBrush = selected ? Ink.Full : Brushes.Transparent, Child = dot,
             };
             var b = new Button { Style = (Style)Application.Current.Resources["Flat"], Content = ring, ToolTip = tip, Margin = new Thickness(0, 0, 6, 6) };
             b.Click += (_, _) => onClick();

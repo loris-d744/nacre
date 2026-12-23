@@ -52,7 +52,7 @@ public sealed class ClipboardWindow : Window
         Width = 400;
         SizeToContent = SizeToContent.Height;
         SetResourceReference(FontFamilyProperty, "UiFont");
-        Foreground = Brushes.White;
+        Foreground = Ink.Full;
 
         var clear = new Button
         {
@@ -198,7 +198,7 @@ public sealed class ClipboardWindow : Window
         {
             actions.Opacity = hot || item.Pinned || index == _selected ? 1 : 0;
             if (index == _selected) card.SetResourceReference(Border.BackgroundProperty, "AccentSoft");
-            else card.Background = new SolidColorBrush(Color.FromArgb((byte)(hot ? 0x2A : 0x16), 255, 255, 255));
+            else card.Background = Ink.A(hot ? (byte)0x2A : (byte)0x16);
         }
         Paint(false);
         _paint.Add(() => Paint(card.IsMouseOver));

@@ -81,7 +81,7 @@ public sealed class CaptureWindow : Window
         {
             CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 3, 8, 3), Visibility = Visibility.Collapsed, IsHitTestVisible = false,
             Background = new SolidColorBrush(Color.FromArgb(0xCC, 0x10, 0x10, 0x14)),
-            Child = new TextBlock { FontSize = 12 },
+            Child = new TextBlock { FontSize = 12, Foreground = Brushes.White },
         };
         _stage.Children.Add(_veil);
         _stage.Children.Add(_frame);
@@ -147,6 +147,7 @@ public sealed class CaptureWindow : Window
         row.Children.Add(cancel);
         var hint = new TextBlock { Text = T("Glisse pour choisir une zone, ou clique sur une fenêtre. Entrée : tout l'écran. Échap : annuler."), FontSize = 11.5, Opacity = 0.6, Margin = new Thickness(4, 6, 4, 0), HorizontalAlignment = HorizontalAlignment.Center };
         var panel = Ui.Frame(new StackPanel { Children = { row, hint } });
+        System.Windows.Documents.TextElement.SetForeground(panel, Ink.Full); // la fenêtre, sur son voile sombre, écrit toujours en blanc
         panel.Padding = new Thickness(12, 8, 12, 8);
         var holder = new Border
         {
@@ -343,7 +344,7 @@ public sealed class CaptureThumb : Window
         ShowActivated = false;
         SizeToContent = SizeToContent.WidthAndHeight;
         SetResourceReference(FontFamilyProperty, "UiFont");
-        Foreground = Brushes.White;
+        Foreground = Ink.Full;
 
         double max = 240, ratio = (double)image.PixelWidth / Math.Max(1, image.PixelHeight);
         double w = ratio >= 1.5 ? max : Math.Max(90, 160 * ratio), h = w / ratio;
@@ -352,7 +353,7 @@ public sealed class CaptureThumb : Window
         {
             Width = w, Height = h, CornerRadius = new CornerRadius(8), Cursor = Cursors.Hand, ToolTip = T("Annoter la capture"),
             Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill },
-            BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 255, 255, 255)),
+            BorderThickness = new Thickness(1), BorderBrush = Ink.A(0x40),
         };
         pic.MouseLeftButtonUp += (_, _) => { Leave(); CaptureEditor.Open(image, path); };
 
