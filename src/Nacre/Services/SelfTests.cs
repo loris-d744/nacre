@@ -1249,6 +1249,9 @@ public static class SelfTests
             string part = Path.Combine(root, "part");
             var tops = Zips.Extract(zip, new[] { @"été\sous" }, part);
             if (tops is not [var top] || top != Path.Combine(part, "sous") || !File.Exists(Path.Combine(top, "b.txt"))) return "un seul dossier";
+            var temp = Zips.ToTemp(new[] { zip + @"\lisez.txt", zip + @"\été" });
+            if (temp.Count != 2 || !temp.Any(t => File.Exists(t) && File.ReadAllText(t) == "bonjour") || !temp.Any(t => File.Exists(Path.Combine(t, "a.txt")))) return "copie hors du zip";
+            Directory.Delete(Path.GetDirectoryName(temp[0])!, true);
             File.WriteAllText(Path.Combine(root, "faux.zip"), "pas un zip");
             return FileReader.Read(Path.Combine(root, "faux.zip"), false).Problem == null ? "zip abîmé" : null;
         }

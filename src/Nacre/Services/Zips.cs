@@ -209,7 +209,7 @@ public static class Zips
     /// <summary>Des éléments d'une même archive, sortis dans un dossier temporaire à part.</summary>
     public static List<string> ToTemp(IReadOnlyCollection<string> paths, Action<int>? progress = null)
     {
-        var parts = paths.Select(Split).OfType<(string Zip, string Inside)>().ToList();
+        var parts = paths.Select(Split).Where(p => p.HasValue).Select(p => p!.Value).ToList();
         return parts.Count == 0 ? new() : Extract(parts[0].Zip, parts.Select(p => p.Inside).ToList(), FreshFolder(), progress);
     }
 
