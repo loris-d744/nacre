@@ -10,7 +10,7 @@ namespace Nacre.Services;
 /// Option avancée « Reprendre les dossiers ouverts par les autres applis » (<c>files.takeover</c>) : quand une appli ouvre un
 /// dossier, Windows crée une fenêtre de l'Explorateur. Nacre la rend invisible dès sa création, lui demande quel dossier elle
 /// montre, l'ouvre dans sa propre fenêtre et ferme celle de Windows.
-/// <para>Ce que Nacre ne sait pas montrer (Panneau de configuration, corbeille, archive zip…) redevient visible tout de suite :
+/// <para>Ce que Nacre ne sait pas montrer (Panneau de configuration, corbeille…) redevient visible tout de suite :
 /// aucune fenêtre ne reste cachée. Rien n'est changé dans le registre ; option coupée ou Nacre arrêté, tout redevient normal,
 /// et après un plantage les fenêtres cachées sont rendues au lancement suivant (marque « explorer » de <c>a-remettre.json</c>).</para>
 /// </summary>
@@ -158,7 +158,7 @@ internal static class ExplorerTakeover
                 if (string.IsNullOrEmpty(path)) return (false, null);
                 // Accueil et Ce PC
                 if (path.StartsWith("::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}", StringComparison.OrdinalIgnoreCase) || path.Equals("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", StringComparison.OrdinalIgnoreCase)) return (true, "");
-                return (true, Path.IsPathFullyQualified(path) && Directory.Exists(path) ? path : null); // une archive zip est un fichier
+                return (true, Path.IsPathFullyQualified(path) && FileReader.Exists(path) ? path : null);
             }
         }
         catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or InvalidCastException) { } // pas encore prête

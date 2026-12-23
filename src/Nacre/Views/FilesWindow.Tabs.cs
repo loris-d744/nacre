@@ -167,16 +167,23 @@ public sealed partial class FilesWindow
         Enable(_forwardB, _tab.History.CanForward);
         Enable(_upB, _tab.Path.Length > 0);
         Enable(_newB, _tab.Path.Length > 0);
+        _inZip = Zips.Contains(_tab.Path);
+        _newB.Visibility = !_inZip && ActualWidth >= 760 ? Visibility.Visible : Visibility.Collapsed;
+        _extractB.Visibility = _inZip ? Visibility.Visible : Visibility.Collapsed;
         LightSide();
         WatchFolder();
     }
+
+    /// <summary>On regarde l'intérieur d'une archive zip : lire, copier, extraire, mais rien y changer.</summary>
+    private bool _inZip;
+    private Button _extractB = null!;
 
     private void WatchFolder()
     {
         if (_hwnd == IntPtr.Zero) return;
         ShellFiles.Unwatch(_folderWatch);
         string path = _tab.Path;
-        _folderWatch = path.Length > 0 ? ShellFiles.Watch(_hwnd, FolderChanged, path) : 0;
+        _folderWatch = path.Length > 0 && !_inZip ? ShellFiles.Watch(_hwnd, FolderChanged, path) : 0;
     }
 
     // ------------------------------------------------------------ lecture
@@ -236,7 +243,7 @@ public sealed partial class FilesWindow
         if (c.Gone && tab.Loaded)
         {
             // Le dossier vient d'être supprimé ou débranché : on remonte au premier qui existe encore
-            string up = await Task.Run(() => { string p = path; while (p.Length > 0 && !Directory.Exists(p)) p = FileRules.Parent(p); return p; });
+            string up = await Task.Run(() => { string p = path; while (p.Length > 0 && !FileReader.Exists(p)) p = FileRules.Parent(p); return p; });
             if (version != tab.Version || _leaving) return;
             tab.History.Go(up);
             if (tab == _tab) { Arrive(-1, null); Say(T("Ce dossier n'existe plus.")); }
@@ -316,6 +323,13 @@ public sealed partial class FilesWindow
 
     private void SetView(bool grid) { EndRename(false); Options.Remember(_tab.Path, grid, _view.SortBy, _view.Descending); AfterView(); }
     private void SetSort(string by, bool desc) { EndRename(false); Options.Remember(_tab.Path, _view.IsGrid, by, desc); AfterView(); }
+    private void ViewEverywhere()
+    {
+        Options.UseEverywhere(_view.IsGrid, _view.SortBy, _view.Descending);
+        App.Current.Settings.Save();
+        foreach (var w in Files.Windows) { w.EndRename(false); w.Present(true); }
+        Say(T("Tous les dossiers sont maintenant rangés comme celui-ci."));
+    }
     private void SortBy(string by) => SetSort(by, by == _view.SortBy ? !_view.Descending : FileSort.StartsDescending(by));
 
     private void AfterView()

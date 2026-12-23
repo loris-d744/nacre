@@ -9,6 +9,8 @@ public sealed record FileMenuContext(FilesWindow Window, string Folder, IReadOnl
 {
     public FileEntry? One => Items.Count == 1 ? Items[0] : null;
     public bool HasPlaces => Items.Any(i => i.IsPlace);
+    /// <summary>À l'intérieur d'un zip : on lit et on copie, rien d'autre.</summary>
+    public bool InZip => Items.Count > 0 ? Items.Any(i => i.InZip) : Zips.Contains(Folder);
     public List<string> Paths => Items.Select(i => i.Path).ToList();
 }
 
@@ -20,13 +22,34 @@ public sealed record FileMenuContext(FilesWindow Window, string Folder, IReadOnl
 public static class FileMenu
 {
     /// <summary>Interrupteur coupé, ou Maj + clic droit : le menu de Windows à la place.</summary>
-    public static bool WantsWindows(FileMenuContext c, bool shift) => (shift || !Theme.Current.Menus) && (c.Items.Count > 0 || c.Folder.Length > 0);
+    public static bool WantsWindows(FileMenuContext c, bool shift) => !c.InZip && (shift || !Theme.Current.Menus) && (c.Items.Count > 0 || c.Folder.Length > 0);
 
     public static ContextMenu Build(FileMenuContext c)
     {
         var menu = new ContextMenu();
-        if (c.Items.Count == 0) Background(menu, c); else Selection(menu, c);
+        if (c.InZip) Packed(menu, c);
+        else if (c.Items.Count == 0) Background(menu, c); else Selection(menu, c);
         return menu.Done();
+    }
+
+    /// <summary>Dans une archive zip.</summary>
+    private static void Packed(ContextMenu menu, FileMenuContext c)
+    {
+        var w = c.Window;
+        if (c.Items.Count > 0)
+        {
+            menu.Add("Ouvrir", "\uE8E5", w.OpenSelection, "Entrée");
+            if (c.One is { IsFolder: false } file) { OpenWith(menu, w, file); menu.Add("Aperçu", "\uE7B3", w.Look, "Espace"); }
+            menu.Add("Copier", "\uE8C8", w.Copy, "Ctrl+C");
+        }
+        else
+        {
+            w.AddViewChoices(menu.Sub("Affichage", "\uE890"));
+            w.AddSortChoices(menu.Sub("Trier par", "\uE8CB"));
+            menu.Add("Tout sélectionner", "\uE8B3", w.SelectAll, "Ctrl+A");
+        }
+        menu.Line();
+        menu.Add("Tout extraire", "\uE8B7", () => w.ExtractAll(c.One?.Path ?? c.Folder));
     }
 
     private static void Selection(ContextMenu menu, FileMenuContext c)
@@ -52,6 +75,7 @@ public static class FileMenu
             }
             else
             {
+                if (one.Ext == Zips.Ext) menu.Add("Tout extraire", "\uE8B7", () => w.ExtractAll(one.Path));
                 OpenWith(menu, w, one);
                 menu.Add("Aperçu", "\uE7B3", w.Look, "Espace");
             }
@@ -106,9 +130,9 @@ public static class FileMenu
         sub.Fill(async () =>
         {
             foreach (var app in await FileApps.ForAsync(file.Path))
-                sub.Add(MenuMath.Plain(app.Name), app.Icon == null ? "\uE737" : null, () => w.OpenWith(file.Path, app)).Icon ??= Menus.Picture(app.Icon);
+                sub.Add(MenuMath.Plain(app.Name), app.Icon == null ? "\uE737" : null, () => w.OpenWith(file, app)).Icon ??= Menus.Picture(app.Icon);
             sub.Line();
-            sub.Add("Choisir une autre appli…", null, () => w.OpenWith(file.Path));
+            sub.Add("Choisir une autre appli…", null, () => w.OpenWith(file, null));
         });
     }
 

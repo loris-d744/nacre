@@ -18,7 +18,11 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 - **Une session par grande tâche**, qui commence par poser ses questions à l'utilisateur sous forme de **QCM** avant de coder.
   Quand l'utilisateur a validé la tâche, la même session fait une **passe d'optimisation** (processeur et mémoire,
   chiffres avant/après) avant la tâche suivante : règle 8 de `docs/feuille-de-route.md`.
-- Branche unique : `v1-bureau` (pas de `main`). On commit et on pousse directement dessus.
+- Branche de Claude : `v1-bureau` (pas de `main`). On commit et on pousse directement dessus.
+- **Gemini travaille aussi sur le projet** : les thèmes et leurs fonds, sur la branche `themes`, dans le dossier voisin `mon-bureau-themes`
+  (*git worktree*). Règles communes : `AGENTS.md` ; mode d'emploi des thèmes : `docs/guide-themes.md`. Ne pas créer de thème à sa place ni
+  pousser sur `themes`. Quand l'utilisateur a validé un thème : relire et tester sa demande de fusion (images : licence, poids), puis la
+  fusionner. Regarder aussi la section « Demandes à la mécanique » du guide.
 - Ne pas déplacer de force un tag déjà publié : faire une nouvelle version (v1.02, v1.03…).
 - N'arrêter que les programmes qu'on a soi-même lancés.
 
@@ -46,7 +50,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - Explorateur de fichiers : `App.Files.cs`, `Services/Files.cs` (**toujours** ouvrir un dossier par `Files.Open` / `Files.Reveal`),
     `FilesMath.cs` (calculs purs, testés), `FileOps.cs` (opérations de Windows, corbeille, annulation), `FileReader.cs`, `FileThumbs.cs`,
     `ExplorerTakeover.cs` (option avancée), `Native/ShellFiles.cs`, `Views/FilesWindow*.cs`, `FileView.cs` (grille et liste),
-    `QuickLook.cs` (Espace), `FileMenu.cs` (son menu clic droit). Mode d'emploi dans `docs/feuille-de-route.md`.
+    `QuickLook.cs` (Espace), `FileMenu.cs` (son menu clic droit), `Services/Zips.cs` (zip montrés comme un dossier, en lecture seule). Mode d'emploi dans `docs/feuille-de-route.md`.
   - Menus clic droit : `Views/Menus.cs` (**toujours** passer par lui pour un menu ; dessin dans `App.xaml`), `Services/MenuMath.cs` (calculs
     purs, testés), `ShellMenu.cs` + `Native/ShellMenuHost.cs` (lignes des autres applis, lues par un second `Nacre.exe --menu-windows`),
     `FileApps.cs` (ouvrir avec, nouveau, partager), `MenuCorners.cs` (option avancée). `Program.cs` : le point d'entrée, qui choisit
@@ -123,7 +127,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 ## Où on en est
 
 - Dernière version publiée : **v1.4** (fin du projet « un nouveau PC » : ambiances, fichiers, Alt+Tab, bureaux, menus, capture, gardien…). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 90/90`.
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 93/93`.
 - **Grand projet terminé** (tâches 1 à 9) : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`
@@ -157,6 +161,9 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - `WindowTracker.Ignore(h, true)` empêche l'icône d'apparaître dans le dock pendant l'opération.
   - Le volet des réglages rapides reste ouvert pendant l'opération (`StaysOpen` forcé puis rendu).
   - L'état allumé/éteint ne se lit plus : Nacre le garde en mémoire.
+  - Les animations des fenêtres rendaient son opacité à la page cachée (visible ~350 ms) : toute fenêtre que Nacre cache exprès doit
+    être connue de `WindowTracker.IsSecret` (`Ignore`, ou `OpeningSecretly` avant même qu'elle existe). Essai : copie de debug avec
+    `NACRE_TEST_NUIT=<fichier>` (bascules, temps visible : doit rester à 0 ms ; le défaut ne se voyait qu'une fois sur deux).
   - Sur les anciens Windows (pas de clé `…perdevice`), on garde l'ancienne méthode par le registre.
 
 ### Lancement au démarrage (`App.SetStartWithWindows`)
@@ -233,7 +240,14 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   `GetDIBits` (`ShellIcons.Upright`), sinon elles sont à l'envers.
 - Cadre de verre (`GlassFrameThickness = -1`) : les boutons de Windows se voient derrière les nôtres, d'où `WS_SYSMENU` retiré.
 - Nos propres fenêtres se cachent par `DWMWA_CLOAK` (permis sur les nôtres), pas par `WS_EX_LAYERED` (WPF l'enlève).
-- Essais : toujours dans un dossier créé pour ça, jamais sur les fichiers de l'utilisateur.
+- Dans un zip, `FileEntry.InZip` est vrai et le chemin (`x.zip\dossier\a.txt`) n'existe pas sur le disque : passer par `Zips` avant de le
+  donner à Windows, et `FileReader.Exists` au lieu de `Directory.Exists`. Noms de fichiers toujours filtrés par `Zips.SafePath`.
+- Essais : toujours dans un dossier créé pour ça, jamais sur les fichiers de l'utilisateur. Copie de debug : `NACRE_TEST_FICHIERS` (voir
+  `Services/FilesTest.cs`) essaie tri, zip et luminosité et photographie la fenêtre seule.
+
+### Luminosité (`Services/Brightness.cs`)
+- Aucune autre appli n'est nécessaire (Twinkle Tray compris). Un écran peut ne pas répondre au démarrage ou au réveil : ne jamais conclure
+  pour toujours qu'il ne se règle pas (`RetryMs`, `ScreensChanged`).
 
 ### Menus clic droit (`Views/Menus.cs`, `Native/ShellMenuHost.cs`)
 - La touche Menu s'écoute **au relâchement** : ouvert à l'appui, le menu était refermé par WPF dès qu'on relâchait la touche.

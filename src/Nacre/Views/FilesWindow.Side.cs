@@ -248,6 +248,7 @@ public sealed partial class FilesWindow
         if (e.Modified.Year > 1990) Fact("Modifié", FileRules.DateText(e.Modified, DateTime.Now));
         if (e.IsOnline) Fact("Dans le nuage", T("Pas encore téléchargé sur ce PC."));
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        if (e.InZip) { e = await Zips.ForPreview(e); if (version != _previewVersion) return; }
         if (FileRules.IsText(e.Ext) && !e.IsOnline)
         {
             string text = await Task.Run(() => TextStart(e.Path, 1500));

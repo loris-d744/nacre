@@ -107,6 +107,7 @@ internal sealed class QuickLook : Window
         StopMedia();
         _title.Text = e.Label;
         _facts.Text = e.IsFolder ? "" : FileRules.SizeText(e.Size);
+        if (e.InZip) { e = await Zips.ForPreview(e); if (version != _version) return; }
         if (!e.IsFolder && !e.IsOnline && FileRules.IsMedia(e.Ext)) { ShowMedia(e, version); return; }
         if (!e.IsFolder && !e.IsOnline && FileRules.IsText(e.Ext))
         {
@@ -137,7 +138,7 @@ internal sealed class QuickLook : Window
         image.MaxHeight = 220;
         var under = new TextBlock { FontSize = 14, Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 16, 0, 0), Text = e.IsOnline ? T("Pas encore téléchargé sur ce PC.") : FileView.TypeOf(e) };
         Stage(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { image, under } });
-        if (!e.IsFolder || e.Path.Length == 0) return;
+        if (!e.IsFolder || e.InZip || e.Path.Length == 0) return;
         int n = await Task.Run(() => { try { return Directory.EnumerateFileSystemEntries(e.Path, "*", new EnumerationOptions { IgnoreInaccessible = true }).Count(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return -1; } });
         if (version == _version && n >= 0) under.Text = FileRules.CountText(n);
     }

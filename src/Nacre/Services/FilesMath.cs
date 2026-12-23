@@ -17,6 +17,8 @@ public sealed class FileEntry
     public FileAttributes Attributes { get; init; }
     /// <summary>Disque ou favori de la page d'accueil : ni renommé, ni déplacé, ni supprimé.</summary>
     public bool IsPlace { get; init; }
+    /// <summary>Dans une archive zip (voir <see cref="Zips"/>) : ce chemin n'existe que pour Nacre, et rien ne s'y change.</summary>
+    public bool InZip { get; init; }
     /// <summary>Disque : la part occupée (0 à 1).</summary>
     public double? Used { get; init; }
     /// <summary>Petit texte en plus (place libre d'un disque, dossier d'un résultat de recherche).</summary>
@@ -38,21 +40,27 @@ public sealed class FileEntry
     public bool SameAs(FileEntry o) => Name == o.Name && Size == o.Size && Modified == o.Modified && Attributes == o.Attributes && IsFolder == o.IsFolder && Label == o.Label && Used == o.Used && Detail == o.Detail;
 }
 
-/// <summary>Le tri de l'explorateur : les dossiers d'abord, puis le critère choisi, puis le nom (« 2 » avant « 10 »).</summary>
+/// <summary>
+/// Le tri de l'explorateur : les dossiers d'abord, puis le critère choisi, puis le nom (« 2 » avant « 10 »).
+/// Par date, dossiers et fichiers se mélangent : c'est l'ordre du temps, le plus récent est vraiment en premier.
+/// </summary>
 public static class FileSort
 {
-    public const string Name = "name", Date = "date", Type = "type", Size = "size";
+    public const string Name = "name", Date = "date", Created = "created", Type = "type", Size = "size";
 
     [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] private static extern int StrCmpLogicalW(string a, string b);
+
+    public static bool IsTime(string by) => by is Date or Created;
 
     public static int Natural(string a, string b) => StrCmpLogicalW(a, b);
 
     public static int Compare(FileEntry a, FileEntry b, string by, bool descending)
     {
-        if (a.IsFolder != b.IsFolder) return a.IsFolder ? -1 : 1;
+        if (a.IsFolder != b.IsFolder && !IsTime(by)) return a.IsFolder ? -1 : 1;
         int c = by switch
         {
             Date => a.Modified.CompareTo(b.Modified),
+            Created => a.Created.CompareTo(b.Created),
             Type => string.CompareOrdinal(a.Ext, b.Ext),
             Size => a.IsFolder ? 0 : a.Size.CompareTo(b.Size),
             _ => 0,
@@ -113,7 +121,7 @@ public static class FileSort
     }
 
     /// <summary>Sens de départ quand on choisit un critère : les plus récents et les plus gros d'abord.</summary>
-    public static bool StartsDescending(string by) => by is Date or Size;
+    public static bool StartsDescending(string by) => IsTime(by) || by == Size;
 }
 
 /// <summary>Où est chaque élément dans la grille ou la liste (calcul pur : seuls les éléments visibles sont dessinés).</summary>
@@ -446,6 +454,8 @@ public sealed class FilesSettings
     public List<string>? Favorites { get; set; }
     /// <summary>Présentation choisie dossier par dossier : « grid|name|0 » (mode, tri, sens).</summary>
     public Dictionary<string, string> Views { get; set; } = new();
+    /// <summary>La présentation des dossiers sans choix particulier (même écriture) ; null = grille, par nom.</summary>
+    public string? Everywhere { get; set; }
     public bool Preview { get; set; } = true;
     public bool ShowHidden { get; set; }
     /// <summary>« Plus d'infos » : type, taille, dates, dimensions… sous chaque nom.</summary>
@@ -459,18 +469,23 @@ public sealed class FilesSettings
     public static readonly string[] DefaultFavorites = { "known:Desktop", "known:Downloads", "known:Documents", "known:Pictures", "known:Music", "known:Videos" };
     private const int MaxViews = 300;
 
-    public (bool grid, string sort, bool desc) ViewOf(string path)
-    {
-        if (!Views.TryGetValue(path.ToLowerInvariant(), out var v) || v.Split('|') is not { Length: 3 } p) return (true, FileSort.Name, false);
-        return (p[0] != "list", p[1] is FileSort.Date or FileSort.Type or FileSort.Size ? p[1] : FileSort.Name, p[2] == "1");
-    }
+    public (bool grid, string sort, bool desc) ViewOf(string path) =>
+        Views.TryGetValue(path.ToLowerInvariant(), out var v) && Parse(v) is { } own ? own : (path.Length > 0 ? Parse(Everywhere) : null) /* l'accueil reste une grille */ ?? (true, FileSort.Name, false);
+
+    private static (bool, string, bool)? Parse(string? v) => v?.Split('|') is not { Length: 3 } p ? null
+        : (p[0] != "list", p[1] is FileSort.Date or FileSort.Created or FileSort.Type or FileSort.Size ? p[1] : FileSort.Name, p[2] == "1");
+
+    private static string Write(bool grid, string sort, bool desc) => $"{(grid ? "grid" : "list")}|{sort}|{(desc ? 1 : 0)}";
 
     public void Remember(string path, bool grid, string sort, bool desc)
     {
         string key = path.ToLowerInvariant();
         Views.Remove(key);
-        if (grid && sort == FileSort.Name && !desc) return; // comme au départ : rien à retenir
-        Views[key] = $"{(grid ? "grid" : "list")}|{sort}|{(desc ? 1 : 0)}";
+        if (ViewOf(path) == (grid, sort, desc)) return; // comme les autres dossiers : rien à retenir
+        Views[key] = Write(grid, sort, desc);
         while (Views.Count > MaxViews) Views.Remove(Views.Keys.First());
     }
+
+    /// <summary>Cette présentation pour tous les dossiers : les choix faits dossier par dossier sont oubliés.</summary>
+    public void UseEverywhere(bool grid, string sort, bool desc) { Views.Clear(); Everywhere = Write(grid, sort, desc); }
 }

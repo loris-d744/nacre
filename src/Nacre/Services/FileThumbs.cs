@@ -37,7 +37,8 @@ public static class FileThumbs
     private static readonly string PlainFolder = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
     private static string Key(FileEntry e, int px) => $"{px}|{e.Path}|{e.Size}|{e.Modified.Ticks}";
     /// <summary>Son icône lui est propre : programme, raccourci, dossier personnalisé (Windows le marque « lecture seule » ou « système »).</summary>
-    private static bool OwnIcon(FileEntry e) => e.IsPlace || e.IsFolder && (e.Attributes & (FileAttributes.ReadOnly | FileAttributes.System)) != 0 || e.Ext is ".exe" or ".lnk" or ".ico" or ".url" or ".scr" or ".cur" or ".ani";
+    private static bool OwnIcon(FileEntry e) => !e.InZip && (e.IsPlace || e.IsFolder && (e.Attributes & (FileAttributes.ReadOnly | FileAttributes.System)) != 0 || e.Ext is ".exe" or ".lnk" or ".ico" or ".url" or ".scr" or ".cur" or ".ani");
+    private static ImageSource? Generic(FileEntry e, int px) => ShellIcons.Icon(e.IsFolder ? PlainFolder : e.InZip ? Zips.IconSample(e.Ext) : e.Path, px);
     private static string IconKey(FileEntry e, int px) => $"{px}|{(e.IsFolder ? "/" : e.Ext)}";
 
     /// <summary>
@@ -78,7 +79,7 @@ public static class FileThumbs
         var done = new TaskCompletionSource<ImageSource?>();
         var t = new Thread(() =>
         {
-            try { done.SetResult((e.IsPlace ? null : ShellIcons.Thumbnail(e.Path, px, e.IsOnline)) ?? ShellIcons.Icon(e.Path, Math.Min(px, 256))); }
+            try { done.SetResult(e.InZip ? Generic(e, Math.Min(px, 256)) : (e.IsPlace ? null : ShellIcons.Thumbnail(e.Path, px, e.IsOnline)) ?? ShellIcons.Icon(e.Path, Math.Min(px, 256))); }
             catch { done.TrySetResult(null); }
         }) { IsBackground = true, Name = "Nacre : aperçu" };
         t.SetApartmentState(ApartmentState.STA);
@@ -117,9 +118,9 @@ public static class FileThumbs
                 string icon = IconKey(e, job.Px);
                 bool own = OwnIcon(e);
                 // D'abord l'icône du type, vite montrée ; la miniature suit
-                if (!own && !_icons.ContainsKey(icon)) { _icons[icon] = ShellIcons.Icon(e.IsFolder ? PlainFolder : e.Path, job.Px); Tell(e); }
+                if (!own && !_icons.ContainsKey(icon)) { _icons[icon] = Generic(e, job.Px); Tell(e); }
                 if (own) img = ShellIcons.Icon(e.Path, job.Px);
-                else if (!e.IsFolder || job.Px > 48) img = ShellIcons.Thumbnail(e.Path, job.Px, e.IsOnline);
+                else if (!e.InZip && (!e.IsFolder || job.Px > 48)) img = ShellIcons.Thumbnail(e.Path, job.Px, e.IsOnline);
             }
             catch (Exception ex) { App.Log(new InvalidOperationException("Miniature : " + ex.GetType().Name)); } // jamais le nom du fichier
             lock (_lock)

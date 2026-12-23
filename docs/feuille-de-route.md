@@ -51,6 +51,14 @@ la 8 vient après la 7 ; la 9 en dernier.
 **Mis de côté pour l'instant** (non retenu dans les priorités) : écran d'accueil à l'ouverture de session, écran de veille,
 menu arrêter/redémarrer plein écran. Plusieurs écrans et thème clair : voir « À venir » dans le `README.md`.
 
+## Après la v1.4 (23/12/2026, pas encore publié)
+
+- **Corrigé** : éclairage nocturne invisible ; luminosité qui restait parfois bloquée jusqu'au redémarrage de Nacre.
+- **Explorateur** : les zip s'ouvrent dans Nacre (lecture, copie, « Tout extraire ») ; tri par date vraiment chronologique, « Date d'ajout »,
+  « Utiliser pour tous les dossiers ».
+- **Luminosité** : molette sur la ligne des réglages rapides, luminosité selon l'heure (éteinte au départ), plusieurs écrans ensemble.
+- **Thèmes** : confiés à Gemini (`AGENTS.md`, `docs/guide-themes.md`) ; un fond peut maintenant être une image.
+
 ## La base commune (tâche 1) : comment s'en servir
 
 À utiliser dans toutes les tâches suivantes, plutôt que d'en refaire un bout à part.

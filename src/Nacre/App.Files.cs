@@ -9,6 +9,7 @@ public partial class App
     {
         Theme.Changed += ApplyFiles;
         ApplyFiles();
+        Zips.CleanSoon();
     }
 
     /// <summary>Coupé dans les Paramètres : Windows + E et les dossiers reviennent tout de suite à l'Explorateur de Windows.</summary>

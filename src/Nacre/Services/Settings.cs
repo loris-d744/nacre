@@ -107,6 +107,8 @@ public sealed class Settings
     public ThemeSettings Theme { get; set; } = new();
     /// <summary>L'explorateur de fichiers : favoris, présentation de chaque dossier… (jamais dans un style exporté).</summary>
     public FilesSettings Files { get; set; } = new();
+    /// <summary>Luminosité selon l'heure (sur ce PC seulement : jamais dans un style exporté).</summary>
+    public LightSettings Light { get; set; } = new();
     /// <summary>Options avancées choisies (identifiants, voir <see cref="Advanced"/>). Vide par défaut : toutes éteintes.</summary>
     public HashSet<string> AdvancedOn { get; set; } = new();
 

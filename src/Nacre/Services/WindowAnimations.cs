@@ -321,6 +321,7 @@ internal static class WindowAnimations
         if (idObject != 0 || idChild != 0 || h == IntPtr.Zero) return; // OBJID_WINDOW seulement
         // Les fenêtres de Nacre ne s'animent pas ici, sauf celles de l'explorateur de fichiers
         if (GetWindowThreadProcessId(h, out uint pid) != 0 && pid == (uint)Environment.ProcessId && !WindowTracker.IsOwn(h)) return;
+        if (ev is not (EVENT_OBJECT_DESTROY or EVENT_OBJECT_HIDE) && WindowTracker.IsSecret(h)) return;
         try
         {
             switch (ev)

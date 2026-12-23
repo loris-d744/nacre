@@ -409,13 +409,13 @@ public static class SelfTests
             // Un style de la v1.3 (sans ambiance) : lu, appliqué en entier, avec les mouvements et le fond d'avant
             var st = Styles.FromJson("""{ "Name": "Vieux", "Version": 1, "Theme": { "Accent": "#F2545B", "Surface": "solid", "BarMode": "bar", "Roundness": 0.4 } }""");
             if (st == null) return "refusé";
-            var t = Styles.MergeTheme(st, Styles.MergeTheme(Styles.Ambiances[^1], new ThemeSettings()));
+            var t = Styles.MergeTheme(st, Styles.MergeTheme(Styles.Ambiances.First(a => a.Theme.Backdrop == "retro"), new ThemeSettings()));
             return Eq(st.Scope, StyleScope.All, "portée") ?? Eq(t.Accent, "#F2545B", "accent") ?? Eq(t.BarMode, "bar", "barre") ?? Eq(t.Roundness, 0.4, "arrondi")
                 ?? Eq(t.Backdrop, "", "fond") ?? Eq(t.Motion, "bouncy", "mouvements") ?? Eq(t.RimAccent, false, "liseré");
         });
         yield return Check("Style_AmbianceRoundtrip", () =>
         {
-            var s = new Settings { Theme = Styles.MergeTheme(Styles.Ambiances[^1], new ThemeSettings { KeepWallpaper = true }) };
+            var s = new Settings { Theme = Styles.MergeTheme(Styles.Ambiances.First(a => a.Theme.Backdrop == "retro"), new ThemeSettings { KeepWallpaper = true }) };
             s.AdvancedOn.Add("optionperso");
             var json = Styles.ToJson(Styles.Capture("x", s));
             if (json.Contains("KeepWallpaper") || json.Contains("optionperso") || json.Contains("Scope") || json.Contains("BackdropNow")) return "réglage de trop dans le fichier";
@@ -997,6 +997,13 @@ public static class SelfTests
             ?? Eq(FileRules.IsInside(@"C:\a\b", @"C:\a"), true, "dedans") ?? Eq(FileRules.IsInside(@"C:\ab", @"C:\a"), false, "nom qui commence pareil")
             ?? Eq(FileRules.IsInside(@"C:\a", @"C:\"), true, "dans le disque") ?? Eq(FileRules.IsInside(@"C:\a", @"C:\a"), false, "lui-même")
             ?? Eq(string.Join("|", FileRules.Crumbs(@"C:\a\b").Select(c => c.name)), "C:|a|b", "adresse"));
+        yield return Check("Light_DayPart", () =>
+        {
+            (bool, double) At(int h, int m, int day = 480, int night = 1200) { var (d, n) = LevelMath.DayPart(new TimeSpan(h, m, 0), day, night); return (d, n.TotalMinutes); }
+            return Eq(At(12, 0), (true, 480.0), "midi") ?? Eq(At(23, 0), (false, 540.0), "nuit") ?? Eq(At(3, 0), (false, 300.0), "avant l'aube")
+                ?? Eq(At(8, 0), (true, 720.0), "pile le matin") ?? Eq(At(20, 0), (false, 720.0), "pile le soir")
+                ?? Eq(At(23, 0, 1320, 360), (true, 420.0), "journée qui passe minuit") ?? Eq(LevelMath.HourText(485), "8:05", "texte");
+        });
         yield return Check("Files_Drop", () =>
         {
             var one = new[] { @"C:\a\f.txt" };
@@ -1018,11 +1025,12 @@ public static class SelfTests
         });
         yield return Check("Files_Sort", () =>
         {
-            FileEntry F(string n, long size = 0, int day = 1, bool folder = false) => new() { Name = n, Label = n, Path = n, Size = size, Modified = new DateTime(2026, 1, day), IsFolder = folder };
+            FileEntry F(string n, long size = 0, int day = 1, bool folder = false) => new() { Name = n, Label = n, Path = n, Size = size, Modified = new DateTime(2026, 1, day), Created = new DateTime(2026, 2, 28 - day), IsFolder = folder };
             var all = new[] { F("f10.txt", 5, 3), F("f2.txt", 9, 1), F("z", folder: true), F("a.jpg", 5, 2) };
             string By(string by, bool desc) => string.Join(" ", FileSort.Sort(all, by, desc).Select(e => e.Name));
             return Eq(By(FileSort.Name, false), "z a.jpg f2.txt f10.txt", "nom") ?? Eq(By(FileSort.Name, true), "z f10.txt f2.txt a.jpg", "nom, sens inverse")
-                ?? Eq(By(FileSort.Size, true), "z f2.txt a.jpg f10.txt", "taille") ?? Eq(By(FileSort.Date, true), "z f10.txt a.jpg f2.txt", "date");
+                ?? Eq(By(FileSort.Size, true), "z f2.txt a.jpg f10.txt", "taille") ?? Eq(By(FileSort.Date, true), "f10.txt a.jpg f2.txt z", "date : dossiers mélangés, à égalité le nom")
+                ?? Eq(By(FileSort.Date, false), "f2.txt z a.jpg f10.txt", "date, plus ancien d'abord") ?? Eq(By(FileSort.Created, true), "f2.txt z a.jpg f10.txt", "date d'ajout");
         });
         yield return Check("Files_Renew", () =>
         {
@@ -1038,7 +1046,7 @@ public static class SelfTests
             if (r[4] != old[3]) return "le fichier inchangé garde son objet";
             // Au hasard : toujours comme un tri complet, quel que soit l'ordre choisi
             var rnd = new Random(7);
-            foreach (var (by, desc) in new[] { (FileSort.Name, false), (FileSort.Name, true), (FileSort.Size, true), (FileSort.Type, false) })
+            foreach (var (by, desc) in new[] { (FileSort.Name, false), (FileSort.Name, true), (FileSort.Size, true), (FileSort.Type, false), (FileSort.Date, true) })
                 for (int k = 0; k < 30; k++)
                 {
                     var before = FileSort.Sort(Enumerable.Range(0, 60).Where(_ => rnd.Next(3) > 0).Select(i => F("n" + i + (i % 3 == 0 ? ".txt" : ".jpg"), i % 7, i % 11 == 0)), by, desc);
@@ -1093,6 +1101,14 @@ public static class SelfTests
             f.Remember(@"C:\a", true, FileSort.Name, false);
             if (f.Views.Count != 0) return "comme au départ : rien à retenir";
             for (int i = 0; i < 400; i++) f.Remember("d" + i, false, FileSort.Name, false);
+            f.UseEverywhere(false, FileSort.Date, true);
+            if (f.Views.Count != 0 || f.ViewOf("autre") != (false, FileSort.Date, true)) return "partout";
+            f.Remember("autre", true, FileSort.Name, false);
+            if (f.ViewOf("autre") != (true, FileSort.Name, false)) return "un dossier à part, malgré le choix partout";
+            f.Remember("autre", false, FileSort.Date, true);
+            if (f.Views.Count != 0) return "comme partout : rien à retenir";
+            f = new FilesSettings();
+            for (int i = 0; i < 400; i++) f.Remember("d" + i, false, FileSort.Name, false);
             return Eq(f.Views.Count, 300, "limite") ?? Eq(f.ViewOf("inconnu"), (true, FileSort.Name, false), "départ");
         });
         yield return Check("Files_Details", () =>
@@ -1128,6 +1144,11 @@ public static class SelfTests
             k.Files = false;
             return k.Key(KeyLogic.E, true) == default ? null : "interrupteur coupé";
         });
+        yield return Check("Zip_SafePath", () =>
+            Eq(Zips.SafePath("a/b.txt"), @"a\b.txt", "simple") ?? Eq(Zips.SafePath("../x"), null, "sort de l'archive") ?? Eq(Zips.SafePath(@"a\..\..\x"), null, "sort de l'archive, au milieu")
+            ?? Eq(Zips.SafePath("/etc/x"), null, "racine") ?? Eq(Zips.SafePath("C:/x"), null, "disque") ?? Eq(Zips.SafePath("a/b:c?.txt"), @"a\b_c_.txt", "signes interdits")
+            ?? Eq(Zips.SafePath("a./con.txt"), @"a\_con.txt", "noms réservés"));
+        yield return Check("Zip_ReadExtract", () => ZipTest());
         yield return Check("Files_Operations", () => FileOpsTest());
         foreach (var t in MenuTests()) yield return t;
         yield return Check("Lang_SameKeys", () =>
@@ -1199,6 +1220,41 @@ public static class SelfTests
     /// Les vraies opérations de Windows, dans un dossier créé pour l'essai et effacé ensuite : créer, renommer, copier,
     /// déplacer, corbeille, et tout défaire. Ne touche à aucun autre fichier.
     /// </summary>
+    private static string? ZipTest()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "nacre-essai-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(root);
+        try
+        {
+            string zip = Path.Combine(root, "essai.zip");
+            using (var a = new System.IO.Compression.ZipArchive(File.Create(zip), System.IO.Compression.ZipArchiveMode.Create))
+            {
+                void Put(string name, string text) { using var w = new StreamWriter(a.CreateEntry(name).Open()); w.Write(text); }
+                Put("lisez.txt", "bonjour"); Put("été/a.txt", "a"); Put("été/sous/b.txt", "bb"); a.CreateEntry("vide/"); Put("../dehors.txt", "non");
+            }
+            File.WriteAllText(zip + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3");
+            string Names(string path) => string.Join(" ", FileSort.Sort(FileReader.Read(path, false).Items, FileSort.Name, false).Select(e => e.Name));
+            if (Eq(Names(zip), "été vide lisez.txt", "racine") is { } e1) return e1;
+            if (Eq(Names(zip + @"\été"), "sous a.txt", "dossier") is { } e2) return e2;
+            if (!FileReader.Read(zip + @"\rien", false).Gone) return "un dossier qui n'y est pas";
+            if (FileReader.Read(zip, false).Items.Any(i => !i.InZip)) return "marqué : dans un zip";
+            var found = new List<FileEntry>();
+            FileReader.Search(zip, "b.txt", false, found.AddRange, default);
+            if (found is not [{ Size: 2 }]) return "recherche";
+            string to = Zips.ExtractAll(zip), again = Zips.ExtractAll(zip);
+            if (Path.GetFileName(to) != "essai" || again == to) return "un dossier neuf à chaque fois";
+            if (File.ReadAllText(Path.Combine(to, @"été\sous\b.txt")) != "bb" || !Directory.Exists(Path.Combine(to, "vide"))) return "contenu extrait";
+            if (Directory.EnumerateFiles(root, "dehors.txt", SearchOption.AllDirectories).Any() || File.Exists(Path.Combine(Path.GetTempPath(), "dehors.txt"))) return "un fichier est sorti du dossier";
+            if (!File.ReadAllText(Path.Combine(to, "lisez.txt") + ":Zone.Identifier").Contains("ZoneId=3")) return "marque d'Internet perdue";
+            string part = Path.Combine(root, "part");
+            var tops = Zips.Extract(zip, new[] { @"été\sous" }, part);
+            if (tops is not [var top] || top != Path.Combine(part, "sous") || !File.Exists(Path.Combine(top, "b.txt"))) return "un seul dossier";
+            File.WriteAllText(Path.Combine(root, "faux.zip"), "pas un zip");
+            return FileReader.Read(Path.Combine(root, "faux.zip"), false).Problem == null ? "zip abîmé" : null;
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
     private static string? FileOpsTest()
     {
         var root = Path.Combine(Path.GetTempPath(), "nacre-essai-" + Guid.NewGuid().ToString("N")[..8]);

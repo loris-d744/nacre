@@ -1113,6 +1113,23 @@ public static partial class SettingsWindow
             Hint(Brightness.Available == false
                 ? "Cet écran ne se règle pas depuis l'ordinateur : utilise ses propres boutons."
                 : "Un curseur de luminosité est aussi dans les réglages rapides. Un écran de PC fixe se règle par son câble : certains écrans ne l'acceptent pas.")));
+        var light = App.Current.Settings.Light;
+        // Un curseur qu'on glisse : une seule fois, quand il s'arrête
+        var lightSoon = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        lightSoon.Tick += (_, _) => { lightSoon.Stop(); App.Current.Settings.Save(); App.Current.ApplyLight(); };
+        void Light(Action change) { change(); lightSoon.Stop(); lightSoon.Start(); }
+        var lightRows = new StackPanel { Visibility = light.Schedule ? Visibility.Visible : Visibility.Collapsed };
+        foreach (var row in new[]
+        {
+            SliderRow("Le jour", 0, 100, light.Day, v => $"{Math.Round(v)} %", v => Light(() => light.Day = (int)Math.Round(v))),
+            SliderRow("À partir de", 0, 95, light.DayAt / 15.0, v => LevelMath.HourText((int)Math.Round(v) * 15), v => Light(() => light.DayAt = (int)Math.Round(v) * 15)),
+            SliderRow("La nuit", 0, 100, light.Night, v => $"{Math.Round(v)} %", v => Light(() => light.Night = (int)Math.Round(v))),
+            SliderRow("À partir de", 0, 95, light.NightAt / 15.0, v => LevelMath.HourText((int)Math.Round(v) * 15), v => Light(() => light.NightAt = (int)Math.Round(v) * 15)),
+        }) lightRows.Children.Add(row);
+        panel.Children.Add(Card("Luminosité selon l'heure", null,
+            SwitchRow("Changer toute seule", "L'écran s'adoucit le soir et remonte le matin. Entre les deux, tu règles ce que tu veux : Nacre n'y touche pas avant l'heure suivante.", light.Schedule,
+                v => { Light(() => light.Schedule = v); lightRows.Visibility = v ? Visibility.Visible : Visibility.Collapsed; }),
+            lightRows));
         panel.Children.Add(Card("Capture d'écran", null,
             SwitchRow("Outil de capture de Nacre", "Impr écran ou Windows + Maj + S : choisis une zone, une fenêtre ou tout l'écran. Éteint, c'est l'outil de Windows.", t.CaptureTool, v => { t.CaptureTool = v; Preview(); }),
             Hint("La capture est copiée et enregistrée dans Images › Captures d'écran. Clique sur la vignette pour l'annoter : stylo, surligneur, flèche, cadre, recadrer.")));

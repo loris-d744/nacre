@@ -45,6 +45,8 @@ public static class FileReader
         if (path.Length == 0) return new Content(Home(), null, false);
         try
         {
+            if (Zips.Split(path) is var (zip, inside))
+                return Zips.List(zip, inside, HideExt) is { } packed ? new Content(packed, null, false) : new Content(new(), T("Ce dossier n'existe plus."), true);
             var dir = new DirectoryInfo(path);
             if (!dir.Exists) return new Content(new(), T("Ce dossier n'existe plus."), true);
             bool hideExt = HideExt;
@@ -58,9 +60,13 @@ public static class FileReader
             }
             return new Content(list, null, false);
         }
+        catch (InvalidDataException) { return new Content(new(), T("Ce zip est abîmé ou incomplet."), false); }
         catch (UnauthorizedAccessException) { return new Content(new(), T("Windows refuse l'accès à ce dossier."), false); }
-        catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException) { return new Content(new(), T("Impossible de lire ce dossier."), !Directory.Exists(path)); }
+        catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException) { return new Content(new(), T("Impossible de lire ce dossier."), !Exists(path)); }
     }
+
+    /// <summary>Un vrai dossier, ou une archive zip (ou un endroit dedans).</summary>
+    public static bool Exists(string path) => Directory.Exists(path) || Zips.Contains(path);
 
     // ------------------------------------------------------------ recherche dans les sous-dossiers
 
@@ -71,6 +77,7 @@ public static class FileReader
     {
         var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         bool hideExt = HideExt;
+        if (Zips.Split(root) is var (zip, inside)) { found(Zips.Search(zip, inside, words, hideExt, MaxFound)); return; }
         int count = 0;
         var pack = new List<FileEntry>();
         long sent = Environment.TickCount64;

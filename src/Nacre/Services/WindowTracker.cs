@@ -33,6 +33,21 @@ public static class WindowTracker
     }
 
     /// <summary>
+    /// L'éclairage nocturne ouvre la page des Paramètres en cachette (voir ModernNightLight). Vrai pendant ce temps, avant même que
+    /// Nacre ait vu la fenêtre : les évènements de Windows arrivent sur plusieurs fils, dans n'importe quel ordre.
+    /// </summary>
+    public static volatile bool OpeningSecretly;
+
+    /// <summary>Une fenêtre que Nacre cache volontairement : les animations ne doivent ni la montrer ni l'animer.</summary>
+    public static bool IsSecret(IntPtr hwnd)
+    {
+        if (Ignored.ContainsKey(hwnd)) return true;
+        if (!OpeningSecretly) return false;
+        var cls = new StringBuilder(32);
+        return GetClassName(hwnd, cls, 32) != 0 && cls.ToString() == "ApplicationFrameWindow";
+    }
+
+    /// <summary>
     /// Les fenêtres de Nacre qui se comportent comme celles d'une appli (l'explorateur de fichiers) : dock, Alt+Tab,
     /// rangement et animations les traitent comme les autres. Elles se rangent sous l'icône de l'Explorateur.
     /// </summary>

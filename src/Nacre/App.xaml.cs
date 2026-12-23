@@ -157,7 +157,7 @@ public partial class App : Application
             WindowAnimations.SetTilt));
         Advanced.All.Add(new AdvancedOption("files.takeover", "Reprendre les dossiers ouverts par les autres applis",
             "Quand une appli ouvre un dossier (« Afficher dans le dossier », téléchargements…), il s'ouvre dans l'explorateur de Nacre. La fenêtre de Windows est cachée dès sa création, puis fermée.",
-            "Un dossier peut mettre un court instant de plus à s'ouvrir. Ce que Nacre ne sait pas montrer (Panneau de configuration, corbeille, archive zip) reste dans Windows. Éteinte, ou si Nacre se ferme, tout redevient comme avant ; après un plantage, au prochain lancement de Nacre.",
+            "Un dossier peut mettre un court instant de plus à s'ouvrir. Ce que Nacre ne sait pas montrer (Panneau de configuration, corbeille) reste dans Windows. Éteinte, ou si Nacre se ferme, tout redevient comme avant ; après un plantage, au prochain lancement de Nacre.",
             ExplorerTakeover.Set));
         Advanced.All.Add(new AdvancedOption("menus.corners", "Coins des menus des autres applis",
             "Les menus classiques des autres applis prennent des coins droits ou petits selon l'arrondi de l'ambiance (visible surtout en Rétro). Leurs couleurs et leur contenu ne changent pas.",

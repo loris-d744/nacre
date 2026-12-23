@@ -5,7 +5,8 @@ using System.Windows.Media.Imaging;
 namespace Nacre.Services;
 
 /// <summary>
-/// Les fonds d'écran des ambiances, dessinés par Nacre (aucune image dans le programme). Ils suivent la couleur du thème.
+/// Les fonds d'écran des ambiances : dessinés par Nacre (ils suivent la couleur du thème), ou une image de <c>Assets/Fonds</c>
+/// (« foret.jpg » donne le fond « foret », sans rien écrire ici ; voir <c>docs/guide-themes.md</c>).
 /// Seul le bureau de Nacre change : le fond de Windows et Wallpaper Engine ne sont jamais touchés.
 /// </summary>
 public static class Backdrops
@@ -14,7 +15,38 @@ public static class Backdrops
     /// Fonds connus. « » = pas de fond d'ambiance : celui de l'utilisateur. « neon » n'a plus d'ambiance pour l'instant,
     /// mais un style déjà enregistré avec ce fond doit continuer à marcher.
     /// </summary>
-    public static readonly IReadOnlyList<string> Ids = new[] { "aurora", "neon", "retro" };
+    public static readonly IReadOnlyList<string> Ids = new[] { "aurora", "neon", "retro" }.Concat(Pictures()).ToArray();
+
+    private const string PicturePrefix = "Nacre.Fonds.";
+
+    /// <summary>Les images du dossier <c>Assets/Fonds</c>, rangées dans le programme à la construction.</summary>
+    private static IEnumerable<string> Pictures() => typeof(Backdrops).Assembly.GetManifestResourceNames()
+        .Where(n => n.StartsWith(PicturePrefix, StringComparison.Ordinal)).Select(n => Path.GetFileNameWithoutExtension(n[PicturePrefix.Length..])).Order();
+
+    /// <summary>L'image remplit l'écran sans se déformer : ce qui dépasse est coupé, le milieu reste.</summary>
+    private static ImageSource? Picture(string id, int w, int h)
+    {
+        var asm = typeof(Backdrops).Assembly;
+        if (asm.GetManifestResourceNames().FirstOrDefault(n => n.StartsWith(PicturePrefix + id + ".", StringComparison.Ordinal)) is not { } name) return null;
+        BitmapImage Load(int width)
+        {
+            using var s = asm.GetManifestResourceStream(name)!;
+            var b = new BitmapImage();
+            b.BeginInit();
+            (b.CacheOption, b.StreamSource) = (BitmapCacheOption.OnLoad, s);
+            if (width > 0) b.DecodePixelWidth = width; // lue directement à la bonne taille : moins de mémoire
+            b.EndInit();
+            b.Freeze();
+            return b;
+        }
+        double ratio;
+        using (var s = asm.GetManifestResourceStream(name)!) { var f = BitmapFrame.Create(s, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None); ratio = (double)f.PixelWidth / f.PixelHeight; }
+        var img = Load((int)Math.Ceiling(Math.Max(w, h * ratio)));
+        int cw = Math.Min(w, img.PixelWidth), ch = Math.Min(h, img.PixelHeight);
+        var cut = new CroppedBitmap(img, new Int32Rect((img.PixelWidth - cw) / 2, (img.PixelHeight - ch) / 2, cw, ch));
+        cut.Freeze();
+        return cut;
+    }
 
     /// <summary>Force du voile sombre du bureau : un fond clair garde son éclat, les autres le voile habituel.</summary>
     public static double Shade(string id) => id == "retro" ? 0.3 : 1;
@@ -44,7 +76,7 @@ public static class Backdrops
                 case "aurora": Aurora(dc, accent, w, h); break;
                 case "neon": Neon(dc, accent, w, h); break;
                 case "retro": Retro(dc, accent, w, h); break;
-                default: return null;
+                default: return Picture(id, w, h);
             }
         }
         var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);

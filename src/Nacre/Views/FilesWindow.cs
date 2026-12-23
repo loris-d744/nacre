@@ -287,6 +287,11 @@ public sealed partial class FilesWindow : Window
         (_detailsB.Content, _detailsB.Width, _detailsB.Margin) = (both, double.NaN, new Thickness(2, 0, 2, 0));
         Right(_detailsB);
         Right(_newB = IconButton("\uE8F4", "Nouveau dossier", NewFolder));
+        _extractB = IconButton("\uE8B7", "Sortir tous les fichiers du zip, dans un nouveau dossier à côté", ExtractAll);
+        _extractB.Content = new TextBlock { Text = T("Tout extraire"), FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(12, 0, 12, 0) };
+        (_extractB.Width, _extractB.Margin, _extractB.Visibility) = (double.NaN, new Thickness(2, 0, 6, 0), Visibility.Collapsed);
+        _extractB.SetResourceReference(BackgroundProperty, "AccentSoft");
+        Right(_extractB);
 
         // Recherche
         _search.Style = (Style)FindResource("SearchBox");
@@ -307,7 +312,7 @@ public sealed partial class FilesWindow : Window
             infos.Visibility = ActualWidth < 860 ? Visibility.Collapsed : Visibility.Visible;
             // Étroite : l'adresse d'abord (ces boutons restent au clic droit, au clavier et dans les colonnes de la liste)
             static Visibility From(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-            _newB.Visibility = From(ActualWidth >= 760);
+            _newB.Visibility = From(ActualWidth >= 760 && !_inZip);
             _previewB.Visibility = From(ActualWidth >= 860); // en dessous, il n'y a pas de place pour ce panneau
             sort.Visibility = _detailsB.Visibility = From(ActualWidth >= 560);
         };
@@ -395,7 +400,7 @@ public sealed partial class FilesWindow : Window
         async Task Go()
         {
             // Un disque réseau absent peut faire attendre : jamais sur ce fil
-            var (dir, file) = await Task.Run(() => (path.Length == 0 || Directory.Exists(path), File.Exists(path)));
+            var (dir, file) = await Task.Run(() => (path.Length == 0 || FileReader.Exists(path), File.Exists(path)));
             if (dir) Navigate(path);
             else if (file) Navigate(FileRules.Parent(path), new[] { path });
             else { Say(T("Ce dossier est introuvable.")); return; }
@@ -470,11 +475,14 @@ public sealed partial class FilesWindow : Window
 
     internal void AddSortChoices(ItemsControl m)
     {
-        foreach (var (by, name) in new[] { (FileSort.Name, "Nom"), (FileSort.Date, "Modifié"), (FileSort.Type, "Type"), (FileSort.Size, "Taille") })
+        foreach (var (by, name) in new[] { (FileSort.Name, "Nom"), (FileSort.Date, "Date de modification"), (FileSort.Created, "Date d'ajout"), (FileSort.Type, "Type"), (FileSort.Size, "Taille") })
             m.Add(name, null, () => { if (_view.SortBy != by) SortBy(by); }, check: _view.SortBy == by);
         m.Line();
-        m.Add("Croissant", null, () => SetSort(_view.SortBy, false), check: !_view.Descending);
-        m.Add("Décroissant", null, () => SetSort(_view.SortBy, true), check: _view.Descending);
+        bool time = FileSort.IsTime(_view.SortBy);
+        void Way(bool desc) => m.Add(time ? desc ? "Plus récent d'abord" : "Plus ancien d'abord" : desc ? "Décroissant" : "Croissant", null, () => SetSort(_view.SortBy, desc), check: _view.Descending == desc);
+        Way(time); Way(!time);
+        m.Line();
+        m.Add("Utiliser pour tous les dossiers", null, ViewEverywhere);
     }
 
     internal void AddViewChoices(ItemsControl m)

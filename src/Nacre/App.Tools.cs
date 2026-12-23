@@ -18,9 +18,23 @@ public partial class App
             // L'indicateur ne sort que pour les touches (pas pour le curseur des réglages rapides)
             if (Environment.TickCount64 - _brightKeyAt < 1500) ShowLevel(LevelMath.BrightGlyph(level), level / 100.0, $"{level} %");
         };
+        Brightness.Silent += () => ShowLevel("\uE706", 0, "—");
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Brightness.ScreensChanged();
+        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) =>
+        {
+            if (e.Mode != Microsoft.Win32.PowerModes.Resume) return;
+            Brightness.ScreensChanged();
+            Dispatcher.BeginInvoke(ApplyLight); // l'heure a pu passer pendant la veille
+        };
+        _lightTimer.Tick += (_, _) => ApplyLight();
+        ApplyLight();
         Brightness.Refresh(); // une seule question à l'écran, sur un fil à part : savoir s'il se règle
         Theme.Changed += ApplyTools;
         ApplyTools();
+#if DEBUG
+        NightTest.Start();
+        FilesTest.Start();
+#endif
     }
 
     /// <summary>Les interrupteurs de l'onglet « Outils » : s'appliquent tout de suite.</summary>
@@ -29,6 +43,23 @@ public partial class App
         var t = Theme.Current;
         _keys.ConfigureTools(t.VolumeOsd, t.BrightnessKeys, t.CaptureTool, t.ClipboardHistory);
         if (t.ClipboardHistory) ClipboardHistory.Start(); else ClipboardHistory.Stop();
+    }
+
+    private readonly System.Windows.Threading.DispatcherTimer _lightTimer = new();
+
+    /// <summary>
+    /// Luminosité selon l'heure : met celle du moment, puis dort jusqu'au prochain changement (un seul réveil, pas de surveillance).
+    /// Entre deux, la personne règle ce qu'elle veut : rien n'est remis avant l'heure suivante.
+    /// </summary>
+    internal void ApplyLight()
+    {
+        _lightTimer.Stop();
+        var l = Settings.Light;
+        if (!l.Schedule) return;
+        var (day, next) = LevelMath.DayPart(DateTime.Now.TimeOfDay, l.DayAt, l.NightAt);
+        Brightness.Set(day ? l.Day : l.Night);
+        _lightTimer.Interval = next + TimeSpan.FromSeconds(1);
+        _lightTimer.Start();
     }
 
     /// <summary>Une touche des outils (voir <see cref="KeyLogic"/>).</summary>
@@ -49,7 +80,6 @@ public partial class App
                 return;
             case KeyCommand.BrightUp or KeyCommand.BrightDown:
                 _brightKeyAt = Environment.TickCount64;
-                if (Brightness.Available == false) { ShowLevel("\uE706", 0, "—"); return; }
                 Brightness.Step(command == KeyCommand.BrightUp);
                 return;
             case KeyCommand.Capture:

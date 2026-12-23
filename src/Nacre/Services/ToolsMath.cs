@@ -20,12 +20,38 @@ public static class LevelMath
         return Math.Clamp(next, 0, 100);
     }
 
+    /// <summary>
+    /// Luminosité selon l'heure : est-on dans la journée, et combien de temps jusqu'au prochain changement ? Heures en minutes
+    /// depuis minuit ; la journée peut passer minuit (jour à 22 h, nuit à 6 h). Mêmes heures : toujours le jour.
+    /// </summary>
+    public static (bool Day, TimeSpan Next) DayPart(TimeSpan now, int dayAt, int nightAt)
+    {
+        double m = now.TotalMinutes, d = ((dayAt - m) % 1440 + 1440) % 1440, n = ((nightAt - m) % 1440 + 1440) % 1440;
+        if (dayAt == nightAt) return (true, TimeSpan.FromDays(1));
+        if (d == 0) d = 1440; // il est pile l'heure : c'est déjà fait
+        if (n == 0) n = 1440;
+        return (n < d, TimeSpan.FromMinutes(Math.Min(d, n)));
+    }
+
+    /// <summary>« 8:00 », « 20:30 ».</summary>
+    public static string HourText(int minutes) => $"{minutes / 60 % 24}:{minutes % 60:00}";
+
     /// <summary>Icône du volume (Segoe Fluent Icons) : muet, faible, moyen, fort.</summary>
     public static string VolumeGlyph(double volume, bool muted) =>
         muted || volume <= 0.001 ? "\uE74F" : volume < 0.34 ? "\uE993" : volume < 0.67 ? "\uE994" : "\uE995";
 
     /// <summary>Icône de la luminosité : petit soleil en dessous de la moitié, grand au-dessus.</summary>
     public static string BrightGlyph(int level) => level < 50 ? "\uEC8A" : "\uE706";
+}
+
+/// <summary>Luminosité selon l'heure : éteinte au départ. Heures en minutes depuis minuit.</summary>
+public sealed class LightSettings
+{
+    public bool Schedule { get; set; }
+    public int Day { get; set; } = 80;
+    public int Night { get; set; } = 40;
+    public int DayAt { get; set; } = 8 * 60;
+    public int NightAt { get; set; } = 20 * 60;
 }
 
 /// <summary>Un rectangle en pixels de l'écran.</summary>

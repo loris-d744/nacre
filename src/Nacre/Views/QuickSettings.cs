@@ -87,6 +87,8 @@ internal sealed class QuickSettings
             pct.Text = $"{v} %";
             glyph.Text = LevelMath.BrightGlyph(v);
         };
+        // La molette sur la ligne : par crans de 5 %
+        slider.PreviewMouseWheel += (_, e) => { e.Handled = true; if (Brightness.Level >= 0) Show(Brightness.Nudge(e.Delta > 0)); };
         Action<int> changed = l => { if (!slider.IsMouseCaptureWithin) Show(l); };
         var row = new Grid { Margin = new Thickness(0, 8, 0, 0) };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -443,10 +445,12 @@ internal static class ModernNightLight
             hook = SetWinEventHook(0x8000 /* OBJECT_CREATE */, 0x8002 /* OBJECT_SHOW */, IntPtr.Zero, proc, 0, 0, 0);
         }
         LockSetForegroundWindow(1); // le volet de Nacre garde la main
+        Nacre.Services.WindowTracker.OpeningSecretly = !wasOpen; // sinon les animations de fenêtres lui rendraient son opacité
         try { return PressIn(before, wasOpen, sw); }
         finally
         {
             LockSetForegroundWindow(2);
+            Nacre.Services.WindowTracker.OpeningSecretly = false;
             if (hook != IntPtr.Zero) UnhookWinEvent(hook);
             GC.KeepAlive(proc);
             // Une autre appli ouverte au même moment : on lui rend son apparence

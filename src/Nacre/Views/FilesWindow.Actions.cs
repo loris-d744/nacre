@@ -55,6 +55,12 @@ public sealed partial class FilesWindow
         return menu;
     }
 
+#if DEBUG
+    internal IEnumerable<string> TestNames() => _view.Items.Select(i => i.Name);
+    internal void TestSort(string by, bool desc) => SetSort(by, desc);
+    internal void TestOpen(string path) => OpenEntry(_view.Items.First(i => i.Path == path));
+#endif
+
     /// <summary>Touche Menu ou Maj + F10.</summary>
     private void MenuByKey(object sender, KeyEventArgs e)
     {
@@ -90,12 +96,22 @@ public sealed partial class FilesWindow
         var chosen = Chosen;
         if (chosen.Count == 1) { OpenEntry(chosen[0]); return; }
         if (chosen.Count > 15 && !Confirm(T("Ouvrir {0} éléments ?", chosen.Count), T("Ils vont tous s'ouvrir en même temps."), "Ouvrir")) return;
-        foreach (var e in chosen) if (e.IsFolder) OpenTab(e.Path); else Launch(e.Path);
+        foreach (var e in chosen) if (e.IsFolder || IsZip(e)) OpenTab(e.Path); else if (e.InZip) FromZip(e, Launch); else Launch(e.Path);
     }
 
     private async void OpenEntry(FileEntry e)
     {
-        if (e.IsFolder) { Navigate(e.Path); return; }
+        if (e.IsFolder || IsZip(e)) { Navigate(e.Path); return; }
+        if (e.InZip)
+        {
+            // Un programme a souvent besoin des fichiers d'à côté : seul, il ne marcherait pas
+            if (e.Ext is ".exe" or ".msi" or ".bat" or ".cmd" or ".ps1")
+            {
+                if (Confirm(T("Tout extraire d'abord ?"), T("Ce programme est dans un zip : il a sans doute besoin des autres fichiers pour marcher."), "Tout extraire")) ExtractAll();
+            }
+            else FromZip(e, file => { if (e.Ext == Zips.Ext && Zips.OpensHere) Navigate(file); else Launch(file); });
+            return;
+        }
         if (e.Ext == ".lnk")
         {
             // Raccourci vers un dossier : on y va, dans cette fenêtre
@@ -103,6 +119,53 @@ public sealed partial class FilesWindow
             if (target != null) { Navigate(target); return; }
         }
         Launch(e.Path);
+    }
+
+    // ------------------------------------------------------------ archives zip
+
+    private static bool IsZip(FileEntry e) => !e.InZip && e.Ext == Zips.Ext && Zips.OpensHere;
+
+    /// <summary>Sort un fichier de l'archive, puis en fait quelque chose.</summary>
+    private void FromZip(FileEntry e, Action<string> then) => Unpack(_ => new List<string> { Zips.View(e) }, l => then(l[0]));
+
+    public void ExtractAll() => ExtractAll(_tab.Path);
+
+    /// <summary>Tout le contenu, dans un dossier neuf à côté du zip, qu'on ouvre ensuite.</summary>
+    public void ExtractAll(string path)
+    {
+        if (Zips.Split(path) is not var (zip, _)) return;
+        string at = _tab.Path;
+        Unpack(p => new List<string> { Zips.ExtractAll(zip, p) }, l =>
+        {
+            if (_tab.Path == at) Navigate(l[0]); // parti ailleurs entre-temps : on ne le dérange pas
+            Say(T("Extrait dans « {0} ».", FileReader.NameOf(l[0])));
+        });
+    }
+
+    private async void Unpack(Func<Action<int>, List<string>> work, Action<List<string>> then)
+    {
+        string zip = Zips.Split(Chosen.FirstOrDefault()?.Path ?? "")?.Zip ?? Zips.Split(_tab.Path)?.Zip ?? "";
+        long from = Environment.TickCount64;
+        void Tell(int percent) { if (Environment.TickCount64 - from > 300) Dispatcher.BeginInvoke(() => { if (_working > 0) Say(T("Extraction… {0} %", percent)); }); }
+        List<string>? made = null;
+        string? wrong = null;
+        bool locked = false;
+        _working++;
+        try { made = await Task.Run(() => work(Tell)); }
+        catch (Zips.LockedException) { locked = true; }
+        catch (InvalidDataException) { wrong = T("Ce zip est abîmé, ou compressé d'une façon que Nacre ne connaît pas."); }
+        catch (UnauthorizedAccessException) { wrong = T("Windows refuse d'écrire ici."); }
+        catch (IOException ex) { wrong = ex.Message; }
+        catch (Exception ex) { wrong = T("Impossible d'ouvrir ce fichier."); App.Log(new InvalidOperationException("Zip : " + ex.GetType().Name)); }
+        finally { _working--; }
+        if (_leaving) { if (_working == 0) Close(); return; }
+        _news.Text = "";
+        if (locked)
+        {
+            if (Confirm(T("Ce zip est protégé par un mot de passe"), T("Nacre ne sait pas l'ouvrir. L'Explorateur de Windows peut te demander le mot de passe."), "Ouvrir dans Windows")) Files.OpenInWindows(zip);
+        }
+        else if (wrong != null) Say(wrong);
+        else if (made is { Count: > 0 }) then(made);
     }
 
     private void Launch(string file)
@@ -113,7 +176,14 @@ public sealed partial class FilesWindow
         catch (Exception ex) { Say(T("Impossible d'ouvrir ce fichier.")); App.Log(new InvalidOperationException("Ouverture : " + ex.GetType().Name)); }
     }
 
-    public async void OpenWith(string path, FileApp app)
+    /// <summary>« Ouvrir avec » : un fichier d'une archive est d'abord sorti.</summary>
+    public void OpenWith(FileEntry e, FileApp? app)
+    {
+        void Go(string file) { if (app != null) OpenWith(file, app); else OpenWith(file); }
+        if (e.InZip) FromZip(e, Go); else Go(e.Path);
+    }
+
+    private async void OpenWith(string path, FileApp app)
     {
         bool ok = false;
         try { ok = await FileApps.OpenWithAsync(path, app.Id); } catch (Exception ex) { App.Log(new InvalidOperationException("Ouvrir avec : " + ex.GetType().Name)); }
@@ -123,13 +193,13 @@ public sealed partial class FilesWindow
     /// <summary>La fenêtre « Partager » de Windows (fichiers seulement : elle refuse les dossiers).</summary>
     public void Share()
     {
-        var files = Chosen.Where(e => !e.IsFolder && !e.IsPlace).Select(e => e.Path).ToList();
+        var files = Chosen.Where(e => !e.IsFolder && !e.IsPlace && !e.InZip).Select(e => e.Path).ToList();
         if (files.Count == 0) return;
         try { FileApps.Share(_hwnd, files); }
         catch (Exception ex) { Say(T("Windows n'a pas pu ouvrir le partage.")); App.Log(new InvalidOperationException("Partage : " + ex.GetType().Name)); }
     }
 
-    public void OpenWith(string path) => ShellFiles.Verb(_hwnd, path, "openas");
+    private void OpenWith(string path) => ShellFiles.Verb(_hwnd, path, "openas");
     public void Properties(string path) { if (!ShellFiles.Verb(_hwnd, path, "properties")) Say(T("Windows n'a pas pu montrer les propriétés.")); }
 
     /// <summary>Voir le fichier en grand sans l'ouvrir (barre d'espace).</summary>
@@ -175,8 +245,8 @@ public sealed partial class FilesWindow
         Do(() => FileOps.Undo(_hwnd), T("Action annulée."));
     }
 
-    /// <summary>Peut-on agir sur la sélection ? Jamais sur un disque ou un favori de l'accueil.</summary>
-    private List<string> Targets() { var c = Chosen; return c.Any(e => e.IsPlace) ? new() : c.Select(e => e.Path).ToList(); }
+    /// <summary>Peut-on agir sur la sélection ? Jamais sur un disque, un favori de l'accueil ou l'intérieur d'un zip.</summary>
+    private List<string> Targets() { var c = Chosen; return c.Any(e => e.IsPlace || e.InZip) ? new() : c.Select(e => e.Path).ToList(); }
 
     public void Trash()
     {
@@ -197,7 +267,7 @@ public sealed partial class FilesWindow
 
     public void NewFolder()
     {
-        if (_tab.Path.Length == 0) return;
+        if (_tab.Path.Length == 0 || _inZip) return;
         string parent = _tab.Path;
         string name = FileRules.FreeName(T("Nouveau dossier"), n => Directory.Exists(Path.Combine(parent, n)) || File.Exists(Path.Combine(parent, n)));
         if (_tab.Query.Length > 0) _search.Text = "";
@@ -208,7 +278,7 @@ public sealed partial class FilesWindow
     /// <summary>Un fichier vide du type choisi, prêt à être renommé.</summary>
     public void NewFile(NewFileType type)
     {
-        if (_tab.Path.Length == 0) return;
+        if (_tab.Path.Length == 0 || _inZip) return;
         string parent = _tab.Path;
         string name = FileRules.FreeName(T("Nouveau") + " " + FileRules.SafeName(type.Name), n => Directory.Exists(Path.Combine(parent, n + type.Ext)) || File.Exists(Path.Combine(parent, n + type.Ext))) + type.Ext;
         if (_tab.Query.Length > 0) _search.Text = "";
@@ -243,7 +313,7 @@ public sealed partial class FilesWindow
 
     public void Rename()
     {
-        if (Current() is not { IsPlace: false } e) return;
+        if (Current() is not { IsPlace: false, InZip: false } e) return;
         EndRename(false);
         int i = _view.Selection.Focus;
         if (i < 0 || _view.Items[i] != e) i = _view.Items.ToList().IndexOf(e);
@@ -320,6 +390,18 @@ public sealed partial class FilesWindow
     private void ToClipboard(bool cut)
     {
         var paths = Targets();
+        if (paths.Count == 0 && Chosen is { Count: > 0 } packed && packed.All(e => e.InZip))
+        {
+            // D'un zip, on ne peut que copier : les fichiers en sortent d'abord
+            var from = packed.Select(e => e.Path).ToList();
+            Unpack(p => Zips.ToTemp(from, p), l => ToClipboard(l, false));
+            return;
+        }
+        ToClipboard(paths, cut);
+    }
+
+    private void ToClipboard(List<string> paths, bool cut)
+    {
         if (paths.Count == 0) return;
         try
         {
@@ -353,6 +435,7 @@ public sealed partial class FilesWindow
     public void Paste()
     {
         if (_tab.Path.Length == 0) return;
+        if (_inZip) { Say(T("On ne peut rien ajouter dans un zip.")); return; }
         List<string> from;
         bool move;
         try
@@ -387,9 +470,20 @@ public sealed partial class FilesWindow
     {
         var paths = Chosen.Select(e => e.Path).ToArray();
         if (paths.Length == 0) return;
+        bool packed = Chosen.Any(e => e.InZip);
+        if (packed)
+        {
+            // Les fichiers doivent exister avant d'être glissés : seulement si c'est rapide
+            if (Chosen.Any(e => e.IsFolder) || Chosen.Sum(e => e.Size) > 80_000_000) { Say(T("Pour sortir un dossier ou un gros fichier : copie-le, ou « Tout extraire ».")); return; }
+            var before = Mouse.OverrideCursor;
+            Mouse.OverrideCursor = Cursors.Wait;
+            try { paths = Zips.ToTemp(paths).ToArray(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Zips.LockedException) { Say(T("Impossible de sortir ce fichier du zip.")); return; }
+            finally { Mouse.OverrideCursor = before; }
+        }
         bool place = Chosen.Any(e => e.IsPlace);
         var data = new DataObject(DataFormats.FileDrop, paths);
-        try { DragDrop.DoDragDrop(_view, data, place ? DragDropEffects.Link : DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link); }
+        try { DragDrop.DoDragDrop(_view, data, place ? DragDropEffects.Link : packed ? DragDropEffects.Copy : DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link); }
         catch (COMException) { }
         // On ne supprime jamais nous-mêmes les originaux : qui reçoit fait le travail avec les fonctions de Windows
         HideDropFavorite();
@@ -399,6 +493,7 @@ public sealed partial class FilesWindow
     private static (FileRules.Drop what, List<string> from) Plan(DragEventArgs e, string target)
     {
         var from = Dropped(e.Data);
+        if (Zips.Contains(target)) return (FileRules.Drop.None, from);
         bool ctrl = (e.KeyStates & DragDropKeyStates.ControlKey) != 0, shift = (e.KeyStates & DragDropKeyStates.ShiftKey) != 0;
         var what = FileRules.DropEffect(from, target, ctrl, shift);
         if (what == FileRules.Drop.Move && (e.AllowedEffects & DragDropEffects.Move) == 0) what = FileRules.Drop.Copy;
@@ -492,7 +587,7 @@ public sealed partial class FilesWindow
                 (ModifierKeys.Control, Key.X) => Cut,
                 (ModifierKeys.Control, Key.V) => Paste,
                 (ModifierKeys.Control, Key.Z) => Undo,
-                (ModifierKeys.Alt, Key.Enter) => () => { if (Current() is { } c) Properties(c.Path); else if (_tab.Path.Length > 0) Properties(_tab.Path); },
+                (ModifierKeys.Alt, Key.Enter) => () => { if (Current() is { } c) { if (!c.InZip) Properties(c.Path); } else if (_tab.Path.Length > 0 && !_inZip) Properties(_tab.Path); },
                 (ModifierKeys.None, Key.Escape) => () => { _view.Selection.Clear(); _view.Redraw(); ShowCount(); PreviewSoon(); },
                 _ => null,
             };
