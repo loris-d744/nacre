@@ -107,6 +107,95 @@ public class Glass : Grid
     }
     private static readonly List<WeakReference<Glass>> All = new();
 
+    // ------------------------------------------------------------ lisibilité : clarté du fond derrière chaque verre du bureau
+
+    private const int MapWidth = 96; // ~36 pixels par case sur un écran de 3440 : à peu près le flou du verre
+    private static byte[]? _map;
+    private static int _mapHeight;
+    /// <summary>Clarté du fond derrière ce verre (0 = noir, 1 = blanc), dans sa partie la plus claire.</summary>
+    private double _bright;
+
+    /// <summary>L'image du bureau a changé : relève sa clarté, en tout petit.</summary>
+    public static void ReadBackdrop(ImageSource? source)
+    {
+        (_map, _mapHeight) = MapOf(source);
+        foreach (var w in All)
+            if (w.TryGetTarget(out var g)) { g._lastView = default; g.UpdateBackdrop(); }
+    }
+
+    private static (byte[]? map, int height) MapOf(ImageSource? source)
+    {
+        try
+        {
+            if (source is { Width: > 0, Height: > 0 })
+            {
+                int h = Math.Clamp((int)Math.Round(MapWidth * source.Height / source.Width), 1, 400);
+                var v = new DrawingVisual();
+                RenderOptions.SetBitmapScalingMode(v, BitmapScalingMode.Fant); // moyenne des pixels, pas un sur trente
+                using (var dc = v.RenderOpen()) dc.DrawImage(source, new Rect(0, 0, MapWidth, h));
+                var small = new System.Windows.Media.Imaging.RenderTargetBitmap(MapWidth, h, 96, 96, PixelFormats.Pbgra32);
+                small.Render(v);
+                var px = new byte[MapWidth * h * 4];
+                small.CopyPixels(px, MapWidth * 4, 0);
+                var map = new byte[MapWidth * h];
+                for (int i = 0; i < map.Length; i++) map[i] = (byte)(0.0722 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.2126 * px[i * 4 + 2]);
+                return (map, h);
+            }
+        }
+        catch { } // sans relevé, le verre reste comme il est réglé
+        return (null, 0);
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ImageSource, Tuple<byte[]?, int>> Maps = new();
+
+    /// <summary>Pour les aperçus des paramètres : clarté d'une image derrière <paramref name="r"/>, quand elle remplit (centrée) une scène de cette taille.</summary>
+    internal static double BrightnessIn(ImageSource? source, Size scene, Rect r)
+    {
+        if (source == null) return 0;
+        var (map, rows) = Maps.GetValue(source, s => MapOf(s).ToTuple());
+        if (map == null) return 0;
+        double k = Math.Max(scene.Width / source.Width, scene.Height / source.Height), w = source.Width * k, h = source.Height * k;
+        double x = (r.X - (scene.Width - w) / 2) / w, y = (r.Y - (scene.Height - h) / 2) / h;
+        return Brightness(map, MapWidth, rows, new Rect(x, y, r.Width / w, r.Height / h));
+    }
+
+    /// <summary>
+    /// Le voile sombre d'un widget posé sur un fond de cette clarté (le même calcul pour le bureau et les aperçus).
+    /// Le haut du verre est le plus clair : le voile y est plus dense (<paramref name="top"/>, 0 à 255), et le reflet s'y ajoute
+    /// (sauf le verre brillant, dont c'est le style).
+    /// </summary>
+    internal static double AutoDark(double bright, double top, Color veil, double rim, bool glossy)
+    {
+        double dense = 1 - (1 - Math.Clamp(top / 255, 0, 1)) * (1 - (glossy ? 0 : 0.14 * rim));
+        return DarkenFor(bright, dense, (0.2126 * veil.R + 0.7152 * veil.G + 0.0722 * veil.B) / 255);
+    }
+
+    /// <summary>Clarté d'un morceau de fond (en parts de l'image, 0 à 1) : on garde les cases claires, car un texte peut tomber dessus.</summary>
+    internal static double Brightness(byte[] map, int width, int height, Rect part)
+    {
+        int x0 = Math.Clamp((int)(part.Left * width), 0, width - 1), x1 = Math.Clamp((int)(part.Right * width), x0, width - 1);
+        int y0 = Math.Clamp((int)(part.Top * height), 0, height - 1), y1 = Math.Clamp((int)(part.Bottom * height), y0, height - 1);
+        // Compté par clarté, sans liste ni tri : refait à chaque pas quand on glisse un widget
+        Span<int> count = stackalloc int[256];
+        count.Clear();
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) count[map[y * width + x]]++;
+        int rank = (int)(((x1 - x0 + 1) * (y1 - y0 + 1) - 1) * 0.95), v = 0;
+        for (int seen = count[0]; seen <= rank; seen += count[v]) v++;
+        return v / 255.0;
+    }
+
+    /// <summary>
+    /// Voile sombre à poser pour qu'un texte blanc se lise : le verre ne dépasse pas ce gris (contraste d'environ 6 pour 1).
+    /// 0 si le fond est déjà assez sombre. <paramref name="veil"/> et <paramref name="veilLight"/> : opacité et clarté du voile du verre.
+    /// </summary>
+    internal static double DarkenFor(double bright, double veil, double veilLight)
+    {
+        const double target = 0.4;
+        if (bright <= 0.01 || veil >= 1) return 0;
+        double allowed = Math.Max(0, target - veil * veilLight) / (1 - veil);
+        return Math.Clamp(1 - allowed / bright, 0, 0.88);
+    }
+
     /// <summary>Change l'aspect de tous les verres, tout de suite.</summary>
     public static void Configure(double blur, double frost, double darkness, Color tint, double colorTint, double rim, double roundness, string surface = "glass", bool rimAccent = false)
     {
@@ -258,7 +347,12 @@ public class Glass : Grid
         _tint.Background = new LinearGradientBrush(
             new GradientStopCollection { new(veil(top), 0), new(veil(bottom), 1) },
             new Point(0, 0), new Point(0, 1));
-        _dark.Background = Ink.Light ? new SolidColorBrush(LightVeil(_tintColor, _clarity, ColorTintNow, _darkness)) : _darkness > 0 ? new SolidColorBrush(Color.FromArgb((byte)(_darkness * 255), 0, 0, 0)) : null;
+        _dark.Background = Ink.Light ? new SolidColorBrush(LightVeil(_tintColor, _clarity, ColorTintNow, _darkness)) : Dark();
+        Brush? Dark()
+        {
+            double d = Math.Max(_darkness, AutoDark(_bright, top, veil(255), _rimStrength, Glossy));
+            return d > 0 ? new SolidColorBrush(Color.FromArgb((byte)(d * 255), 0, 0, 0)) : null;
+        }
         if (_back.Effect is BlurEffect blur) blur.Radius = _blur;
         _rim.Opacity = _shine.Opacity = _rimStrength;
         ApplyFade();
@@ -390,6 +484,18 @@ public class Glass : Grid
         _lastView = view;
         if (_brush.Visual != Backdrop) _brush.Visual = Backdrop;
         _brush.Viewbox = view;
+
+        // Fond clair derrière le verre : il s'assombrit de lui-même
+        double bright = 0;
+        if (_map != null && Backdrop.ActualWidth > 0 && Backdrop.ActualHeight > 0)
+        {
+            double w = Backdrop.ActualWidth, h = Backdrop.ActualHeight;
+            var part = new Rect(new Point((p.X + Bleed) / w, (p.Y + Bleed) / h), new Point(Math.Max(p.X + Bleed, q.X - Bleed) / w, Math.Max(p.Y + Bleed, q.Y - Bleed) / h));
+            bright = Brightness(_map, MapWidth, _mapHeight, part);
+        }
+        if (Math.Abs(bright - _bright) < 0.01) return;
+        _bright = bright;
+        UpdateTint();
     }
 
     private bool SameWindow() => Window.GetWindow(this) is Window w && Window.GetWindow(Backdrop!) == w;

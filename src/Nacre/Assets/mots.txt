@@ -1,0 +1,385 @@
+# Dictionnaire de la recherche de fonds d'écran : anglais | français | chinois | russe (plusieurs formes séparées par des virgules)
+mountain|montagne,mont,sommet|山,高山,山脉|гора,горы
+snow|neige|雪,雪景|снег
+forest|foret,bois|森林,树林|лес
+tree|arbre|树|дерево,деревья
+jungle|jungle|丛林|джунгли
+flower|fleur|花,花朵|цветок,цветы
+rose|rose|玫瑰|роза,розы
+tulip|tulipe|郁金香|тюльпан,тюльпаны
+sunflower|tournesol|向日葵|подсолнух,подсолнухи
+lavender|lavande|薰衣草|лаванда
+cherry blossom|cerisier,fleur de cerisier|樱花|сакура
+leaves|feuille,feuillage|树叶,叶子|листья,листва
+grass|herbe|草|трава
+moss|mousse|苔藓|мох
+mushroom|champignon|蘑菇|гриб,грибы
+field|champ|田野|поле,поля
+meadow|prairie,pre|草地,草原|луг
+hills|colline|丘陵,山丘|холм,холмы
+valley|vallee|山谷|долина
+canyon|canyon,gorge|峡谷|каньон
+cliff|falaise|悬崖|скала,скалы,утес
+rock|rocher,roche,pierre|岩石,石头|камень,камни
+cave|grotte,caverne|洞穴|пещера
+volcano|volcan|火山|вулкан
+lava|lave|熔岩|лава
+desert|desert|沙漠|пустыня
+dunes|dune|沙丘|дюны
+sand|sable|沙子|песок
+beach|plage|海滩,沙滩|пляж
+island|ile|岛,海岛|остров,острова
+palm trees|palmier|棕榈树|пальма,пальмы
+sea|mer|海|море
+ocean|ocean|海洋,大海|океан
+waves|vague|海浪,波浪|волна,волны
+underwater|sous l'eau,sous marin,sous la mer|水下,海底|под водой
+coral|corail,coraux|珊瑚|коралл,кораллы
+lake|lac|湖,湖泊|озеро
+river|riviere,fleuve|河,河流|река
+waterfall|cascade,chute d'eau|瀑布|водопад
+water|eau|水|вода
+ice|glace|冰|лед
+glacier|glacier|冰川|ледник
+iceberg|iceberg|冰山|айсберг
+rain|pluie|雨|дождь
+storm|orage,tempete|暴风雨|шторм,буря
+lightning|eclair,foudre|闪电|молния
+clouds|nuage|云|облако,облака
+sky|ciel|天空|небо
+mist|brume,brouillard|雾,薄雾|туман
+rainbow|arc en ciel|彩虹|радуга
+wind|vent|风|ветер
+fire|feu|火,火焰|огонь
+flames|flamme|烈焰|пламя
+smoke|fumee|烟,烟雾|дым
+sun|soleil|太阳|солнце
+sunset|coucher de soleil,coucher du soleil,crepuscule|日落,黄昏|закат
+sunrise|lever de soleil,lever du soleil,aube,aurore|日出,黎明|рассвет,восход
+night|nuit|夜晚,夜|ночь
+day|jour|白天|день
+morning|matin|早晨|утро
+spring|printemps|春天|весна
+summer|ete|夏天|лето
+autumn|automne|秋天|осень
+winter|hiver|冬天|зима
+christmas|noel|圣诞,圣诞节|рождество
+new year|nouvel an|新年|новый год
+halloween|halloween|万圣节|хэллоуин
+landscape|paysage|风景,风光|пейзаж,пейзажи
+nature|nature|自然,大自然|природа
+garden|jardin|花园|сад
+park|parc|公园|парк
+farm|ferme|农场|ферма
+countryside|campagne|乡村|деревня
+path|chemin,sentier|小路|тропа,путь
+road|route|公路,道路|дорога
+bridge|pont|桥|мост
+earth|terre|地球|земля
+world|monde|世界|мир
+planet|planete|行星,星球|планета,планеты
+space|espace,cosmos|太空,宇宙|космос
+stars|etoile|星星,星空|звезда,звезды
+galaxy|galaxie|银河,星系|галактика
+milky way|voie lactee|银河系|млечный путь
+nebula|nebuleuse|星云|туманность
+moon|lune|月亮,月球|луна
+mars|mars|火星|марс
+saturn|saturne|土星|сатурн
+jupiter|jupiter|木星|юпитер
+black hole|trou noir|黑洞|черная дыра
+astronaut|astronaute,cosmonaute|宇航员|космонавт,астронавт
+rocket|fusee|火箭|ракета
+spaceship|vaisseau,vaisseau spatial|飞船,宇宙飞船|космический корабль
+satellite|satellite|卫星|спутник
+aurora borealis|aurore boreale,aurores boreales|极光|северное сияние
+eclipse|eclipse|日食|затмение
+comet|comete|彗星|комета
+universe|univers|万物|вселенная
+alien|extraterrestre|外星人|инопланетянин,пришелец
+city|ville,cite|城市,都市|город,города
+cityscape|vue de la ville,panorama urbain|城市风光|городской пейзаж
+street|rue|街道,街|улица,улицы
+building|batiment,immeuble|建筑,大楼|здание,здания
+skyscraper|gratte ciel|摩天大楼|небоскреб,небоскребы
+architecture|architecture|建筑学|архитектура
+tower|tour|塔|башня
+castle|chateau|城堡|замок
+house|maison|房子,房屋|дом,дома
+cabin|cabane,chalet|小木屋|хижина
+village|village|村庄|село
+church|eglise|教堂|церковь
+cathedral|cathedrale|大教堂|собор
+temple|temple|寺庙,神庙|храм
+ruins|ruine|废墟,遗迹|руины
+port|port|港口|порт
+lighthouse|phare|灯塔|маяк
+train|train|火车|поезд
+station|gare|车站|вокзал,станция
+subway|metro|地铁|метро
+bookshelf|bibliotheque|书架,图书馆|библиотека
+books|livre|书,书籍|книга,книги
+cafe|cafe,bistrot|咖啡馆|кафе
+coffee|tasse de cafe|咖啡|кофе
+room|chambre,piece|房间|комната
+window|fenetre|窗户,窗|окно
+lights|lumiere|灯光,光|свет,огни
+lamp|lampe|灯|лампа
+neon|neon|霓虹,霓虹灯|неон
+paris|paris|巴黎|париж
+london|londres|伦敦|лондон
+new york|new york|纽约|нью йорк
+tokyo|tokyo|东京|токио
+japan|japon|日本|япония
+china|chine|中国|китай
+france|france|法国|франция
+italy|italie|意大利|италия
+venice|venise|威尼斯|венеция
+rome|rome|罗马|рим
+spain|espagne|西班牙|испания
+germany|allemagne|德国|германия
+switzerland|suisse|瑞士|швейцария
+russia|russie|俄罗斯|россия
+moscow|moscou|莫斯科|москва
+norway|norvege|挪威|норвегия
+iceland|islande|冰岛|исландия
+scotland|ecosse|苏格兰|шотландия
+greece|grece|希腊|греция
+egypt|egypte|埃及|египет
+india|inde|印度|индия
+africa|afrique|非洲|африка
+america|amerique,etats unis|美国|америка
+canada|canada|加拿大|канада
+australia|australie|澳大利亚|австралия
+korea|coree|韩国|корея
+dubai|dubai|迪拜|дубай
+alps|alpes|阿尔卑斯山|альпы
+himalaya|himalaya|喜马拉雅山|гималаи
+eiffel tower|tour eiffel|埃菲尔铁塔|эйфелева башня
+pyramid|pyramide|金字塔|пирамида,пирамиды
+car|voiture,auto|汽车,车|машина,машины,автомобиль
+sports car|voiture de sport,voiture de course|跑车,赛车|спорткар,гоночная машина
+motorcycle|moto|摩托车|мотоцикл
+bicycle|velo,bicyclette|自行车|велосипед
+truck|camion|卡车|грузовик
+boat|bateau,barque|船,小船|лодка,корабль
+ship|navire|轮船|судно
+sailboat|voilier|帆船|парусник
+airplane|avion|飞机|самолет
+helicopter|helicoptere|直升机|вертолет
+hot air balloon|montgolfiere|热气球|воздушный шар
+animals|animal,animaux|动物|животное,животные,звери
+cat|chat,chatte,minou|猫|кот,кошка,кошки
+kitten|chaton|小猫|котенок,котята
+dog|chien,chienne|狗|собака,собаки
+puppy|chiot|小狗|щенок,щенки
+wolf|loup|狼|волк,волки
+fox|renard|狐狸|лиса,лисы
+bear|ours|熊|медведь
+polar bear|ours blanc,ours polaire|北极熊|белый медведь
+panda|panda|熊猫|панда
+lion|lion|狮子|лев
+tiger|tigre|老虎|тигр
+leopard|leopard|豹子|леопард
+panther|panthere|黑豹|пантера
+elephant|elephant|大象|слон
+giraffe|girafe|长颈鹿|жираф
+zebra|zebre|斑马|зебра
+monkey|singe|猴子|обезьяна
+gorilla|gorille|大猩猩|горилла
+horse|cheval,chevaux|马|лошадь,лошади,конь
+deer|cerf,biche,chevreuil|鹿|олень
+rabbit|lapin|兔子|кролик,заяц
+squirrel|ecureuil|松鼠|белка
+hedgehog|herisson|刺猬|еж
+red panda|panda roux|小熊猫|красная панда
+raccoon|raton laveur|浣熊|енот
+koala|koala|考拉|коала
+kangaroo|kangourou|袋鼠|кенгуру
+cow|vache|牛|корова
+sheep|mouton|羊|овца
+birds|oiseau,oiseaux|鸟|птица,птицы
+eagle|aigle|鹰|орел
+owl|hibou,chouette|猫头鹰|сова
+parrot|perroquet|鹦鹉|попугай
+peacock|paon|孔雀|павлин
+flamingo|flamant rose|火烈鸟|фламинго
+penguin|manchot,pingouin|企鹅|пингвин
+swan|cygne|天鹅|лебедь
+butterfly|papillon|蝴蝶|бабочка
+bee|abeille|蜜蜂|пчела
+insect|insecte|昆虫|насекомое
+spider|araignee|蜘蛛|паук
+fish|poisson|鱼|рыба,рыбы
+shark|requin|鲨鱼|акула
+whale|baleine|鲸鱼|кит
+dolphin|dauphin|海豚|дельфин
+turtle|tortue|乌龟,海龟|черепаха
+jellyfish|meduse|水母|медуза
+octopus|pieuvre,poulpe|章鱼|осьминог
+snake|serpent|蛇|змея
+frog|grenouille|青蛙|лягушка
+lizard|lezard|蜥蜴|ящерица
+crocodile|crocodile|鳄鱼|крокодил
+dinosaur|dinosaure|恐龙|динозавр
+dragon|dragon|龙|дракон
+phoenix|phenix|凤凰|феникс
+unicorn|licorne|独角兽|единорог
+fantasy|fantastique,feerique|奇幻,幻想|фэнтези
+magic|magie,magique|魔法|магия
+wizard|magicien,sorcier|巫师|волшебник,маг
+witch|sorciere|女巫|ведьма
+elf|elfe|精灵|эльф
+fairy|fee|仙女|фея
+angel|ange|天使|ангел
+demon|demon|恶魔|демон
+ghost|fantome|幽灵|призрак
+skull|crane,tete de mort|头骨,骷髅|череп
+skeleton|squelette|骨骼|скелет
+zombie|zombie|僵尸|зомби
+vampire|vampire|吸血鬼|вампир
+monster|monstre|怪物|монстр
+robot|robot|机器人|робот
+knight|chevalier|骑士|рыцарь
+warrior|guerrier|战士|воин
+samurai|samourai|武士|самурай
+ninja|ninja|忍者|ниндзя
+viking|viking|维京人|викинг
+pirate|pirate|海盗|пират
+soldier|soldat|士兵|солдат
+sword|epee|剑|меч
+king|roi|国王|король
+queen|reine|女王|королева
+princess|princesse|公主|принцесса
+hero|heros|英雄|герой
+superhero|super heros|超级英雄|супергерой
+video games|jeu,jeux,jeu video,jeux video|游戏,电子游戏|игра,игры
+chess|echecs|国际象棋|шахматы
+movie|film,cinema|电影|фильм,кино
+series|serie|电视剧|сериал
+cartoon|dessin anime|卡通|мультфильм
+anime|manga|动漫,漫画|аниме
+music|musique|音乐|музыка
+guitar|guitare|吉他|гитара
+piano|piano|钢琴|пианино
+violin|violon|小提琴|скрипка
+headphones|casque audio|耳机|наушники
+vinyl|vinyle|黑胶唱片|винил
+dance|danse|舞蹈|танец
+sport|sport|运动,体育|спорт
+soccer|football,foot|足球|футбол
+basketball|basket|篮球|баскетбол
+tennis|tennis|网球|теннис
+skiing|ski|滑雪|лыжи
+surfing|surf|冲浪|серфинг
+climbing|escalade|攀岩|скалолазание
+computer|ordinateur|电脑,计算机|компьютер
+technology|technologie|科技|технология,технологии
+code|programmation|代码,编程|программирование
+science|science|科学|наука
+circuit|circuit electronique|电路|микросхема
+future|futur|未来|будущее
+futuristic|futuriste|未来主义|футуристический
+science fiction|science fiction|科幻|научная фантастика
+steampunk|steampunk|蒸汽朋克|стимпанк
+cyberpunk|cyberpunk|赛博朋克|киберпанк
+vintage|ancien,vieux|复古|старый,винтаж
+retro|retro|怀旧|ретро
+art|art|艺术|искусство
+painting|peinture,tableau|绘画,油画|живопись,картина
+drawing|dessin|画,素描|рисунок
+digital art|art numerique|数字艺术|цифровое искусство
+watercolor|aquarelle|水彩|акварель
+pixel art|pixel art,pixel|像素,像素画|пиксель арт
+graffiti|graffiti|涂鸦|граффити
+sculpture|sculpture,statue|雕塑,雕像|скульптура,статуя
+abstract|abstrait|抽象|абстракция,абстрактный
+minimalism|minimaliste,minimalisme,simple,epure|极简,简约|минимализм
+geometric|geometrique,geometrie|几何|геометрия
+pattern|motif|图案|узор
+texture|texture|纹理|текстура
+lines|ligne|线条|линии
+circles|cercle,rond|圆,圆圈|круг,круги
+triangle|triangle|三角形|треугольник
+hexagon|hexagone|六边形|шестиугольник
+cube|cube|立方体|куб
+spiral|spirale|螺旋|спираль
+fractal|fractale|分形|фрактал
+gradient|degrade|渐变|градиент
+3d|3d,relief|三维,立体|трехмерный
+marble|marbre|大理石|мрамор
+wood|bois texture,planche|木头,木纹|древесина
+metal|metal|金属|металл
+glass|verre|玻璃|стекло
+paper|papier|纸|бумага
+crystal|cristal,cristaux|水晶|кристалл,кристаллы
+diamond|diamant|钻石|алмаз,бриллиант
+gold|or,dore|金,金色|золото,золотой
+silver|argent,argente|银,银色|серебро,серебряный
+dark|sombre,fonce,obscur|黑暗,深色|темный,темнота
+bright|clair,lumineux|明亮|светлый,яркий
+colorful|colore,multicolore,couleur|彩色,多彩|цветной,разноцветный
+black|noir,noire|黑,黑色|черный,черное
+white|blanc,blanche|白,白色|белый,белое
+black and white|noir et blanc|黑白|черно белый,черно белое
+red|rouge|红,红色|красный,красное
+blue|bleu,bleue|蓝,蓝色|синий,голубой
+green|vert,verte|绿,绿色|зеленый,зеленое
+yellow|jaune|黄,黄色|желтый
+orange|orange|橙,橙色|оранжевый
+purple|violet,violette,mauve|紫,紫色|фиолетовый
+pink|rose bonbon|粉,粉色|розовый
+brown|marron,brun|棕色|коричневый
+gray|gris,grise|灰,灰色|серый
+turquoise|turquoise|青绿色|бирюзовый
+pastel|pastel|柔和色|пастельный
+beautiful|beau,belle|美丽|красивый,красивая
+cute|mignon,mignonne|可爱|милый,милая
+funny|drole,marrant|搞笑|смешной
+calm|calme,zen|平静,宁静|спокойный
+silence|silence|寂静|тишина
+romantic|romantique|浪漫|романтика
+love|amour|爱,爱情|любовь
+heart|coeur|心,爱心|сердце
+dream|reve|梦,梦想|мечта,сон
+surreal|surrealiste|超现实|сюрреализм
+horror|horreur|恐怖|ужасы
+apocalypse|apocalypse|末日|апокалипсис
+war|guerre|战争|война
+history|histoire|历史|история
+medieval|medieval,moyen age|中世纪|средневековье
+food|nourriture,cuisine|食物,美食|еда
+fruit|fruit|水果|фрукт,фрукты
+lemon|citron|柠檬|лимон
+strawberry|fraise|草莓|клубника
+apple|pomme|苹果|яблоко
+chocolate|chocolat|巧克力|шоколад
+cake|gateau|蛋糕|торт
+tea|the vert,tasse de the|茶|чай
+clock|horloge,montre|时钟,钟|часы
+map|carte|地图|карта
+key|cle|钥匙|ключ
+umbrella|parapluie|雨伞,伞|зонт
+camera|appareil photo|相机|фотоаппарат,камера
+macro|gros plan,macro|微距|макро
+aerial view|vue du ciel,vue aerienne,vu du ciel|航拍,鸟瞰|вид сверху
+reflection|reflet|倒影,反射|отражение
+shadow|ombre|阴影,影子|тень
+silhouette|silhouette|剪影|силуэт
+people|gens,personne|人,人物|люди
+child|enfant|孩子,儿童|ребенок
+man|homme|男人|мужчина
+woman|femme|女人|женщина
+panorama|panorama|全景|панорама
+bamboo|bambou|竹子|бамбук
+cactus|cactus|仙人掌|кактус
+pine trees|sapin,pin|松树|сосна,ель
+lotus|lotus|荷花,莲花|лотос
+zen garden|jardin japonais,jardin zen|禅意花园|японский сад
+torii|torii|鸟居|тории
+fireworks|feu d'artifice,feux d'artifice|烟花|фейерверк,салют
+candle|bougie|蜡烛|свеча
+campfire|feu de camp|篝火|костер
+camping|camping,tente|露营|палатка
+travel|voyage|旅行|путешествие
+holiday|vacances|假期|отпуск

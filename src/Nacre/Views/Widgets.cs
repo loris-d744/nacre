@@ -215,11 +215,11 @@ public sealed class MusicWidget : Widget
             Child = _art == null ? Glyph("", 40, Dim) : null,
         };
         var controls = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
-        controls.Children.Add(RoundButton("", 40, Prev, "Précédent"));
+        controls.Children.Add(RoundButton("", 40, Prev, "Morceau précédent"));
         controls.Children.Add(new Border { Width = 10 });
         controls.Children.Add(RoundButton(_playing ? "" : "", 48, Toggle, _playing ? "Pause" : "Lecture"));
         controls.Children.Add(new Border { Width = 10 });
-        controls.Children.Add(RoundButton("", 40, Next, "Suivant"));
+        controls.Children.Add(RoundButton("", 40, Next, "Morceau suivant"));
 
         if (Size == "s")
         {
@@ -277,7 +277,7 @@ public sealed class MusicWidget : Widget
         }, drop: 2);
         row.Add(new Marquee(string.IsNullOrEmpty(_artist) ? _title! : _title + " — " + _artist, f), shrink: true, trimFirst: true);
         row.Add(MiniButton(_playing ? "" : "", height, Toggle, _playing ? T("Pause") : T("Lecture")));
-        row.Add(MiniButton("", height, Next, T("Suivant")), drop: 1);
+        row.Add(MiniButton("", height, Next, T("Morceau suivant")), drop: 1);
         return row;
     }
 

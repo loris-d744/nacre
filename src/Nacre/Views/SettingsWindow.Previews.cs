@@ -95,7 +95,8 @@ public static partial class SettingsWindow
 
         private void Flip() { Set(!IsOn); Toggled?.Invoke(IsOn); }
 
-        private void Set(bool on)
+        /// <summary>Change l'interrupteur sans prévenir (<see cref="Toggled"/> ne part que d'un geste).</summary>
+        public void Set(bool on)
         {
             IsOn = on;
             if (on) { SetResourceReference(BackgroundProperty, "Accent"); BorderBrush = Brushes.Transparent; }
@@ -147,16 +148,16 @@ public static partial class SettingsWindow
 
     private static ImageSource? _userWp;
 
-    /// <summary>L'image de fond des aperçus : le fond de l'ambiance, sinon l'image perso choisie, sinon le fond de Windows.</summary>
+    /// <summary>L'image de fond des aperçus : le fond de Nacre choisi, sinon l'image perso choisie, sinon le fond de Windows.</summary>
     private static ImageSource? PreviewWallpaper(string? custom, ThemeSettings t)
     {
-        if (Backdrops.Thumb(t.BackdropNow, Theme.AccentOf(t)) is { } drawn) return drawn;
+        if (Backdrops.Thumb(t.Backdrop, Theme.AccentOf(t)) is { } drawn) return drawn;
         if (custom != null && File.Exists(custom))
         {
             if (_wpCache.path != custom) _wpCache = (custom, CoverService.LoadFile(custom, 900));
             return _wpCache.img;
         }
-        if (Theme.Current.BackdropNow.Length == 0) return (Glass.Backdrop as Image)?.Source;
+        if (Theme.Current.Backdrop.Length == 0) return (Glass.Backdrop as Image)?.Source;
         // Le bureau montre un fond d'ambiance en ce moment : on va chercher celui de l'utilisateur
         return _userWp ??= (LiveWallpaper.IsRunning ? LiveWallpaper.Snapshot() : null)
             ?? (Native.NativeMethods.GetWallpaperPath() is string p ? CoverService.LoadFile(p, 900) : null);
@@ -191,8 +192,9 @@ public static partial class SettingsWindow
     /// <summary>
     /// Dessine une plaque de verre (ou de fond uni) à l'emplacement <paramref name="r"/> de l'aperçu, avec les mêmes
     /// réglages que les vrais docks : flou du fond, voile blanc ou coloré, teinte sombre, liseré, arrondi et ombre.
+    /// Un widget (<paramref name="widget"/>) s'assombrit en plus sur un fond clair, comme sur le bureau.
     /// </summary>
-    private static void GlassPlate(Grid scene, ThemeSettings t, Rect r, double radius, ImageSource? wallpaper, double sceneH = SceneH)
+    private static void GlassPlate(Grid scene, ThemeSettings t, Rect r, double radius, ImageSource? wallpaper, double sceneH = SceneH, bool widget = false)
     {
         var accent = Theme.AccentOf(t);
         radius = Math.Min(r.Height / 2, radius * Math.Clamp(t.Roundness, 0.1, 1.4));
@@ -219,9 +221,15 @@ public static partial class SettingsWindow
             double hue = Math.Min(1, ct * 1.6);
             byte Mix(byte channel) => (byte)Math.Round(255 + (channel - 255) * hue);
             Color Veil(double alpha) => Color.FromArgb((byte)Math.Clamp(alpha, 0, 255), Mix(accent.R), Mix(accent.G), Mix(accent.B));
-            scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = new LinearGradientBrush(Veil(top), Veil(bottom), 90) }));
             if (t.Light) scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = new SolidColorBrush(Glass.LightVeil(accent, t.Clarity, t.ColorTint, t.Darkness)) }));
-            else if (t.Darkness > 0) scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(t.Darkness, 0, 0.6) * 255), 0, 0, 0)) }));
+            else
+            {
+                double dark = Math.Clamp(t.Darkness, 0, 0.6);
+                if (widget) dark = Math.Max(dark, Glass.AutoDark(Glass.BrightnessIn(wallpaper, new Size(SceneW, sceneH), r), top, Veil(255), Math.Clamp(t.Rim, 0, 1), t.Surface == "gloss"));
+                if (dark > 0) scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = new SolidColorBrush(Color.FromArgb((byte)(dark * 255), 0, 0, 0)) }));
+            }
+            // Le voile par-dessus, comme sur le vrai verre
+            scene.Children.Add(At(new Border { CornerRadius = new CornerRadius(radius), Background = new LinearGradientBrush(Veil(top), Veil(bottom), 90) }));
         }
         else
         {
@@ -476,7 +484,7 @@ public static partial class SettingsWindow
 
         // Un widget (heure et date) en haut à gauche
         var widget = new Rect(22, 20, 158, 84);
-        GlassPlate(scene, t, widget, 20, wp);
+        GlassPlate(scene, t, widget, 20, wp, widget: true);
         scene.Children.Add(new StackPanel
         {
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(widget.X + 16, widget.Y + 12, 0, 0),
@@ -522,12 +530,12 @@ public static partial class SettingsWindow
     /// <summary>
     /// Aperçu d'une ambiance : le bureau en petit, avec son fond, son heure, un widget et le dock ou la barre en cours.
     /// </summary>
-    internal static FrameworkElement AmbianceScene(ThemeSettings t, string? customWallpaper)
+    internal static FrameworkElement AmbianceScene(ThemeSettings t, string? customWallpaper, double height = 300, bool widget = true)
     {
         var wp = PreviewWallpaper(customWallpaper, t);
         var accent = Theme.AccentOf(t);
         double k = Math.Clamp(t.Roundness, 0.1, 1.4);
-        var scene = new Grid { Width = SceneW, Height = 300 };
+        var scene = new Grid { Width = SceneW, Height = height };
         System.Windows.Documents.TextElement.SetForeground(scene, Ink.For(t, 0xFF));
         var back = Backdrop(wp, accent);
         back.Height = scene.Height;
@@ -546,12 +554,12 @@ public static partial class SettingsWindow
         });
 
         // Un widget : un titre, deux lignes et une jauge
-        var widget = new Rect(24, top ? 168 : 150, 150, 78);
-        ScenePlate(scene, t, widget, 22, wp);
+        var card = new Rect(24, top ? 168 : 150, 150, 78);
+        if (widget) GlassPlate(scene, t, card, 22, wp, scene.Height, widget: true);
         var ui = new FontFamily(t.UiFont);
-        scene.Children.Add(new StackPanel
+        if (widget) scene.Children.Add(new StackPanel
         {
-            Width = widget.Width - 32, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(widget.X + 16, widget.Y + 12, 0, 0),
+            Width = card.Width - 32, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(card.X + 16, card.Y + 12, 0, 0),
             Children =
             {
                 new TextBlock { Text = DateTime.Now.ToString("dddd d", L.Culture), FontSize = 16, FontFamily = ui },

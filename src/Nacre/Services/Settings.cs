@@ -64,6 +64,11 @@ public sealed class Settings
     /// <summary>Image de fond du bureau ; null = fond d'écran Windows.</summary>
     public string? WallpaperPath { get; set; }
 
+    /// <summary>« Chercher en ligne » : seulement les images faites pour l'écran, avec les mangas, et MyMemory pour les mots inconnus.</summary>
+    public bool WallpaperFit { get; set; } = true;
+    public bool WallpaperManga { get; set; }
+    public bool WallpaperTranslate { get; set; } = true;
+
     public bool StartWithWindows { get; set; }
 
     /// <summary>Installe tout seul la dernière version publiée sur GitHub.</summary>
@@ -201,6 +206,7 @@ public sealed class Settings
             {
                 if (JsonSerializer.Deserialize<Settings>(text, Options) is not { } s) return null;
                 s.Theme ??= new();
+                s.Theme.Upgrade();
                 s.Files ??= new();
                 s.Widgets ??= new();
                 s.Notifications ??= new();
@@ -423,12 +429,22 @@ public sealed class ThemeSettings
 
     // --- Ambiance : fond dessiné par Nacre et caractère des mouvements ---
     private string _backdrop = "", _motion = "bouncy";
-    /// <summary>Fond d'écran de l'ambiance (voir <see cref="Backdrops.Ids"/>) ; vide = celui de l'utilisateur.</summary>
+    /// <summary>Le fond de Nacre affiché (voir <see cref="Backdrops.Ids"/>), celui de l'ambiance ou un autre ; vide = celui de l'utilisateur.</summary>
     public string Backdrop { get => Backdrops.Ids.Contains(_backdrop) ? _backdrop : ""; set => _backdrop = value ?? ""; }
-    /// <summary>L'utilisateur garde son fond d'écran, quelle que soit l'ambiance.</summary>
-    public bool KeepWallpaper { get; set; }
-    /// <summary>Le fond d'ambiance à montrer maintenant (vide = le fond de l'utilisateur).</summary>
-    [JsonIgnore] public string BackdropNow => KeepWallpaper ? "" : Backdrop;
+    /// <summary>Changer d'ambiance ou de style ne change pas le fond d'écran en cours, quel qu'il soit.</summary>
+    public bool KeepBackdrop { get; set; }
+    /// <summary>
+    /// Réglage de la v1.4, seulement lu : « allumé » cachait le fond de l'ambiance derrière celui de l'utilisateur.
+    /// Voir <see cref="Upgrade"/>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? KeepWallpaper { get; set; }
+
+    /// <summary>Reprend les réglages d'une ancienne version : le fond affiché reste le même.</summary>
+    public void Upgrade()
+    {
+        if (KeepWallpaper == true) { KeepBackdrop = true; Backdrop = ""; }
+        KeepWallpaper = null;
+    }
     /// <summary>Caractère des mouvements (voir <see cref="Services.Motion.Characters"/>).</summary>
     public string Motion { get => Services.Motion.CharacterOf(_motion).Id; set => _motion = value ?? ""; }
 

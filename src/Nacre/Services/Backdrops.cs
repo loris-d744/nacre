@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 namespace Nacre.Services;
 
 /// <summary>
-/// Les fonds d'écran des ambiances : dessinés par Nacre (ils suivent la couleur du thème), ou une image de <c>Assets/Fonds</c>
+/// Les fonds d'écran de Nacre (rangés dans <see cref="Wallpapers"/>) : dessinés (ils suivent la couleur du thème), ou une image de <c>Assets/Fonds</c>
 /// (« foret.jpg » donne le fond « foret », sans rien écrire ici ; voir <c>docs/guide-themes.md</c>).
 /// Seul le bureau de Nacre change : le fond de Windows et Wallpaper Engine ne sont jamais touchés.
 /// </summary>
@@ -23,42 +23,87 @@ public static class Backdrops
     private static IEnumerable<string> Pictures() => typeof(Backdrops).Assembly.GetManifestResourceNames()
         .Where(n => n.StartsWith(PicturePrefix, StringComparison.Ordinal)).Select(n => Path.GetFileNameWithoutExtension(n[PicturePrefix.Length..])).Order();
 
-    /// <summary>L'image remplit l'écran sans se déformer : ce qui dépasse est coupé, le milieu reste.</summary>
+    /// <summary>
+    /// L'image remplit l'écran sans se déformer : ce qui dépasse est coupé (voir <see cref="Wallpaper.Focus"/> pour la partie gardée).
+    /// Jamais agrandie ici : une image plus petite que l'écran est rendue à sa taille, la carte graphique l'étire.
+    /// </summary>
     private static ImageSource? Picture(string id, int w, int h)
     {
+        if (Resource(PicturePrefix, id) is not { } name) return null;
         var asm = typeof(Backdrops).Assembly;
-        if (asm.GetManifestResourceNames().FirstOrDefault(n => n.StartsWith(PicturePrefix + id + ".", StringComparison.Ordinal)) is not { } name) return null;
-        BitmapImage Load(int width)
-        {
-            using var s = asm.GetManifestResourceStream(name)!;
-            var b = new BitmapImage();
-            b.BeginInit();
-            (b.CacheOption, b.StreamSource) = (BitmapCacheOption.OnLoad, s);
-            if (width > 0) b.DecodePixelWidth = width; // lue directement à la bonne taille : moins de mémoire
-            b.EndInit();
-            b.Freeze();
-            return b;
-        }
-        double ratio;
-        using (var s = asm.GetManifestResourceStream(name)!) { var f = BitmapFrame.Create(s, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None); ratio = (double)f.PixelWidth / f.PixelHeight; }
-        var img = Load((int)Math.Ceiling(Math.Max(w, h * ratio)));
-        int cw = Math.Min(w, img.PixelWidth), ch = Math.Min(h, img.PixelHeight);
-        var cut = new CroppedBitmap(img, new Int32Rect((img.PixelWidth - cw) / 2, (img.PixelHeight - ch) / 2, cw, ch));
+        int pw, ph;
+        using (var s = asm.GetManifestResourceStream(name)!) { var f = BitmapFrame.Create(s, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None); (pw, ph) = (f.PixelWidth, f.PixelHeight); }
+        double ratio = (double)w / h;
+        // Lue directement à la bonne taille : moins de mémoire
+        int width = Math.Min(pw, (int)Math.Ceiling(Math.Max(w, (double)h * pw / ph)));
+        var img = Load(name, width);
+        // Copiée : un simple « CroppedBitmap » garderait aussi en mémoire les bords coupés
+        return Cut(img, ratio, Wallpapers.FocusOf(id), copy: true);
+    }
+
+    /// <summary>Une photo ne dépend pas de la couleur du thème ; un fond dessiné, si.</summary>
+    public static bool IsPicture(string id) => Resource(PicturePrefix, id) != null;
+
+    private static string? Resource(string prefix, string id) => typeof(Backdrops).Assembly.GetManifestResourceNames().FirstOrDefault(n => n.StartsWith(prefix + id + ".", StringComparison.Ordinal));
+
+    private static BitmapImage Load(string resource, int width = 0)
+    {
+        using var s = typeof(Backdrops).Assembly.GetManifestResourceStream(resource)!;
+        var b = new BitmapImage();
+        b.BeginInit();
+        (b.CacheOption, b.StreamSource) = (BitmapCacheOption.OnLoad, s);
+        if (width > 0) b.DecodePixelWidth = width;
+        b.EndInit();
+        b.Freeze();
+        return b;
+    }
+
+    private static BitmapSource Cut(BitmapSource img, double ratio, double focus, bool copy = false)
+    {
+        var (x, y, w, h) = Wallpapers.Crop(img.PixelWidth, img.PixelHeight, ratio, focus);
+        if (w == img.PixelWidth && h == img.PixelHeight) return img;
+        BitmapSource cut = new CroppedBitmap(img, new Int32Rect(x, y, w, h));
+        if (copy) cut = new WriteableBitmap(cut);
         cut.Freeze();
         return cut;
     }
 
-    /// <summary>Force du voile sombre du bureau : un fond clair garde son éclat, les autres le voile habituel.</summary>
-    public static double Shade(string id) => id == "retro" ? 0.3 : 1;
+    /// <summary>
+    /// La taille à demander pour l'écran : une photo se lit à sa vraie taille (sinon elle est floue) ; un fond dessiné, fait de dégradés
+    /// et de lignes, se contente de 1920 points de large et pèse moins.
+    /// </summary>
+    public static (int w, int h) SizeFor(string id, int screenW, int screenH)
+    {
+        if (Resource(PicturePrefix, id) != null || screenW <= 1920) return (screenW, screenH);
+        return (1920, (int)Math.Round(1920.0 * screenH / screenW));
+    }
+
+    /// <summary>Force du voile sombre du bureau : « retro » et « nacre » (déjà noir en haut, sous l'heure) gardent leur éclat, les autres ont le voile habituel.</summary>
+    public static double Shade(string id) => id is "retro" or "nacre" ? 0.3 : 1;
 
     private static readonly Dictionary<string, ImageSource> Thumbs = new();
 
-    /// <summary>Petite image gardée en mémoire, pour les aperçus des Paramètres (vidée à leur fermeture).</summary>
+    /// <summary>
+    /// Petite image gardée en mémoire, pour les aperçus des Paramètres (vidée à leur fermeture), à la forme de l'écran :
+    /// on y voit ce qui restera de l'image une fois posée.
+    /// </summary>
     public static ImageSource? Thumb(string id, Color accent)
     {
         if (!Ids.Contains(id)) return null;
-        var key = id + accent;
-        if (!Thumbs.TryGetValue(key, out var img)) Thumbs[key] = img = Draw(id, accent, 640, 360)!;
+        var small = Resource("Nacre.Vignettes.", id);
+        var key = small != null ? id : id + accent;
+        if (Thumbs.TryGetValue(key, out var img)) return img;
+        double ratio = Math.Max(1.5, Screens.Ratio);
+        return Thumbs[key] = small != null ? Cut(Load(small), ratio, Wallpapers.FocusOf(id)) : Draw(id, accent, 640, (int)Math.Round(640 / ratio))!;
+    }
+
+    /// <summary>L'image d'une case de la galerie : la même, plus petite (il y en a une cinquantaine à la fois).</summary>
+    /// <param name="width">Largeur de la case, en pixels de l'écran : l'image n'est pas lue plus grande qu'elle ne s'affiche.</param>
+    public static ImageSource? Tile(string id, Color accent, int width)
+    {
+        if (Resource("Nacre.Vignettes.", id) is not { } small) return Thumb(id, accent);
+        var key = "case " + id;
+        if (!Thumbs.TryGetValue(key, out var img)) Thumbs[key] = img = Cut(Load(small, Math.Min(420, width)), Math.Max(1.5, Screens.Ratio), Wallpapers.FocusOf(id), copy: true);
         return img;
     }
 

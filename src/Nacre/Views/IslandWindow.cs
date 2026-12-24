@@ -340,9 +340,9 @@ public sealed class IslandWindow : Window
         info.Children.Add(new TextBlock { Text = NowPlaying.Title, FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
         info.Children.Add(new TextBlock { Text = NowPlaying.Artist ?? "", FontSize = 12.5, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis });
         var controls = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-4, 4, 0, 0) };
-        controls.Children.Add(IconButton("", 30, NowPlaying.Previous, "Précédent"));
+        controls.Children.Add(IconButton("", 30, NowPlaying.Previous, "Morceau précédent"));
         controls.Children.Add(IconButton(NowPlaying.Playing ? "" : "", 30, NowPlaying.Toggle, NowPlaying.Playing ? "Pause" : "Lecture", filled: true));
-        controls.Children.Add(IconButton("", 30, NowPlaying.Next, "Suivant"));
+        controls.Children.Add(IconButton("", 30, NowPlaying.Next, "Morceau suivant"));
         info.Children.Add(controls);
         panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { art, info } });
         if (NowPlaying.Duration > TimeSpan.FromSeconds(1))

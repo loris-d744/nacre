@@ -25,7 +25,13 @@ public partial class DesktopWindow
     private static readonly MotionStep ExpandStep = Motion.Grow with { Ms = 680, Damping = 6.5, Frequency = 9 };
     private static readonly MotionStep CollapseStep = Motion.Settle with { Ms = 560, Frequency = 10.5 };
 
-    private void InitDock() => Glass.Backdrop = Wallpaper;
+    private void InitDock()
+    {
+        Glass.Backdrop = Wallpaper;
+        System.ComponentModel.DependencyPropertyDescriptor.FromProperty(Image.SourceProperty, typeof(Image))
+            .AddValueChanged(Wallpaper, (_, _) => Glass.ReadBackdrop(Wallpaper.Source));
+        Glass.ReadBackdrop(Wallpaper.Source);
+    }
 
     private void AppDock_Click(object sender, RoutedEventArgs e)
     {
@@ -91,7 +97,7 @@ public partial class DesktopWindow
             WidgetLayer.BeginAnimation(OpacityProperty, null);
             WidgetLayer.Opacity = 0;
             Fade(WallpaperHost, 1, 280);
-            Fade(Shade, Services.Backdrops.Shade(Services.Theme.Current.BackdropNow), 280);
+            Fade(Shade, Services.Backdrops.Shade(Services.Theme.Current.Backdrop), 280);
             Fade(Body, 1, 280);
         }
         Scrim.Visibility = Visibility.Visible;
@@ -170,7 +176,7 @@ public partial class DesktopWindow
                 WallpaperHost.BeginAnimation(OpacityProperty, null);
                 ShowWallpaperImage(_live != true);
                 Shade.BeginAnimation(OpacityProperty, null);
-                Shade.Opacity = Services.Backdrops.Shade(Services.Theme.Current.BackdropNow);
+                Shade.Opacity = Services.Backdrops.Shade(Services.Theme.Current.Backdrop);
                 Body.BeginAnimation(OpacityProperty, null);
                 Body.Opacity = 1;
                 WidgetLayer.BeginAnimation(OpacityProperty, null);

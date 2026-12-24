@@ -525,23 +525,25 @@ public partial class DesktopWindow
 
     private void AddWallpapers(MenuItem menu)
     {
-        // Le fond choisi passe devant celui de l'ambiance ; le fond de Windows et Wallpaper Engine ne sont jamais modifiés
-        void Use(string? image, bool mine)
+        // Seul le fond de Nacre change : celui de Windows et Wallpaper Engine ne sont jamais modifiés
+        void Use(string? image, string backdrop)
         {
             S.WallpaperPath = image;
-            if (S.Theme.Backdrop.Length > 0) S.Theme.KeepWallpaper = mine;
+            S.Theme.Backdrop = backdrop;
             Theme.Apply(S.Theme);
             S.Save();
             ReloadWallpaper();
         }
-        bool drawn = S.Theme.BackdropNow.Length > 0;
-        menu.Add("Fond d'écran Windows", null, () => Use(null, true), check: !drawn && S.WallpaperPath == null);
-        if (S.Theme.Backdrop.Length > 0) menu.Add("Fond de l'ambiance", null, () => Use(S.WallpaperPath, false), check: drawn);
+        string mine = Styles.AmbianceOf(S.Theme).Theme.Backdrop, now = S.Theme.Backdrop;
+        menu.Add("Fond de l'ambiance", null, () => Use(S.WallpaperPath, mine), check: now == mine);
+        menu.Add("Fond d'écran Windows", null, () => Use(null, ""), check: now.Length == 0 && S.WallpaperPath == null);
         menu.Add("Image perso…", null, () =>
         {
             var dlg = new Microsoft.Win32.OpenFileDialog { Title = T("Image perso…"), Filter = "Images|*.jpg;*.jpeg;*.png;*.bmp;*.webp" };
-            if (dlg.ShowDialog(this) == true) Use(dlg.FileName, true);
-        }, check: !drawn && S.WallpaperPath != null);
+            if (dlg.ShowDialog(this) == true) Use(dlg.FileName, "");
+        }, check: now.Length == 0 && S.WallpaperPath != null);
+        menu.Line();
+        menu.Add("Tous les fonds…", "\uE713", () => SettingsWindow.Open(page: "Fond d'écran"));
     }
 
     private void Root_LeftDown(object sender, MouseButtonEventArgs e)

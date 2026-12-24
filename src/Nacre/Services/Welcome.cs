@@ -6,7 +6,7 @@ public static class Welcome
     public enum Kind { None, Tour, News }
 
     /// <summary>La dernière version qui a quelque chose à présenter : à monter seulement quand la fenêtre « Nouveautés » change.</summary>
-    public const string News = "1.4";
+    public const string News = "1.5";
 
     /// <param name="seen"><see cref="Settings.Seen"/>.</param>
     public static Kind What(string? seen) => seen switch

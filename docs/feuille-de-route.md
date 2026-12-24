@@ -51,12 +51,46 @@ la 8 vient après la 7 ; la 9 en dernier.
 **Mis de côté pour l'instant** (non retenu dans les priorités) : écran d'accueil à l'ouverture de session, écran de veille,
 menu arrêter/redémarrer plein écran. Plusieurs écrans et thème clair : voir « À venir » dans le `README.md`.
 
-## Après la v1.4 (23/12/2026, pas encore publié)
+## Après la v1.4 (publié dans la v1.5, le 24/12/2026)
 
 - **Corrigé** : éclairage nocturne invisible ; luminosité qui restait parfois bloquée jusqu'au redémarrage de Nacre.
 - **Explorateur** : les zip s'ouvrent dans Nacre (lecture, copie, « Tout extraire ») ; tri par date vraiment chronologique, « Date d'ajout »,
   « Utiliser pour tous les dossiers ». On peut y glisser ou coller ce qui vient d'un zip ouvert dans Windows, ou une pièce jointe.
 - **Luminosité** : molette sur la ligne des réglages rapides, luminosité selon l'heure (éteinte au départ), plusieurs écrans ensemble.
+- **Fonds d'écran** (24/12/2026) : onglet « Fond d'écran », 40 photos, fond « Nacre ». Choix de l'utilisateur : images rangées dans Nacre,
+  grandes photos et vrais ultra-larges mélangés, changer d'ambiance remet le fond de l'ambiance (sauf « Garder mon fond d'écran »).
+  - `Theme.Backdrop` = le fond de Nacre affiché, quel qu'il soit ; vide = celui de l'utilisateur (`WallpaperPath`, sinon Windows).
+    `KeepBackdrop` remplace `KeepWallpaper` de la v1.4 (`ThemeSettings.Upgrade`). Le fond ne compte pas pour reconnaître l'ambiance.
+  - Première installation : fond « Nacre ». Mise à jour : rien ne change, la fenêtre « Nouveautés » le propose (`Welcome.News` = 1.5 :
+    **la prochaine version doit donc être la 1.5**).
+  - Une photo s'affiche à la vraie taille de l'écran (avant : 1920 de large, donc floue). `Wallpaper.Focus` : la partie gardée en 21:9 et 32:9.
+  - Fond « Nacre » : calculé par un script Python et Blender (non gardés dans le dépôt) ; seul `nacre.jpg` compte.
+  - **Mesures** (3440×1440) : mémoire réservée 189 → 211 Mo avec Forêt, 227 Mo avec Nacre ; mémoire vive inchangée (62 Mo) ; un fond se
+    charge en 50 à 70 ms ; galerie 70 ms. Programme à télécharger : 77 → environ 150 Mo.
+  - **Vérifié** : les 48 fonds de 1280×720 à 5120×1440 (calculés, pas sur de vrais écrans) ; essayer, fermer, enregistrer ; reprise de la v1.4.
+    Aussi : image perso (choisir, annuler, rechoisir, fermer, enregistrer), menu du bureau > Fond d'écran, accueil du premier lancement
+    (clics déclenchés par un programme d'essai extérieur branché avec `DOTNET_STARTUP_HOOKS`, sans rien ajouter à Nacre).
+  - **Lisibilité** : `Glass.ReadBackdrop` relève la clarté du fond (image de 96 de large, ~1 ms) et `DarkenFor` pose un voile sombre sous les
+    widgets, seulement là où le fond est clair. Contraste du texte blanc sur la Vague : 1,3 à 1,8 → 5,8 à 6,5 (il faut 4,5). Rien pour les thèmes
+    clairs (texte noir) ni les verres flottants (dock, volets). Rétro : le reflet du haut reste clair (2,4 à 2,7), c'est son style.
+    Bureau et aperçus des paramètres passent par le même calcul (`Glass.AutoDark`) : ne pas le recopier.
+  - **Passe d'optimisation** (24/12/2026, copie de debug, 3440×1440), avant → après. Un fond n'est lu que s'il change vraiment
+    (`DesktopWindow._shown`) : « Enregistrer » 62-66 → 9-11 ms, « Fond d'écran Windows » 109-141 → ~61 ms (il était lu deux fois), couleur du thème
+    avec une photo 82 → 3 ms. Onglet ouvert ~308 → ~291 Mo de mémoire privée (cases lues à leur taille, et plus nettes). Repos inchangé :
+    ~230 Mo, processeur au repos sans changement mesurable. Rien ne reste en mémoire : la carte graphique rend les fonds essayés en ~5 s (mesurer après ce délai).
+    Essayé sans gain, ne pas refaire : remplacer `WriteableBitmap` dans `Backdrops.Cut` (un tableau .NET y ajoute même ~30 Mo).
+  - **Pas vérifié** : vrai écran 32:9.
+- **Chercher en ligne** (24/12/2026, onglet « Fond d'écran ») : Wallhaven, par mots-clés. Conception et règles du site à respecter :
+  `docs/superpowers/specs/2026-12-24-fonds-en-ligne-design.md`.
+  - `OnlineWallpapers.cs` : recherche, tri des réponses (tout public, JPEG ou PNG, 60 Mo au plus, adresses de wallhaven.cc seulement), téléchargement.
+    Une image essayée va dans `%APPDATA%\Nacre\fonds\essai`, vidé à la fermeture des paramètres ; « Enregistrer » la déplace dans `fonds` (`Keep`).
+  - `SearchWords.cs` + `Assets/mots.txt` : dictionnaire (`anglais|français|chinois|russe`, français sans accents). Ajouter un mot = une ligne.
+    Mot inconnu : MyMemory, puis retenu dans `mots-appris.json`.
+  - L'état de la recherche vit dans `SettingsWindow._online` : les onglets sont reconstruits par certains réglages.
+  - **Mesures** (copie de debug, 3440×1440, mémoire privée) : au lancement 290 Mo, onglet 345, 72 résultats 357, après fermeture 265 : rien ne reste.
+    Une recherche répond en ~0,3 s, une image s'affiche en 0,2 à 0,4 s (elles pesaient 0,1 à 6 Mo).
+  - **Vérifié** pour de vrai : recherche, mot rare, « Voir plus », filtres (écran, manga, traduction), essayer / Fermer / Enregistrer, supprimer, sans internet, en, zh, ru.
+    **Pas vérifié** : trop de recherches d'affilée (erreur 429, non provoquée exprès).
 - **Thèmes** : confiés à Gemini (`AGENTS.md`, `docs/guide-themes.md`) ; un fond peut maintenant être une image.
   Première ambiance ajoutée : **Forêt** (demande de fusion n° 2). Gemini étant à court de quota, Claude a fait **Océan**, **Désert** et
   **Cosmos** (choix de l'utilisateur : vraies photos, tout d'un coup). « Espace » s'appelle Cosmos : ce mot était déjà la touche Espace dans les traductions.

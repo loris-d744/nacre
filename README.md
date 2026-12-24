@@ -21,7 +21,7 @@
 
 ## Installer en 1 minute
 
-1. Télécharge **Nacre-v1.4.zip** dans la page [Releases](../../releases/latest).
+1. Télécharge **Nacre-v1.5.zip** dans la page [Releases](../../releases/latest).
 2. Clic droit sur le zip > **Extraire tout**.
 3. Double-clique sur **Installer Nacre**.
    Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires** > **Exécuter quand même**
@@ -35,6 +35,14 @@ Tout est retiré et la barre des tâches Windows revient. Le mode d'emploi compl
 `LISEZ-MOI.txt` du zip.
 
 ---
+
+## Nouveau dans la v1.5
+
+- **Onglet « Fond d'écran »** : 40 photos libres de droits pour tous les écrans, même ultra-larges, et un aperçu direct sur ton bureau.
+- **Chercher en ligne** : des milliers d'autres fonds par mots-clés, sur Wallhaven, sans quitter Nacre.
+- **Un nouveau fond « Nacre »** : des rubans de nacre en relief sur fond noir. Ton fond actuel ne change pas : Nacre te le propose.
+- **Widgets plus lisibles** : leur verre s'assombrit tout seul là où le fond est clair.
+- **Fonds plus nets** : les photos s'affichent à la vraie taille de ton écran.
 
 ## Nouveau dans la v1.4
 
@@ -226,9 +234,23 @@ Passe la souris tout en haut, au milieu de l'écran : l'île sort, en verre liqu
 Les covers défilent, avec l'image et le logo du jeu choisi, le temps de jeu et la dernière session.
 Filtres par plateforme, et tout se pilote à la **manette Xbox** (A jouer, B fermer, LB/RB filtres, Y tri).
 
+### 40 fonds d'écran, et celui de Nacre
+
+<img src="docs/captures/parametres-fonds.png" alt="Paramètres, onglet Fond d'écran : aperçu et images à choisir" width="420" align="right">
+
+- Le fond **Nacre** : six rubans de nacre en relief, calculés en 3D en 7680 × 4320 pour ce projet.
+- **40 photos libres de droits** : nature, villes, espace, abstrait, et 12 images faites pour les écrans **ultra-larges**.
+- Un clic pour essayer sur le bureau. Chaque image est affichée à la vraie taille de ton écran et recadrée pour garder son sujet.
+- Chaque ambiance a son fond, que tu peux changer. « Garder mon fond d'écran » l'empêche de changer avec l'ambiance.
+- Ou le fond de Windows (Wallpaper Engine compris), ou une image à toi.
+- **Chercher en ligne** : des milliers d'autres fonds de [Wallhaven](https://wallhaven.cc), par mots-clés, en français aussi, triés pour la forme
+  de ton écran. Ceux que tu enregistres restent dans « Mes téléchargements ». Ces images appartiennent à leurs auteurs.
+
+<br clear="right">
+
 ### Des widgets et une horloge à ton goût
 
-<img src="docs/captures/parametres-bureau.png" alt="Paramètres, onglet Bureau : horloge et fond" width="420" align="right">
+<img src="docs/captures/parametres-bureau.png" alt="Paramètres, onglet Bureau : la grande horloge" width="420" align="right">
 
 - **Widgets** : musique en cours, météo, calendrier, système (processeur, mémoire, disque), jeux récents,
   son, réseau, icônes cachées, note, consommation IA, minuteur, horloges du monde, presse-papiers.
@@ -237,7 +259,6 @@ Filtres par plateforme, et tout se pilote à la **manette Xbox** (A jouer, B fer
 - **Horloge** : taille, police, épaisseur, couleur, format (14:05, avec secondes, 2:05 PM), date affichée ou non.
 - **Apparence** : couleur du thème, transparence et flou du verre, arrondi des coins,
   applis et taille des icônes du dock, grossissement au survol, masquage du dock.
-- Fond d'écran de Windows ou une image à toi.
 - **S'adapte tout seul à l'écran**, sans réglage : ultra-large, 16:9, 16:10, 5:4, portable en 125 % ou 150 %…
   Sur un petit écran, l'heure, le menu de jeux et le dock se réduisent ; les widgets gardent une disposition
   pour chaque écran (en revenant sur un écran, ils reprennent exactement leur place).
@@ -266,7 +287,7 @@ Mesuré sur la v1.4. C'est un **ordre de grandeur** : il change selon le PC, l'�
 - Au repos, une mesure sur trois est montée à 6,5 % d'un cœur : la première, sans doute parce que la fenêtre « Nouveautés » était
   affichée. Les suivantes sont revenues à la normale.
 - Copier 20 000 petits fichiers prend autant de temps que dans Windows (45 s contre 47 s) : c'est le même moteur.
-- Le zip pèse 70 Mo, et Nacre 183 Mo une fois installé (.NET compris).
+- La v1.5 est plus lourde à cause des photos incluses : le zip pèse environ 150 Mo, et Nacre environ 270 Mo une fois installé (.NET compris).
 
 *Comment c'est mesuré :* Windows 11 (version de test 26300), écran 3440×1440 à 100 %, processeur Intel Core i5 à 20 fils, 64 Go
 de mémoire ; Nacre et son gardien additionnés. Démarrage et repos : version installée, 2 et 3 essais (45 à 130 s de repos chacun).
@@ -278,7 +299,7 @@ utilisée à cet instant ; « réservée » = tout ce que Nacre a demandé à Wi
 
 ## Où on en est
 
-**Version 1.4** : la fin du grand projet « un nouveau PC ». Dock ou barre, bureau, île, notifications, fichiers, menus,
+**Version 1.5** : les fonds d'écran. La v1.4 avait terminé le grand projet « un nouveau PC ». Dock ou barre, bureau, île, notifications, fichiers, menus,
 Alt + Tab, bureaux virtuels, rangement et animations des fenêtres, volume, capture et presse-papiers ont tous le même style.
 Nacre sert au quotidien sur le PC de son auteur (Windows 11, écran ultra-large 3440×1440) et a été essayé de 1280×720
 à 3440×1440, de 100 % à 150 %, ainsi qu'avec un deuxième écran.
@@ -315,7 +336,9 @@ Tout reste sur ton PC. Les réglages sont dans `%APPDATA%\Nacre\settings.json` (
 si tu en mets une, jamais ailleurs) et le cache des images dans `%LOCALAPPDATA%\Nacre`.
 Nacre ne contacte que Steam (covers des jeux, et ta bibliothèque si tu lui donnes une clé API)
 et Open-Meteo pour le widget Météo (seulement la ville choisie), ainsi que la page GitHub du projet
-pour savoir s'il existe une nouvelle version (aucune donnée envoyée). L'historique du presse-papiers ne quitte jamais ton PC.
+pour savoir s'il existe une nouvelle version (aucune donnée envoyée).
+Si tu cherches un fond d'écran en ligne, et seulement là, wallhaven.cc reçoit les mots cherchés (en anglais) et, comme tout site, ton adresse
+internet. Un mot que Nacre ne sait pas traduire est envoyé avec ta recherche à MyMemory, qui conserve les textes : cela se coupe dans l'onglet. L'historique du presse-papiers ne quitte jamais ton PC.
 « Signaler un bug » ouvre seulement une page dans ton navigateur, que tu relis avant d'envoyer. Le widget Consommation IA lit les journaux
 de Claude Code et Codex sur ton PC ; si tu lui donnes une clé d'API, il ne l'envoie qu'au service concerné.
 La recherche des mises à jour se coupe dans **Paramètres > Général > Mises à jour**.
@@ -331,8 +354,9 @@ La recherche des mises à jour se coupe dans **Paramètres > Général > Mises �
 - Committers and reviewers: [loris-d744](https://github.com/loris-d744)
 - Approvers: [loris-d744](https://github.com/loris-d744)
 - Privacy policy: see [Tes données](#tes-données) above. Nacre only contacts Steam (game covers, and your library
-  if you give it an API key), Open-Meteo (the city you chose, for the Weather widget) and this GitHub page
-  (to check for updates; can be turned off). Nothing else leaves your PC.
+  if you give it an API key), Open-Meteo (the city you chose, for the Weather widget), this GitHub page
+  (to check for updates; can be turned off) and, only when you search for wallpapers online, Wallhaven (your search words)
+  and MyMemory (searches with words Nacre can't translate; can be turned off). Nothing else leaves your PC.
 
 Licence : [MIT](LICENSE). Les photos des fonds d'écran gardent la leur : voir [leurs origines](src/Nacre/Assets/Fonds/ORIGINES.md)
 (photos Unsplash. Forêt : Dan Otis ; Océan : tayla maurici ; Désert : Shane Wilson ; Cosmos : télescope James Webb, NASA, ESA, CSA, STScI).

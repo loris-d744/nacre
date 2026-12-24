@@ -12,6 +12,8 @@ internal static class Screens
 {
     private static int W => GetSystemMetrics(SM_CXSCREEN);
     private static int H => GetSystemMetrics(SM_CYSCREEN);
+    /// <summary>Forme de l'écran principal : largeur / hauteur (1,78 en 16:9, 2,39 en 21:9, 3,56 en 32:9).</summary>
+    public static double Ratio => W > 0 && H > 0 ? (double)W / H : 16 / 9.0;
     public static bool Several => GetSystemMetrics(80 /* SM_CMONITORS */) > 1;
 
     // ------------------------------------------------------------ calculs purs, testés

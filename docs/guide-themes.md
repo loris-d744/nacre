@@ -30,10 +30,12 @@ ensemble, d'un clic. La mécanique est prête ; ce guide dit comment en ajouter 
 
 2. **Le fond d'écran**, au choix :
    - **une image** : la poser dans `src/Nacre/Assets/Fonds/`, par exemple `foret.jpg`. Le nom du fichier est la valeur de `Backdrop`.
-     Rien d'autre à écrire. Nom en minuscules, sans accent, sans espace ni point ;
+     Nom en minuscules, sans accent, sans espace ni point. Ajouter aussi la même image en petit (400 de haut) dans
+     `Assets/Fonds/Vignettes/`, et une ligne dans le premier groupe de `src/Nacre/Services/Wallpapers.cs` (nom affiché, partie à garder
+     sur un écran très large) : elle apparaît alors dans l'onglet « Fond d'écran » ;
    - **un dessin** : une fonction dans `src/Nacre/Services/Backdrops.cs` (modèles : `Aurora`, `Retro`), son nom dans `Ids` et dans le
      `switch` de `Draw`. Avantage : il suit la couleur choisie par l'utilisateur et ne pèse rien.
-   - Fond clair : baisser le voile sombre du bureau dans `Backdrops.Shade` (1 = habituel, 0,3 pour Rétro).
+   - Fond clair : baisser le voile sombre du bureau dans `Backdrops.Shade` (1 = habituel, 0,3 pour Rétro et Nacre).
 3. **`src/Nacre/Views/SettingsWindow.cs`** : la petite phrase de description, à côté de celle d'« Aurore ».
 4. **`src/Nacre/Lang/en.json`, `zh.json`, `ru.json`** : le nom et la phrase, dans les **trois** fichiers (le texte français sert de clé).
 

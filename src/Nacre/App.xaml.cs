@@ -93,8 +93,8 @@ public partial class App : Application
         L.Init(Settings.Language);
         L.HookUi();
         // Première installation : Nacre remplace la barre des tâches, il démarre donc avec Windows
-        // (désactivable dans les paramètres). Le chemin est remis à jour à chaque lancement.
-        if (firstRun) { Settings.StartWithWindows = true; Settings.Seen = ""; Settings.Save(); }
+        // (désactivable dans les paramètres) et montre le fond « Nacre » ; une mise à jour garde le fond en place. Le chemin est remis à jour à chaque lancement.
+        if (firstRun) { Settings.Theme.Backdrop = Styles.Ambiances[0].Theme.Backdrop; Settings.StartWithWindows = true; Settings.Seen = ""; Settings.Save(); }
         if (Settings.StartWithWindows) SetStartWithWindows(true);
         Library = new Library(Settings);
         Taskbar = new TaskbarService(Settings);
@@ -480,6 +480,10 @@ public partial class App : Application
     }
 
     public void RefreshWallpaper() => _desktop?.ReloadWallpaper();
+    /// <summary>Paramètres ouverts : montre une image perso (ou, avec null, le fond de Windows) sans l'enregistrer.</summary>
+    public void TryWallpaper(string? path) { if (_desktop != null) { _desktop.TryPicture = (path, true); _desktop.ReloadWallpaper(); } }
+    /// <summary>Fin de l'essai : le fond enregistré revient.</summary>
+    public void EndWallpaperTry() { if (_desktop is { TryPicture.on: true }) { _desktop.TryPicture = default; _desktop.ReloadWallpaper(); } }
 
     public void ShowWindowsTaskbarAndQuit() => Quit();
 

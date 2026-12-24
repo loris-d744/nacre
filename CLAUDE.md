@@ -36,6 +36,10 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - Base commune (ambiances, `Services/Motion.cs`, `FullScreen.cs`, `Advanced.cs`, `Backdrops.cs`) : mode d'emploi dans
     `docs/feuille-de-route.md`. Toute nouvelle fenêtre ou animation passe par elle.
   - `Services/Styles.cs` : ambiances (l'apparence), dispositions (dock ou barre), styles perso, fichiers `.nacre-style` (jamais de donnée perso : pour un mini-widget, seul `kind` est exporté).
+  - Fonds d'écran : `Services/Wallpapers.cs` (catalogue, recadrage), `Backdrops.cs` (images et dessins), `Views/SettingsWindow.Wallpapers.cs`
+    (l'onglet), `Assets/Fonds` + `Vignettes` (**une vignette par image**, testé) et `ORIGINES.md` (licences). Mode d'emploi dans `docs/feuille-de-route.md`.
+  - Fonds en ligne : `Services/OnlineWallpapers.cs` (Wallhaven), `SearchWords.cs` + `Assets/mots.txt` (traduction des mots), `Views/SettingsWindow.Online.cs`.
+    Toujours « tout public » (`purity=100`), jamais de téléchargement automatique, jamais d'image de Wallhaven dans le dépôt.
   - `Program.cs` + `Services/Guardian.cs` : le **gardien** (`Nacre.exe --gardien <pid>`), second petit programme lancé avant de cacher la barre
     de Windows : si Nacre disparaît sans avoir dit au revoir (évènement `Nacre.Propre.<pid>`), il remet barre, animations et rangement.
   - Accueil et nouveautés : `App.Welcome.cs`, `Services/Welcome.cs` (`Settings.Seen` : null = vient d'une ancienne version, "" = premier
@@ -58,7 +62,7 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
   - Volume, luminosité, capture, presse-papiers : `App.Tools.cs`, `Services/ToolsMath.cs` (calculs purs, testés), `Brightness.cs`,
     `ScreenGrab.cs`, `ClipboardHistory.cs`, `Views/CaptureWindow.cs`, `CaptureEditor.cs`, `ClipboardWindow.cs`. Mode d'emploi dans
     `docs/feuille-de-route.md`. L'historique du presse-papiers ne quitte jamais le PC et n'est jamais écrit dans un journal.
-  - `Views/SettingsWindow.cs` : les paramètres, 9 onglets (Général, Ambiances, Apparence, Dock et barre, Bureau, Fenêtres, Outils, Île et notifications,
+  - `Views/SettingsWindow.cs` : les paramètres, 10 onglets (Général, Ambiances, Fond d'écran, Apparence, Dock et barre, Bureau, Fenêtres, Outils, Île et notifications,
     Jeux, plus « Options avancées » quand il y en a ; `PageName` accepte encore les anciens noms). `SettingsWindow.Previews.cs` : cartes, interrupteurs et aperçus en direct
     (dock et verre, barre, horloge, île), redessinés à chaque réglage. `Views/Dialogs.cs` : `DarkWindow`, base des fenêtres.
   - Alt+Tab et vue d'ensemble : `App.Switching.cs` (branchement), `Views/SwitcherWindow.cs` (carrousel), `Views/OverviewWindow.cs`,
@@ -128,8 +132,8 @@ installateur retire l'ancienne installation. La page GitHub s'appelle maintenant
 
 ## Où on en est
 
-- Dernière version publiée : **v1.4** (fin du projet « un nouveau PC » : ambiances, fichiers, Alt+Tab, bureaux, menus, capture, gardien…). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
-  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 95/95`.
+- Dernière version publiée : **v1.5** (fonds d'écran, recherche en ligne, widgets lisibles). La v1.4 : (fin du projet « un nouveau PC » : ambiances, fichiers, Alt+Tab, bureaux, menus, capture, gardien…). Numéros de version : toujours `1.3.1`, `1.4`… (jamais
+  `1.31` : la mise à jour compare chaque nombre, `1.31` passerait devant `1.4`). `Nacre.exe --tests` doit donner `TOTAL 101/101`.
 - **Grand projet terminé** (tâches 1 à 9) : refaire presque toute l'interface de Windows (« un nouveau PC »). Tâches, ordre, choix de
   l'utilisateur et avancement : `docs/feuille-de-route.md`, à lire au début de chaque session et à mettre à jour à la fin.
 - Limites connues et idées à venir : voir les sections correspondantes du `README.md`

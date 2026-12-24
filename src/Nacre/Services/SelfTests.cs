@@ -39,7 +39,7 @@ public static class SelfTests
     {
         yield return Check("Welcome_TourNewsOrNothing", () =>
             Eq(Welcome.What(""), Welcome.Kind.Tour, "première fois") ?? Eq(Welcome.What(null), Welcome.Kind.News, "vient de la v1.3.2")
-            ?? Eq(Welcome.What("1.3"), Welcome.Kind.News, "ancienne") ?? Eq(Welcome.What("1.4"), Welcome.Kind.None, "déjà vu") ?? Eq(Welcome.What("1.5"), Welcome.Kind.None, "plus récent"));
+            ?? Eq(Welcome.What("1.3"), Welcome.Kind.News, "ancienne") ?? Eq(Welcome.What(Welcome.News), Welcome.Kind.None, "déjà vu") ?? Eq(Welcome.What("1.9"), Welcome.Kind.None, "plus récent"));
         yield return Check("Screens_EdgesOfPrimaryOnly", () =>
             // Principal 1920×1080 ; d'autres écrans autour (à gauche, au-dessus, dessous, à droite et plus haut)
             Eq(Screens.AtTop(960, 0, 1920), true, "haut du principal") ?? Eq(Screens.AtTop(960, -400, 1920), false, "écran au-dessus")
@@ -375,13 +375,13 @@ public static class SelfTests
                 var mine = new ThemeSettings
                 {
                     BarMode = "bar", BarPosition = "top", BarHeight = 56, DockIcon = 68, BarTint = 0.3, Animations = "reduced",
-                    KeepWallpaper = true, ClockFormat = "12", NotifToasts = false, Accent = "#111111", UiFont = "Georgia",
+                    KeepBackdrop = true, Backdrop = "dunes", ClockFormat = "12", NotifToasts = false, Accent = "#111111", UiFont = "Georgia",
                 };
                 var t = Styles.MergeTheme(a, mine);
                 var err = Eq(t.BarMode, "bar", "barre") ?? Eq(t.BarPosition, "top", "position") ?? Eq(t.BarHeight, 56.0, "hauteur") ?? Eq(t.DockIcon, 68.0, "icônes")
-                    ?? Eq(t.BarTint, 0.3, "teinte de la barre") ?? Eq(t.Animations, "reduced", "animations") ?? Eq(t.KeepWallpaper, true, "fond gardé") ?? Eq(t.BackdropNow, "", "fond montré")
+                    ?? Eq(t.BarTint, 0.3, "teinte de la barre") ?? Eq(t.Animations, "reduced", "animations") ?? Eq(t.KeepBackdrop, true, "réglage gardé") ?? Eq(t.Backdrop, "dunes", "fond gardé")
                     ?? Eq(t.ClockFormat, "12", "format") ?? Eq(t.NotifToasts, false, "bulles")
-                    ?? Eq(t.Accent, a.Theme.Accent, "accent") ?? Eq(t.UiFont, a.Theme.UiFont, "police") ?? Eq(t.Motion, a.Theme.Motion, "mouvements") ?? Eq(t.Backdrop, a.Theme.Backdrop, "fond");
+                    ?? Eq(t.Accent, a.Theme.Accent, "accent") ?? Eq(t.UiFont, a.Theme.UiFont, "police") ?? Eq(t.Motion, a.Theme.Motion, "mouvements") ?? Eq(Styles.MergeTheme(a, new ThemeSettings { Backdrop = "dunes" }).Backdrop, a.Theme.Backdrop, "fond de l'ambiance") ?? Eq(Styles.AmbianceOf(t).Name, a.Name, "ambiance retrouvée");
                 if (err != null) return a.Name + " : " + err;
                 // Chaque ambiance est reconnue, et elle seule
                 var found = string.Join(",", Styles.Ambiances.Where(x => Styles.IsCurrent(x, t)).Select(x => x.Name));
@@ -403,7 +403,7 @@ public static class SelfTests
         });
         yield return Check("Ambiance_DefaultIsNacre", () =>
             Eq(Styles.IsCurrent(Styles.Ambiances[0], new ThemeSettings()), true, "Nacre = réglages par défaut")
-            ?? Eq(new ThemeSettings().BackdropNow, "", "fond de l'utilisateur par défaut"));
+            ?? Eq(new ThemeSettings().Backdrop, "", "fond de l'utilisateur par défaut (mise à jour)"));
         yield return Check("Light_Ink", () =>
         {
             // Textes noirs : éteints par défaut, gardés dans un fichier de style, et un texte noir se lit sur les surfaces claires
@@ -435,10 +435,11 @@ public static class SelfTests
         });
         yield return Check("Style_AmbianceRoundtrip", () =>
         {
-            var s = new Settings { Theme = Styles.MergeTheme(Styles.Ambiances.First(a => a.Theme.Backdrop == "retro"), new ThemeSettings { KeepWallpaper = true }) };
+            var s = new Settings { Theme = Styles.MergeTheme(Styles.Ambiances.First(a => a.Theme.Backdrop == "retro"), new ThemeSettings { KeepBackdrop = false }) };
+            s.Theme.KeepBackdrop = true;
             s.AdvancedOn.Add("optionperso");
             var json = Styles.ToJson(Styles.Capture("x", s));
-            if (json.Contains("KeepWallpaper") || json.Contains("optionperso") || json.Contains("Scope") || json.Contains("BackdropNow")) return "réglage de trop dans le fichier";
+            if (json.Contains("KeepWallpaper") || json.Contains("KeepBackdrop") || json.Contains("optionperso") || json.Contains("Scope")) return "réglage de trop dans le fichier";
             var st = Styles.FromJson(json)!;
             var bad = Styles.FromJson("""{ "Theme": { "Backdrop": "C:\\\\fond.jpg", "Motion": "zigzag", "Roundness": 0 } }""")!;
             return Eq(st.Theme.Backdrop, "retro", "fond") ?? Eq(st.Theme.Motion, "sharp", "mouvements") ?? Eq(st.Theme.Surface, "gloss", "matière") ?? Eq(st.Theme.Roundness, 0.6, "arrondi")
@@ -453,6 +454,96 @@ public static class SelfTests
             }
             if (Styles.Ambiances.FirstOrDefault(a => a.Theme.Backdrop.Length > 0 && !Backdrops.Ids.Contains(a.Theme.Backdrop)) is { } lost) return lost.Name + " : fond inconnu";
             return Backdrops.Draw("inconnu", Theme.DefaultAccent, 64, 36) == null ? null : "fond inconnu dessiné";
+        });
+        yield return Check("Wallpapers_Catalog", () =>
+        {
+            foreach (var ratio in new[] { 4 / 3.0, 16 / 10.0, 16 / 9.0, 3440 / 1440.0, 32 / 9.0 })
+            {
+                var groups = Wallpapers.For(ratio);
+                var all = groups.SelectMany(g => g.Items).Select(x => x.Id).ToList();
+                if (all.Count != all.Distinct().Count()) return "un fond en double";
+                if (Backdrops.Ids.Except(all).Any() || all.Count != Backdrops.Ids.Count) return "manque : " + string.Join(",", Backdrops.Ids.Except(all));
+                if (Eq(groups[ratio >= 2 ? 1 : ^1].Name, Wallpapers.Wide, $"place des ultra-larges à {ratio:0.00}") is { } err) return err;
+            }
+            var names = typeof(Backdrops).Assembly.GetManifestResourceNames();
+            int pictures = names.Count(n => n.StartsWith("Nacre.Fonds.")), small = names.Count(n => n.StartsWith("Nacre.Vignettes."));
+            return Eq(small, pictures, "une vignette par image");
+        });
+        yield return Check("Wallpapers_Words", () =>
+        {
+            foreach (var (lang, typed, wanted) in new[]
+            {
+                ("fr", "Montagne", "mountain"), ("fr", "forêts", "forest"), ("fr", "plage au coucher du soleil", "beach sunset"), ("fr", "ville la nuit", "city night"),
+                ("fr", "Chats noirs", "cat black"), ("fr", "feu d'artifice", "fireworks"), ("fr", "neon city", "neon city"), ("fr", "aurore boréale", "aurora borealis"),
+                ("fr", "ours", "bear"), ("fr", "chevaux", "horse"), ("fr", "L'espace !", "space"), ("en", "fox -cat", "fox cat"),
+                ("zh", "山", "mountain"), ("zh", "城市夜晚", "city night"), ("zh", "红色跑车", "red sports car"), ("ru", "Горы", "mountain"), ("ru", "чёрный кот", "black cat"),
+            })
+            {
+                var (text, complete) = SearchWords.FromDictionary(typed, lang);
+                if (text != wanted || !complete) return $"« {typed} » donne « {text} »" + (complete ? "" : " (inconnu)");
+            }
+            if (SearchWords.FromDictionary("zorglub bleu", "fr") is not ("zorglub blue", false)) return "un mot inconnu doit rester et être signalé";
+            if (SearchWords.Clean("+tag -x @moi id:3 " + new string('a', 200)).IndexOfAny(new[] { '+', '-', '@', ':' }) >= 0) return "une commande du site est restée";
+            if (SearchWords.Answer("{\"responseData\":{\"translatedText\":\"Night. City.\"},\"responseStatus\":200}") != "night city") return "réponse de MyMemory mal lue";
+            if (SearchWords.Answer("{\"responseData\":{\"translatedText\":\"MYMEMORY WARNING: YOU USED ALL\"},\"responseStatus\":200}") != null) return "limite de MyMemory prise pour une traduction";
+            return SearchWords.Answer("{\"responseData\":{\"translatedText\":null},\"responseStatus\":\"403\"}") == null ? null : "erreur de MyMemory prise pour une traduction";
+        });
+        yield return Check("Wallpapers_Online", () =>
+        {
+            static string One(string id = "abc123", string purity = "sfw", string type = "image/jpeg", string host = "w.wallhaven.cc", int w = 3440, long size = 1000) =>
+                $"{{\"id\":\"{id}\",\"purity\":\"{purity}\",\"file_type\":\"{type}\",\"dimension_x\":{w},\"dimension_y\":1440,\"file_size\":{size},\"path\":\"https://{host}/full/a.jpg\",\"thumbs\":{{\"original\":\"https://th.wallhaven.cc/a.jpg\"}}}}";
+            var json = "{\"data\":[" + string.Join(",", One(), One("png1", type: "image/png"), One(purity: "sketchy"), One(purity: "nsfw", type: "image/png"), One(type: "image/gif"), One(@"..\\x"),
+                One(host: "wallhaven.cc.mechant.com"), One(host: "exemple.com"), One(w: 90000), One(size: 1L << 32)) + "],\"meta\":{\"total\":50,\"current_page\":1,\"last_page\":3}}";
+            var r = OnlineWallpapers.Parse(json);
+            if (string.Join(",", r.Items.Select(x => x.Id)) != "abc123,png1") return "gardées : " + string.Join(",", r.Items.Select(x => x.Id));
+            if (r.Total != 50 || r.LastPage != 3) return "nombre de pages";
+            foreach (var manga in new[] { true, false })
+            {
+                var url = OnlineWallpapers.SearchUrl("red car", 2, true, manga, 3440, 1440);
+                if (!url.Contains("purity=100") || !url.Contains("q=red%20car") || !url.Contains("ratios=21x9,32x9") || !url.Contains("atleast=3440x1440") || !url.EndsWith("&page=2")) return url;
+                if (url.Contains("categories=110") != manga) return "mangas : " + url;
+            }
+            if (!OnlineWallpapers.Ratios(16 / 9.0).StartsWith("16x9") || !OnlineWallpapers.Ratios(1.6).StartsWith("16x10") || !OnlineWallpapers.Ratios(32 / 9.0).StartsWith("32x9")) return "forme de l'écran";
+            if (OnlineWallpapers.IsPicture(System.Text.Encoding.ASCII.GetBytes("<html>pas une image</html>"))) return "une page prise pour une image";
+            return OnlineWallpapers.IdOf(@"C:\Images\wallhaven-abc.jpg") == null && OnlineWallpapers.Keep(@"C:\Images\a.jpg") == @"C:\Images\a.jpg" ? null : "une image perso prise pour un téléchargement";
+        });
+        yield return Check("Wallpapers_Crop", () =>
+        {
+            foreach (var (iw, ih) in new[] { (3840, 2400), (5120, 2160), (7680, 4320) })
+                foreach (var ratio in new[] { 9 / 16.0, 1.6, 16 / 9.0, 3440 / 1440.0, 32 / 9.0 })
+                    foreach (var focus in new[] { 0, 0.35, 1 })
+                    {
+                        var (x, y, w, h) = Wallpapers.Crop(iw, ih, ratio, focus);
+                        if (x < 0 || y < 0 || x + w > iw || y + h > ih) return $"{iw}×{ih} à {ratio:0.00} : sort de l'image";
+                        if (w != iw && h != ih) return $"{iw}×{ih} à {ratio:0.00} : coupé des deux côtés";
+                        if (Math.Abs((double)w / h - ratio) > 0.01) return $"{iw}×{ih} à {ratio:0.00} : déformé ({(double)w / h:0.00})";
+                    }
+            return Eq(Wallpapers.Crop(3840, 2400, 3.2, 0).y, 0, "haut") ?? Eq(Wallpapers.Crop(3840, 2400, 3.2, 1).y, 1200, "bas")
+                ?? Eq(Backdrops.SizeFor("nacre", 3440, 1440), (3440, 1440), "photo à la taille de l'écran") ?? Eq(Backdrops.SizeFor("aurora", 3440, 1440), (1920, 804), "fond dessiné");
+        });
+        yield return Check("Glass_Readable", () =>
+        {
+            // Un texte blanc se lit sur n'importe quel fond, et un fond sombre ne change pas
+            foreach (var veil in new[] { 0, 0.12, 0.3 })
+                for (double b = 0; b <= 1; b += 0.05)
+                {
+                    double d = Views.Glass.DarkenFor(b, veil, 1), shown = b * (1 - d) * (1 - veil) + veil;
+                    double contrast = 1.05 / (Math.Pow((shown + 0.055) / 1.055, 2.4) + 0.05);
+                    if (contrast < 4.5) return $"fond {b:0.00}, voile {veil:0.00} : contraste {contrast:0.0}";
+                }
+            var map = new byte[] { 0, 0, 0, 255 };
+            return Eq(Views.Glass.DarkenFor(0.15, 0.1, 1), 0, "fond sombre") ?? Eq(Views.Glass.Brightness(map, 4, 1, new System.Windows.Rect(0, 0, 0.5, 1)), 0, "partie noire")
+                ?? Eq(Views.Glass.Brightness(map, 4, 1, new System.Windows.Rect(0.8, 0, 5, 1)), 1, "partie claire, au bord");
+        });
+        yield return Check("Wallpaper_Upgrade", () =>
+        {
+            // La v1.4 cachait le fond de l'ambiance quand « Garder » était allumé : on doit toujours voir le sien
+            ThemeSettings Read(string json) { var t = System.Text.Json.JsonSerializer.Deserialize<ThemeSettings>(json)!; t.Upgrade(); return t; }
+            var kept = Read("""{ "Backdrop": "retro", "KeepWallpaper": true }""");
+            var free = Read("""{ "Backdrop": "retro", "KeepWallpaper": false }""");
+            var again = Read(System.Text.Json.JsonSerializer.Serialize(new ThemeSettings { Backdrop = "dunes", KeepBackdrop = true }));
+            return Eq(kept.Backdrop, "", "son fond") ?? Eq(kept.KeepBackdrop, true, "gardé") ?? Eq(free.Backdrop, "retro", "fond de l'ambiance") ?? Eq(free.KeepBackdrop, false, "pas gardé")
+                ?? Eq(again.Backdrop, "dunes", "relu") ?? Eq(again.KeepBackdrop, true, "relu gardé");
         });
         yield return Check("Motion_StartAndEnd", () =>
         {

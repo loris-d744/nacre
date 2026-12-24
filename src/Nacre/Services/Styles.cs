@@ -55,7 +55,7 @@ public static class Styles
         nameof(ThemeSettings.NotifBell), nameof(ThemeSettings.NotifToasts),
         nameof(ThemeSettings.ClockFormat), nameof(ThemeSettings.ClockDate), nameof(ThemeSettings.AutoHideDock),
         nameof(ThemeSettings.AutoHideCorners), nameof(ThemeSettings.DockPreviews), nameof(ThemeSettings.DockReveal),
-        nameof(ThemeSettings.BarAutoHide), nameof(ThemeSettings.KeepWallpaper),
+        nameof(ThemeSettings.BarAutoHide), nameof(ThemeSettings.KeepWallpaper), nameof(ThemeSettings.KeepBackdrop),
         nameof(ThemeSettings.AltTab), nameof(ThemeSettings.Overview), nameof(ThemeSettings.OverviewButton),
         nameof(ThemeSettings.Desktops), nameof(ThemeSettings.DesktopsButton),
         nameof(ThemeSettings.Snap), nameof(ThemeSettings.SnapLayout), nameof(ThemeSettings.SnapKeys),
@@ -109,7 +109,7 @@ public static class Styles
     /// </summary>
     public static IReadOnlyList<NacreStyle> Ambiances { get; } = new NacreStyle[]
     {
-        new() { Name = "Nacre", Scope = StyleScope.Look, Theme = new() },
+        new() { Name = "Nacre", Scope = StyleScope.Look, Theme = new() { Backdrop = "nacre" } },
         new()
         {
             Name = "Aurore", Scope = StyleScope.Look, Theme = new()
@@ -166,12 +166,22 @@ public static class Styles
         },
     };
 
-    /// <summary>L'ambiance ou la disposition en cours, d'après les réglages (null si l'utilisateur a retouché quelque chose).</summary>
+    /// <summary>
+    /// Est-ce l'ambiance ou la disposition en cours, d'après les réglages ? (non si l'utilisateur a retouché quelque chose ;
+    /// le fond d'écran ne compte pas : on peut le changer et garder son ambiance)
+    /// </summary>
     public static bool IsCurrent(NacreStyle st, ThemeSettings current)
     {
         var a = Bound(st.Theme.Copy());
         var b = Bound(current.Copy());
-        return ThemeProps.Where(p => Touches(st.Scope, p.Name)).All(p => Equals(p.GetValue(a), p.GetValue(b)));
+        return ThemeProps.Where(p => Touches(st.Scope, p.Name) && p.Name != nameof(ThemeSettings.Backdrop)).All(p => Equals(p.GetValue(a), p.GetValue(b)));
+    }
+
+    /// <summary>L'ambiance en cours ; si l'utilisateur l'a retouchée, celle qui y ressemble le plus.</summary>
+    public static NacreStyle AmbianceOf(ThemeSettings current)
+    {
+        var b = Bound(current.Copy());
+        return Ambiances.MaxBy(st => { var a = Bound(st.Theme.Copy()); return ThemeProps.Count(p => Touches(StyleScope.Look, p.Name) && p.Name != nameof(ThemeSettings.Backdrop) && Equals(p.GetValue(a), p.GetValue(b))); })!;
     }
 
     private static BarItem Item(string type, string anchor, int gap = 0, int span = -1, string? kind = null)
@@ -283,6 +293,7 @@ public static class Styles
         var t = Bound(st.Theme.Copy());
         foreach (var p in typeof(ThemeSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance))
             if (p.CanRead && p.CanWrite && !Touches(st.Scope, p.Name)) p.SetValue(t, p.GetValue(current));
+        if (current.KeepBackdrop) t.Backdrop = current.Backdrop;
         return t;
     }
 

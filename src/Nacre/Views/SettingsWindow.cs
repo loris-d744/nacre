@@ -20,6 +20,7 @@ public static partial class SettingsWindow
         "Horloge" => "Bureau",
         "Dynamic Island" or "Notifications" => "Île et notifications",
         "Dock" or "Barre" => "Dock et barre",
+        "Fond" or "Fonds" => "Fond d'écran",
         "Steam" => "Jeux",
         "Styles" => "Ambiances",
         _ => page,
@@ -96,8 +97,10 @@ public static partial class SettingsWindow
             // La barre retrouve sa disposition enregistrée avant que le thème ne la reconstruise
             if (barItems != null && app.Bar != null) app.Bar.PreviewItems = null;
             Theme.Apply(s.Theme);
+            app.EndWallpaperTry();
             if (barItems != null && BarWindow.IsBarMode) app.Bar?.RebuildBar();
         };
+        w.Closed += (_, _) => EndOnline(); // après : le vrai fond est revenu, l'image essayée peut partir
         // Essayer un style : thème et disposition s'appliquent en direct (les mini-widgets déjà posés gardent leurs données)
         void ApplyStyle(NacreStyle st)
         {
@@ -141,6 +144,8 @@ public static partial class SettingsWindow
             bool steamChanged = (s.SteamApiKey ?? "") != key.Text.Trim() || (s.SteamId64 ?? "") != steamId.Text.Trim();
             s.SteamApiKey = string.IsNullOrWhiteSpace(key.Text) ? null : key.Text.Trim();
             s.SteamId64 = string.IsNullOrWhiteSpace(steamId.Text) ? null : steamId.Text.Trim();
+            // Une image téléchargée puis enregistrée est gardée ; essayée puis abandonnée pour un fond de Nacre, elle est oubliée
+            if (OnlineWallpapers.IsTry(wallpaper)) wallpaper = s.Theme.Backdrop.Length == 0 ? OnlineWallpapers.Keep(wallpaper!) : s.WallpaperPath;
             s.WallpaperPath = wallpaper;
             s.StartWithWindows = startSwitch.IsOn;
             s.AutoUpdate = updSwitch.IsOn;
@@ -150,7 +155,7 @@ public static partial class SettingsWindow
             Advanced.Refresh();
             App.SetStartWithWindows(s.StartWithWindows, choice: true);
             s.Save();
-            app.RefreshWallpaper();
+            app.EndWallpaperTry(); // le fond essayé est maintenant le vrai
             if (steamChanged) _ = app.Library.LoadAsync();
             w.Close();
             return langChanged;
@@ -461,7 +466,7 @@ public static partial class SettingsWindow
             var b = new Button { Style = flat, ToolTip = T("Essayer ce style"), HorizontalAlignment = HorizontalAlignment.Left };
             // Une disposition se montre avec le look en cours ; un style perso, avec le sien
             var shown = Styles.MergeTheme(st, getTheme());
-            var thumb = StyleThumb(new NacreStyle { Theme = shown, BarItems = st.BarItems }, wallpaper: Backdrops.Thumb(shown.BackdropNow, Theme.AccentOf(shown)));
+            var thumb = StyleThumb(new NacreStyle { Theme = shown, BarItems = st.BarItems }, wallpaper: Backdrops.Thumb(shown.Backdrop, Theme.AccentOf(shown)));
             var ring = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), Padding = new Thickness(1), BorderBrush = Brushes.Transparent, Child = thumb };
             if (!mine && Styles.IsCurrent(st, getTheme())) ring.SetResourceReference(Border.BorderBrushProperty, "Accent");
             b.Content = new StackPanel
@@ -537,12 +542,12 @@ public static partial class SettingsWindow
             return b;
         }
 
-        panel.Children.Add(PageHeader("Ambiances", "Change tout Nacre d'un coup : couleurs, formes, police, horloge, fond et mouvements. Clique pour essayer."));
+        panel.Children.Add(PageHeader("Ambiances", "Change tout Nacre d'un coup : couleurs, formes, police, horloge, fond et mouvements. Clique pour essayer. Le fond se change ensuite dans « Fond d'écran »."));
         var ambiances = new WrapPanel { Margin = new Thickness(-4, 0, -12, 0) };
         foreach (var st in Styles.Ambiances)
             ambiances.Children.Add(AmbianceCard(st, st.Name switch
             {
-                "Nacre" => "Verre clair sur ton fond d'écran, léger rebond.",
+                "Nacre" => "Verre clair, rubans de nacre sur fond noir, léger rebond.",
                 "Aurore" => "Ciel violet et turquoise, formes très rondes, mouvements lents.",
                 "Rétro" => "Les années 2000 : ciel bleu, colline verte, verre brillant.",
                 "Forêt" => "Sous-bois sombre, lumière douce, verre mousse arrondi.",
@@ -552,9 +557,6 @@ public static partial class SettingsWindow
                 _ => "",
             }));
         panel.Children.Add(ambiances);
-        panel.Children.Add(Card(null, null, SwitchRow("Garder mon fond d'écran", "Les ambiances changent tout sauf le fond. Le fond de Windows et Wallpaper Engine ne sont jamais modifiés.",
-            getTheme().KeepWallpaper, v => { var t = getTheme(); t.KeepWallpaper = v; Theme.Apply(t); rebuild(); })));
-
         panel.Children.Add(Section(T("Dispositions"), 8));
         panel.Children.Add(new TextBlock { Text = T("Le dock ou la barre, et ce qu'il y a dessus. Elles gardent ton ambiance."), FontSize = 12, Foreground = dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, -2, 0, 8) });
         var builtIn = new WrapPanel();
@@ -744,7 +746,7 @@ public static partial class SettingsWindow
     };
 
     /// <summary>
-    /// Les onglets « Apparence », « Dock et barre », « Bureau » « Fenêtres » et « Île et notifications ». Chaque réglage s'applique tout
+    /// Les onglets « Fond d'écran », « Apparence », « Dock et barre », « Bureau » « Fenêtres » et « Île et notifications ». Chaque réglage s'applique tout
     /// de suite à tout le bureau et aux aperçus (aperçu en direct). <paramref name="rebuild"/> reconstruit les onglets
     /// (après « Par défaut », une nouvelle police…).
     /// </summary>
@@ -761,6 +763,9 @@ public static partial class SettingsWindow
         var pages = new List<(string name, string glyph, UIElement body)>();
         StackPanel panel = null!;
         void Page(string name, string glyph, string subtitle) { panel = new StackPanel(); panel.Children.Add(PageHeader(name, subtitle)); pages.Add((name, glyph, panel)); }
+
+        // =========================================================== Fond d'écran
+        pages.Add(("Fond d'écran", "\uE91B", WallpaperPage(w, t, getWallpaper, setWallpaper, Preview, refresh, rebuild)));
 
         // =========================================================== Apparence
         Page("Apparence", "", "La couleur et la matière des docks, des volets et des widgets.");
@@ -857,7 +862,7 @@ public static partial class SettingsWindow
         reset.Click += (_, _) =>
         {
             onReset(); // l'aperçu d'une disposition de style essayé s'efface
-            var fresh = new ThemeSettings();
+            var fresh = new ThemeSettings { Backdrop = Styles.Ambiances[0].Theme.Backdrop };
             set(fresh);
             Theme.Apply(fresh);
             rebuild();
@@ -993,26 +998,8 @@ public static partial class SettingsWindow
         ShowMode();
 
         // =========================================================== Bureau
-        Page("Bureau", "", "Le fond d'écran et la grande horloge du bureau.");
+        Page("Bureau", "", "La grande horloge du bureau.");
         panel.Children.Add(LiveHolder(() => ClockScene(t, getWallpaper()), refresh));
-
-        // --- Fond du bureau ---
-        var wpWindows = new RadioButton { Style = chip, GroupName = "wp" + w.GetHashCode(), Content = T("Fond d'écran Windows"), IsChecked = t.BackdropNow.Length == 0 && getWallpaper() == null };
-        var wpCustom = new RadioButton { Style = chip, GroupName = "wp" + w.GetHashCode(), Content = T("Image perso…"), IsChecked = t.BackdropNow.Length == 0 && getWallpaper() != null };
-        var wpAmbiance = new RadioButton { Style = chip, GroupName = "wp" + w.GetHashCode(), Content = T("Fond de l'ambiance"), IsChecked = t.BackdropNow.Length > 0, Visibility = t.Backdrop.Length > 0 ? Visibility.Visible : Visibility.Collapsed };
-        // Choisir son propre fond le garde même si l'ambiance en a un
-        void Keep(bool mine) { if (t.Backdrop.Length > 0) t.KeepWallpaper = mine; Preview(); }
-        wpAmbiance.Checked += (_, _) => Keep(false);
-        var wpLabel = new TextBlock { Text = getWallpaper() is string wpPath ? Path.GetFileName(wpPath) : "", FontSize = 12, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = dim };
-        wpWindows.Checked += (_, _) => { setWallpaper(null); wpLabel.Text = ""; Keep(true); };
-        wpCustom.Click += (_, _) =>
-        {
-            var dlg = new OpenFileDialog { Title = T("Image de fond du bureau"), Filter = "Images|*.jpg;*.jpeg;*.png;*.webp;*.bmp" };
-            if (dlg.ShowDialog(w) == true) { setWallpaper(dlg.FileName); wpLabel.Text = Path.GetFileName(dlg.FileName); Keep(true); }
-            else if (t.BackdropNow.Length > 0) wpAmbiance.IsChecked = true;
-            else if (getWallpaper() == null) wpWindows.IsChecked = true;
-        };
-        panel.Children.Add(Card("Fond du bureau", "L'image perso ne remplace que le fond de Nacre : celui de Windows ne change pas.", Ui.Row(wpAmbiance, wpWindows, wpCustom, wpLabel)));
 
         // --- Horloge ---
         var installed = new HashSet<string>(Fonts.SystemFontFamilies.Select(f => f.Source), StringComparer.OrdinalIgnoreCase);

@@ -11,8 +11,8 @@
     <AssemblyName>Nacre</AssemblyName>
     <RootNamespace>Nacre</RootNamespace>
     <Product>Nacre</Product>
-    <Version>1.4</Version>
-    <InformationalVersion>1.4</InformationalVersion>
+    <Version>1.5</Version>
+    <InformationalVersion>1.5</InformationalVersion>
     <Company>Nacre</Company>
     <Description>Nacre - un bureau Windows épuré et moderne</Description>
     <ApplicationIcon>Assets\Nacre.ico</ApplicationIcon>
@@ -28,6 +28,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\Fonds\*.jpg;Assets\Fonds\*.png" LogicalName="Nacre.Fonds.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\mots.txt" LogicalName="Nacre.mots.txt" />
+    <EmbeddedResource Include="Assets\Fonds\Vignettes\*.jpg" LogicalName="Nacre.Vignettes.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Lang\*.json" LogicalName="Nacre.Lang.%(Filename).json" />
   </ItemGroup>
 

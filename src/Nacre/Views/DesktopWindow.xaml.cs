@@ -130,7 +130,9 @@ public partial class DesktopWindow : Window
 
     /// <summary>Le fond dessiné affiché (ambiance et couleur) ; vide = le fond de l'utilisateur.</summary>
     private string _backdropKey = "";
-    private static string BackdropKey(ThemeSettings t) => t.BackdropNow.Length == 0 ? "" : t.BackdropNow + Theme.AccentOf(t);
+    private static string BackdropKey(ThemeSettings t) => t.Backdrop.Length == 0 ? "" : Backdrops.IsPicture(t.Backdrop) ? t.Backdrop : t.Backdrop + Theme.AccentOf(t);
+    /// <summary>Ce que montre l'image du bureau (fond ou fichier, avec sa date, et la taille) : inutile de relire la même.</summary>
+    private string? _shown;
 
     /// <summary>Nouvelle ambiance (ou nouvelle couleur) : le fond change avec elle, en fondu.</summary>
     private void FollowBackdrop()
@@ -143,29 +145,40 @@ public partial class DesktopWindow : Window
     private (int w, int h) _wallpaperFor;
     private static (int w, int h) ScreenSize => (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
 
+    /// <summary>L'image perso essayée dans les paramètres, pas encore enregistrée (null dedans = le fond de Windows).</summary>
+    public (string? path, bool on) TryPicture { get; set; }
+    private string? OwnPicture => TryPicture.on ? TryPicture.path : S.WallpaperPath;
+
     private void LoadWallpaper()
     {
         _wallpaperFor = ScreenSize;
         var theme = Theme.Current;
         _backdropKey = BackdropKey(theme);
-        Shade.Opacity = Backdrops.Shade(theme.BackdropNow);
+        Shade.Opacity = Backdrops.Shade(theme.Backdrop);
         Height = SystemParameters.PrimaryScreenHeight - (_backdropKey.Length > 0 ? 0 : 1);
         if (_backdropKey.Length > 0)
         {
-            // Dessiné une seule fois, à la forme de l'écran ; 1920 points de large suffisent (dégradés et lignes) et pèsent peu
+            // Préparé une seule fois, à la forme de l'écran
             int sw = Math.Max(1, GetSystemMetrics(SM_CXSCREEN)), sh = Math.Max(1, GetSystemMetrics(SM_CYSCREEN));
-            int w = Math.Min(1920, sw);
-            Wallpaper.Source = Backdrops.Draw(theme.BackdropNow, Theme.AccentOf(theme), w, (int)Math.Round((double)w * sh / sw));
+            var (w, h) = Backdrops.SizeFor(theme.Backdrop, sw, sh);
             _live = false;
             ShowWallpaperImage(true);
+            var drawn = $"{_backdropKey}|{w}x{h}";
+            if (drawn == _shown) return;
+            Wallpaper.Source = Backdrops.Draw(theme.Backdrop, Theme.AccentOf(theme), w, h);
+            _shown = drawn;
             Memory.TrimSoon();
             return;
         }
-        var path = S.WallpaperPath is string p && File.Exists(p) ? p : GetWallpaperPath();
-        _live = S.WallpaperPath == null && LiveWallpaper.IsRunning;
+        var path = OwnPicture is string p && File.Exists(p) ? p : GetWallpaperPath();
+        _live = OwnPicture == null && LiveWallpaper.IsRunning;
         // Fond animé : on le laisse voir à travers le bureau ; son aperçu sert au flou du verre.
-        Wallpaper.Source = (_live == true ? LiveWallpaper.Snapshot() : null)
-                           ?? (path != null ? CoverService.LoadFile(path, Memory.ScreenPixelWidth) : null);
+        // Windows garde le même nom de fichier quand son fond change : la date compte aussi
+        var file = _live == true || path == null ? null : $"{path}|{File.GetLastWriteTimeUtc(path).Ticks}|{Memory.ScreenPixelWidth}";
+        if (file == null || file != _shown)
+            Wallpaper.Source = (_live == true ? LiveWallpaper.Snapshot() : null)
+                               ?? (path != null ? CoverService.LoadFile(path, Memory.ScreenPixelWidth) : null);
+        _shown = Wallpaper.Source != null ? file : null;
         ShowWallpaperImage(_live != true);
         if (_live == true) LiveWallpaper.HideDesktopIcons(); else LiveWallpaper.RestoreDesktopIcons();
         if (_live == true) _ = UseVideoFrameAsync();
@@ -183,7 +196,7 @@ public partial class DesktopWindow : Window
     /// <summary>Wallpaper Engine lancé ou fermé après Nacre.</summary>
     private void CheckLiveWallpaper()
     {
-        if (++_liveCheck % 5 != 0 || _backdropKey.Length > 0 || S.WallpaperPath != null) return;
+        if (++_liveCheck % 5 != 0 || _backdropKey.Length > 0 || OwnPicture != null) return;
         if (LiveWallpaper.IsRunning != _live) LoadWallpaper();
     }
 

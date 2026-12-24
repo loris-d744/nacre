@@ -270,8 +270,8 @@ public sealed partial class FilesWindow : Window
         var bar = new DockPanel { Margin = new Thickness(8, 6, 8, 6) };
         void Left(UIElement e) { DockPanel.SetDock(e, Dock.Left); bar.Children.Add(e); }
         void Right(UIElement e) { DockPanel.SetDock(e, Dock.Right); bar.Children.Add(e); }
-        Left(_backB = IconButton("\uE72B", "Précédent", Back));
-        Left(_forwardB = IconButton("\uE72A", "Suivant", Forward));
+        Left(_backB = IconButton("\uE72B", "Dossier précédent", Back));
+        Left(_forwardB = IconButton("\uE72A", "Dossier suivant", Forward));
         Left(_upB = IconButton("\uE74A", "Dossier au-dessus", Up));
         Right(IconButton("\uE712", "Plus", ShowMore));
         Right(_previewB = IconButton("\uE8A0", "Panneau d'aperçu", TogglePreview));

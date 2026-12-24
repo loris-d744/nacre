@@ -111,12 +111,13 @@ public static class WelcomeWindow
 
         FrameworkElement Ambiance()
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            // Quatre par ligne : elles se voient toutes, même quand il y en a de nouvelles
+            var row = new WrapPanel { MaxWidth = 4 * 170, HorizontalAlignment = HorizontalAlignment.Center };
             var rings = new List<(NacreStyle st, Border ring)>();
             void Mark() { foreach (var (st, ring) in rings) Ring(ring, Styles.IsCurrent(st, s.Theme)); }
             foreach (var st in Styles.Ambiances)
             {
-                var (card, ring) = Choice(SettingsWindow.AmbianceScene(Styles.MergeTheme(st, s.Theme), s.WallpaperPath), 218, T(st.Name), null, () =>
+                var (card, ring) = Choice(SettingsWindow.AmbianceScene(Styles.MergeTheme(st, s.Theme), s.WallpaperPath), 154, T(st.Name), null, () =>
                 {
                     Styles.Apply(st, s);
                     Theme.Apply(s.Theme);
@@ -127,8 +128,10 @@ public static class WelcomeWindow
                 row.Children.Add(card);
             }
             Mark();
-            var keep = new CheckBox { IsChecked = s.Theme.KeepWallpaper, Foreground = Ink.Full, Content = new TextBlock { Text = T("Garder mon fond d'écran"), FontSize = 14, TextWrapping = TextWrapping.Wrap }, HorizontalAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 16, 0, 0), Cursor = Cursors.Hand };
-            keep.Click += (_, _) => { s.Theme.KeepWallpaper = keep.IsChecked == true; Theme.Apply(s.Theme); s.Save(); app.RefreshWallpaper(); Render(); };
+            var keep = new CheckBox { IsChecked = s.Theme.KeepBackdrop, Foreground = Ink.Full, Content = new TextBlock { Text = T("Garder mon fond d'écran"), FontSize = 14, TextWrapping = TextWrapping.Wrap }, HorizontalAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 16, 0, 0), Cursor = Cursors.Hand };
+            void Keep() { s.Theme.KeepBackdrop = keep.IsChecked == true; s.Theme.Backdrop = s.Theme.KeepBackdrop ? "" : Styles.AmbianceOf(s.Theme).Theme.Backdrop; Theme.Apply(s.Theme); s.Save(); app.RefreshWallpaper(); Render(); }
+            keep.Checked += (_, _) => Keep();
+            keep.Unchecked += (_, _) => Keep();
             return Page(T("Choisis ton ambiance"), T("Couleurs, formes, police, horloge, fond et mouvements : regarde le bureau derrière, il change tout de suite."), row, keep);
         }
 
@@ -206,8 +209,46 @@ public static class WelcomeWindow
     private static void News(Window w)
     {
         w.ShowActivated = false; // la mise à jour s'installe toute seule : on n'interrompt pas ce que la personne tape
-        var left = new StackPanel { Width = 340 };
-        var right = new StackPanel { Width = 340, Margin = new Thickness(20, 0, 0, 0) };
+        var app = App.Current;
+        var s = app.Settings;
+        string nacre = Styles.Ambiances[0].Theme.Backdrop;
+        var pages = new StackPanel();
+
+        // Le nouveau fond, à essayer d'un clic : une mise à jour ne change jamais le fond toute seule
+        var look = s.Theme.Copy();
+        look.Backdrop = nacre;
+        string before = s.Theme.Backdrop;
+        var put = Ui.Button("", primary: true);
+        put.HorizontalAlignment = HorizontalAlignment.Center;
+        put.Margin = new Thickness(0, 12, 0, 0);
+        void Name() => Label(put, s.Theme.Backdrop != nacre ? T("Mettre ce fond") : before == nacre ? T("C'est ton fond actuel") : T("Remettre mon fond d'avant"));
+        Name();
+        put.IsEnabled = before != nacre;
+        put.Click += (_, _) =>
+        {
+            s.Theme.Backdrop = s.Theme.Backdrop == nacre ? before : nacre;
+            Theme.Apply(s.Theme);
+            s.Save();
+            Name();
+        };
+        var scene = new Viewbox { Width = 400, HorizontalAlignment = HorizontalAlignment.Center, Child = SettingsWindow.AmbianceScene(look, s.WallpaperPath, 240, widget: false) };
+        pages.Children.Add(Page(T("De nouveaux fonds d'écran"), T("Le fond « Nacre » : des rubans de nacre en relief sur fond noir. Dans l'onglet « Fond d'écran » : 40 photos pour tous les écrans, même ultra-larges, et une recherche en ligne pour en trouver des milliers d'autres."), scene, put));
+
+        // Vient d'une version plus ancienne : aussi ce que la v1.4 avait apporté
+        if (s.Seen is not { } seen || Updater.IsNewer("1.4", seen)) { pages.Children.Add(new Border { Height = 34 }); pages.Children.Add(NewsOf14()); }
+
+        var see = Ui.Button(T("Voir tous les fonds"));
+        var ok = Ui.Button(T("C'est parti"), primary: true);
+        ok.Click += (_, _) => w.Close();
+        see.Click += (_, _) => { w.Close(); app.Dispatcher.BeginInvoke(() => SettingsWindow.Open(page: "Fond d'écran")); };
+        w.Closed += (_, _) => Seen();
+        w.Content = Ui.Frame(Assemble(new Border { Child = Scroll(pages) }, new StackPanel(), see, ok));
+    }
+
+    private static FrameworkElement NewsOf14()
+    {
+        var left = new StackPanel { Width = 322 }; // 322 + 20 + 322 : laisse la place de la barre de défilement
+        var right = new StackPanel { Width = 322, Margin = new Thickness(20, 0, 0, 0) };
         var rows = new[]
         {
             ("\uE790", T("Des ambiances toutes prêtes"), T("Couleurs, verre, police et fond : tout le look change d'un clic.")),
@@ -220,14 +261,8 @@ public static class WelcomeWindow
             ("\uE767", T("Son et luminosité"), T("Un indicateur discret dans l'île quand tu les changes.")),
         };
         for (int i = 0; i < rows.Length; i++) (i % 2 == 0 ? left : right).Children.Add(NewsRow(rows[i].Item1, rows[i].Item2, rows[i].Item3));
-        var page = Page(T("Nacre a bien grandi"), T("Tes réglages n'ont pas bougé. Ces nouveautés sont allumées : chacune a son interrupteur dans les paramètres."),
+        return Page(T("Nacre a bien grandi"), T("Tes réglages n'ont pas bougé. Ces nouveautés sont allumées : chacune a son interrupteur dans les paramètres."),
             new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { left, right } });
-        var see = Ui.Button(T("Voir les interrupteurs"));
-        var ok = Ui.Button(T("C'est parti"), primary: true);
-        ok.Click += (_, _) => w.Close();
-        see.Click += (_, _) => { w.Close(); App.Current.Dispatcher.BeginInvoke(() => SettingsWindow.Open(page: "Fenêtres")); };
-        w.Closed += (_, _) => Seen();
-        w.Content = Ui.Frame(Assemble(new Border { Child = Scroll(page) }, new StackPanel(), see, ok));
     }
 
     // =================================================================== éléments
